@@ -91,6 +91,18 @@ const ICONOS = {
   rayo: [P('M13.5 3.5 5.5 13.5h6l-1 7 8-10h-6z')],
   hoja: [P('M5 19.5C5 11 10 5 19.5 4.5 19 14 13 19 5 19.5z'), P('M5 19.5l7.5-7.5')],
   circulo: [C(12, 12, 7.5), C(12, 12, 2)],
+  rombo: [P('M12 3.5 20.5 12 12 20.5 3.5 12z'), P('M12 8.5 15.5 12 12 15.5 8.5 12z')],
+  triangulo: [P('M12 4.5 20 19H4z')],
+  cuadrado: [R(4.5, 4.5, 15, 15, 0.8), R(9.5, 9.5, 5, 5, 0.4)],
+  llaves: [P('M9 4.5c-1.8 0-2.7.9-2.7 2.7v2.3c0 1.5-.8 2.5-2.3 2.5 1.5 0 2.3 1 2.3 2.5v2.3c0 1.8.9 2.7 2.7 2.7'), P('M15 4.5c1.8 0 2.7.9 2.7 2.7v2.3c0 1.5.8 2.5 2.3 2.5-1.5 0-2.3 1-2.3 2.5v2.3c0 1.8-.9 2.7-2.7 2.7')],
+  nodos: [C(6, 7, 2), C(18, 7, 2), C(12, 18, 2), P('M8 7h8M7 8.8l4 7.4M17 8.8l-4 7.4')],
+  ondas: [P('M3.5 8.5c2.8-2.4 5.7-2.4 8.5 0s5.7 2.4 8.5 0'), P('M3.5 15.5c2.8-2.4 5.7-2.4 8.5 0s5.7 2.4 8.5 0')],
+  mira: [C(12, 12, 7), P('M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5')],
+  flecha: [P('M5.5 18.5 18.5 5.5'), P('M9 5.5h9.5V15')],
+  aspa: [P('M6 6l12 12M18 6 6 18')],
+  escalera: [P('M4.5 19.5h5v-5h5v-5h5v-5')],
+  luna: [P('M15 4a8.5 8.5 0 1 0 5 12.6A7 7 0 0 1 15 4z')],
+  punta: [P('M5 6.5l5.5 5.5L5 17.5'), P('M12.5 6.5 18 12l-5.5 5.5')],
   pregunta: [C(12, 12, 8.5), P('M9.7 9.6a2.4 2.4 0 1 1 3.3 2.2c-.6.3-1 .8-1 1.5v.4'), P('M12 16.6v.1')],
 };
 
@@ -110,7 +122,8 @@ export function icono(nombre, tam = 16, clase = '') {
   }
   return svg;
 }
-export const ICONOS_AGENTE = ['chispa', 'hexagono', 'estrella', 'prompt', 'cubo', 'rayo', 'hoja', 'circulo'];
+export const ICONOS_AGENTE = ['chispa', 'hexagono', 'estrella', 'prompt', 'cubo', 'rayo', 'hoja', 'circulo',
+  'rombo', 'triangulo', 'cuadrado', 'llaves', 'nodos', 'ondas', 'mira', 'flecha', 'aspa', 'escalera', 'luna', 'punta'];
 
 // Agent tile: a small square with its icon (or initial) in its color.
 export function fichaAgente(ag, tam = 18) {

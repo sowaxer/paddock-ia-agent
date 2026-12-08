@@ -64,19 +64,46 @@ test('ajustes por defecto, guardado y limpieza', () => {
   assert.deepStrictEqual(A.leerAjustes(d).recientes, ['/c', '/a', '/b']);
 });
 
-test('catálogo: Cursor, Aider, OpenCode y Goose se agregan una sola vez, con su color e ícono; un id desconocido no hace nada', () => {
+test('catálogo: agentes de terminal conocidos, cada uno con comando, instalación oficial, web, color e ícono propios; se agregan una sola vez', () => {
   const d = tmp();
-  assert.deepStrictEqual(G.CATALOGO.map((c) => c.id), ['cursor', 'aider', 'opencode', 'goose']);
-  for (const c of G.CATALOGO) { assert.match(c.instalar, /^curl /); assert.match(c.web, /^https:\/\//); assert.ok(G.ICONOS.includes(c.icono)); }
-  let l = G.agregarDelCatalogo(d, 'cursor');
-  const cur = l.find((a) => a.id === 'cursor');
-  assert.deepStrictEqual([cur.comando, cur.icono, cur.color, cur.estado], ['cursor-agent', 'cubo', '#E4E0DA', 'salida']);
-  assert.ok(!('instalar' in cur) && !('web' in cur), 'only agent fields are saved');
-  assert.strictEqual(G.agregarDelCatalogo(d, 'cursor').filter((a) => a.id === 'cursor').length, 1, 'twice = once');
+  const ids = G.CATALOGO.map((c) => c.id);
+  assert.deepStrictEqual(ids, ['copilot', 'aider', 'opencode', 'amp', 'droid', 'cline', 'kilo', 'qwen', 'kimi', 'crush', 'auggie', 'kiro', 'vibe', 'goose', 'freebuff']);
+  const defecto = G.AGENTES_DEFECTO;
+  const unicos = (k) => new Set([...defecto, ...G.CATALOGO].map((c) => String(c[k]).toUpperCase())).size === defecto.length + G.CATALOGO.length;
+  assert.ok(unicos('id') && unicos('comando') && unicos('color'), 'ids, commands and colors never repeat (defaults included)');
+  assert.strictEqual(new Set(G.CATALOGO.map((c) => c.icono)).size, G.CATALOGO.length, 'one icon per catalog agent');
+  for (const c of G.CATALOGO) {
+    assert.match(c.instalar, /^(curl -[a-zA-Z]+ https:\/\/\S+ \| (ba)?sh|npm (i|install) -g @?[a-z0-9@/._-]+)$/, c.id + ': install line is one curl | sh or one npm -g');
+    assert.match(c.web, /^https:\/\//); assert.ok(G.ICONOS.includes(c.icono), c.id); assert.match(c.color, /^#[0-9A-F]{6}$/);
+    assert.match(c.comando, /^[a-z][a-z0-9-]*$/); assert.strictEqual(c.estado, 'salida');
+    // no session ids are known for these agents: resume can only be a "continue the last one here" flag
+    if (c.resume) assert.ok(c.resume.length && !c.resume.some((x) => x.includes('{id}')), c.id);
+  }
+  let l = G.agregarDelCatalogo(d, 'copilot');
+  const gb = l.find((a) => a.id === 'copilot');
+  assert.deepStrictEqual([gb.nombre, gb.comando, gb.icono, gb.color, gb.estado, gb.resume], ['GitHub Copilot CLI', 'copilot', 'nodos', '#B66CF0', 'salida', ['--continue']]);
+  assert.ok(!('instalar' in gb) && !('web' in gb), 'only agent fields are saved');
+  assert.strictEqual(G.agregarDelCatalogo(d, 'copilot').filter((a) => a.id === 'copilot').length, 1, 'twice = once');
   assert.strictEqual(G.agregarDelCatalogo(d, 'nada').length, l.length);
+  l = G.agregarDelCatalogo(d, 'kiro');
+  assert.deepStrictEqual(G.leerAgentes(d).find((a) => a.id === 'kiro').resume, ['chat', '--resume'], 'resume survives the save');
+  G.agregarDelCatalogo(d, 'amp');
+  assert.ok(!('resume' in G.leerAgentes(d).find((a) => a.id === 'amp')), 'no resume when the vendor documents none');
   // an agent the user already added by hand with the same command is not duplicated
   const d2 = tmp(); G.guardarAgentes(d2, [...G.leerAgentes(d2), { nombre: 'Mi Aider', comando: 'aider', args: [] }]);
   assert.strictEqual(G.agregarDelCatalogo(d2, 'aider').filter((a) => a.comando === 'aider').length, 1);
+  // every catalog agent can be added: the list keeps all of them under the limit
+  const d3 = tmp(); for (const c of G.CATALOGO) G.agregarDelCatalogo(d3, c.id);
+  assert.strictEqual(G.leerAgentes(d3).length, G.AGENTES_DEFECTO.length + G.CATALOGO.length);
+});
+
+test('íconos de agente: la lista de main y la del renderer son la misma y cada uno tiene dibujo', () => {
+  const src = fs.readFileSync(path.join(__dirname, '../renderer/js/iconos.js'), 'utf8');
+  const m = src.match(/export const ICONOS_AGENTE = \[([^\]]*)\]/);
+  assert.ok(m);
+  const r = [...m[1].matchAll(/'([a-z]+)'/g)].map((x) => x[1]);
+  assert.deepStrictEqual(r, G.ICONOS);
+  for (const n of r) assert.ok(new RegExp('^  ' + n + ': ', 'm').test(src), n + ' is drawn');
 });
 
 test('ajustes: widgets fijados en la barra izquierda (solo clases conocidas, sin repetir) y los perfiles los guardan', () => {
