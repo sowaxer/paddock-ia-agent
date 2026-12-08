@@ -84,14 +84,24 @@ function lineas(tramos, mat) {
   const m = new THREE.Mesh(g, mat); m.frustumCulled = false;
   return m;
 }
-// The core: only a faint, thin heat line on the axis (no glare), brighter for a moment after a click.
+// The core (Corona): a white-hot plasma sphere that beats lub-dub with the cloud, a boiling corona around it, faint
+// flickering rays and a wide heat halo. Shaded as a sphere (bright centre, darker limb) so it reads as a volume, not a disc.
 function nucleo(U) {
   const m = new THREE.ShaderMaterial({ uniforms: { ...U }, ...ADD,
-    vertexShader: /* glsl */ `varying vec2 q; void main(){ q = position.xy; vec4 mv = modelViewMatrix*vec4(0.,0.,0.,1.); mv.xy += position.xy * vec2(1.2, 2.3); gl_Position = projectionMatrix*mv; }`,
+    vertexShader: /* glsl */ `varying vec2 q; void main(){ q = position.xy; vec4 mv = modelViewMatrix*vec4(0.,0.,0.,1.); mv.xy += position.xy * 1.7; gl_Position = projectionMatrix*mv; }`,
     fragmentShader: /* glsl */ `${FRAG} varying vec2 q;
-      void main(){ float b = smoothstep(1., .6, max(abs(q.x), abs(q.y))), resp = .85 + .15*sin(t*2.6);
-        float k = (exp(-(q.x*q.x*140. + q.y*q.y*4.))*.7 + exp(-(q.x*q.x*12. + q.y*q.y*2.5))*.25) * ${C.nucleo.toFixed(2)} * b * resp * (1. + (onda < 0. ? 0. : (1. - onda)*1.5));
-        gl_FragColor = vec4(fuego(1.4) * k, 1.); }` });
+      void main(){ float l = length(q), ang = atan(q.y, q.x), b = fract(t/1.7);
+        float lat = exp(-pow(b*11., 2.)) + .65*exp(-pow((b - .17)*11., 2.)), golpe = onda < 0. ? 0. : (1. - onda);
+        float R = .085 * (1. + .18*lat + .25*golpe);
+        float n = ruido(vec3(q*11. + vec2(0., -t*.9), t*.8)), n2 = ruido(vec3(q*26., t*2.3));
+        float esf = sqrt(max(0., 1. - pow(l/R, 2.)));                        // sphere normal.z → limb darkening
+        float cuerpo = smoothstep(R, R*.93, l) * (.45 + .55*esf) * (.85 + .3*n2);
+        float corona = exp(-pow(max(l - R, 0.) / (.035 + .04*n), 1.2)) * smoothstep(R*.7, R, l);
+        float rayos = pow(abs(sin(ang*6. + n*4. + t*.35)), 26.) * exp(-max(l - R, 0.)*7.) * smoothstep(R*.9, R*1.2, l) * (.5 + .5*n2);
+        float halo = exp(-l*l*30.)*.35 + exp(-l*l*4.)*.07;
+        float fade = smoothstep(1., .75, l);
+        vec3 col = fuego(3.2)*cuerpo*1.5 + fuego(2. + .8*n)*corona*.9 + fuego(1.8)*rayos*.4 + fuego(1.15)*halo;
+        gl_FragColor = vec4(col * fade * ${(C.nucleo * 4.4).toFixed(2)} * (1. + 1.1*lat + 1.4*golpe), 1.); }` });
   const g = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m); g.frustumCulled = false; g.renderOrder = -1;
   return g;
 }
@@ -111,7 +121,8 @@ function brasas(U, n) {
   const p = new THREE.Points(g, m); p.frustumCulled = false;
   return p;
 }
-// Notes: crisp hot cores; hubs get a thin ring; they swell with the heartbeat and near the pointer.
+// Notes: fully filled glowing beads (no ring): shaded like a small sphere, white-hot centre to red rim, with a soft halo
+// (wider on hubs). They swell with the heartbeat, near the pointer, and twinkle on their own.
 // enc = 1: a terminal is using this note → bigger, pure white with a red halo so it stands out on the red plasma.
 function nodos(pos, tam, hub, U) {
   const g = new THREE.BufferGeometry();
@@ -124,14 +135,17 @@ function nodos(pos, tam, hub, U) {
     vertexShader: /* glsl */ `${COMUN} attribute float tam, sem, hub, enc; varying float vb, vh, vn, ve;
       void main(){ float d = prof(position); vec3 p = position; float pu = pulso(p); p.xz *= 1. + .17*pu; p.y *= 1. + .06*pu; float r = anillo(p); p.xz *= 1. + .22*r; p.y *= 1. + .08*r;
         vec4 c = projectionMatrix*modelViewMatrix*vec4(p,1.); vn = cerca(pant(c)); ve = enc;
-        vb = (.8 + .2*sin(t*2.2 + sem*6.)) * mix(.4, 1., d) * (1. + 1.2*vn + 2.*r + .5*pu); vh = hub;
-        gl_PointSize = max(1.5, tam*px*mix(.7, 1.1, d)*(1. + vn*.9 + r*.6 + pu*.35 + enc*.9)*1.5);
+        float tw = pow(max(0., sin(t*(1.03 + sem*1.4) + sem*40.)), 12.);   // each note twinkles every few seconds
+        vb = (.8 + .2*sin(t*2.2 + sem*6.)) * mix(.4, 1., d) * (1. + 1.2*vn + 2.*r + .5*pu + .9*tw); vh = hub;
+        gl_PointSize = max(2., tam*px*mix(.7, 1.1, d)*(1. + vn*.9 + r*.6 + pu*.35 + enc*.9 + tw*.5)*1.5);
         gl_Position = vec4((pant(c) + tiron(pant(c)))/res*2. - 1., c.z/c.w, 1.) * c.w; }`,
     fragmentShader: /* glsl */ `${FRAG} varying float vb, vh, vn, ve;
-      void main(){ vec2 q = (gl_PointCoord - .5)*3.; float r = length(q), R = mix(1., .5, vh);
-        float nu = smoothstep(R, R - .12, r), aro = vh*smoothstep(.68, .8, r)*smoothstep(.97, .85, r)*.6, br = exp(-r*r*1.6)*.22;
-        vec3 col = mix(fuego(2.2 + vn), vec3(1.6), ve);
-        gl_FragColor = vec4(col * vb * (nu + aro + br) + vec3(1., .08, .06) * ve * exp(-r*r*.8) * .9, 1.); }` });
+      void main(){ vec2 q = (gl_PointCoord - .5)*3.; float r = length(q), R = mix(.62, .78, vh);
+        float disco = smoothstep(R, R - .1, r), esf = sqrt(max(0., 1. - r*r/(R*R)));
+        float br = exp(-r*r*mix(2.2, 1.3, vh))*mix(.16, .3, vh);
+        vec3 cuerpo = mix(fuego(1.7 + vn), fuego(3.1), esf*esf) * (.55 + .75*esf);
+        vec3 col = mix(cuerpo, vec3(1.7) * (.6 + .5*esf), ve);
+        gl_FragColor = vec4(col * vb * disco + fuego(1.9 + vn) * vb * br + vec3(1., .08, .06) * ve * exp(-r*r*.8) * .9, 1.); }` });
   const p = new THREE.Points(g, m); p.frustumCulled = false;
   return p;
 }
@@ -157,9 +171,10 @@ export function crearColumna(cerebro, U) {
     enlaces.push({ pts: new THREE.CatmullRomCurve3([A, M, B]).getPoints(28), alfa: 0.14 });
   });
   // Plasma strands: twisted, narrow at the bottom and open at the top, like a flame.
-  const hebras = [], claros = [];
+  const hebras = [], claros = [], lobulos = Math.max(3, Math.min(7, carpetas.length));
   for (let s = 0; s < C.N; s++) {
-    const fase = azar() * 6.283, giro = (azar() - 0.3) * C.giro, ancho = 0.3 + azar() * 1.65, w = 3 + azar() * 3.5, am = 0.012 + azar() * 0.05;
+    // Corona: most strands gather in lobes (one per main folder direction); a quarter stay loose so the cloud keeps its hair.
+    const fase = s % 4 === 3 ? azar() * 6.283 : (Math.floor(azar() * lobulos) / lobulos) * 6.283 + (azar() + azar() - 1) * 0.55, giro = (azar() - 0.3) * C.giro, ancho = 0.3 + azar() * 1.65, w = 3 + azar() * 3.5, am = 0.012 + azar() * 0.05;
     const y0 = -2.05 + azar() * 0.5, y1 = 2.05 - azar() * 0.5, guia = [];
     for (let i = 0; i <= 22; i++) {
       const y = y0 + (y1 - y0) * (i / 22), huso = 0.25 + 0.75 * ((y + 2.1) / 4.2) ** 1.4, a = fase + y * giro, rr = ancho * huso + Math.sin(y * w + fase) * am;
@@ -169,10 +184,10 @@ export function crearColumna(cerebro, U) {
   }
   grupo.add(lineas(hebras, matHebras(U, C.gr, 1, 0)), lineas(claros, matHebras(U, C.gr * 1.3, 1, 0)), lineas(enlaces, matHebras(U, C.gr, 0.5, 1)));
   grupo.add(nucleo(U), brasas(U, 600));
-  // Size by real links; the most-linked ~6 % (hubs) get a ring.
+  // Size by real links; the most-linked ~6 % (hubs) are bigger beads with a wider halo.
   const orden = [...grado].sort((x, y) => y - x), corte = Math.max(3, orden[Math.floor(orden.length * 0.06)] || 0);
   const hub = grado.map((g) => (g >= corte ? 1 : 0));
-  const tam = grado.map((g, i) => (hub[i] ? 11 + Math.min(g, 40) * 0.13 : 2.8 + Math.sqrt(Math.min(g, 16) / 16) * 2.4));
+  const tam = grado.map((g, i) => (hub[i] ? 8.5 + Math.min(g, 40) * 0.12 : 2.8 + Math.sqrt(Math.min(g, 16) / 16) * 2.4));
   const puntos = nodos(pos, tam, hub, U);
   grupo.add(puntos);
   grupo.scale.set(0.85, 1.12, 0.85);

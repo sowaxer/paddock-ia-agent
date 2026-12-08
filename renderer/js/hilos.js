@@ -1,6 +1,8 @@
-// Threads from terminals to the Obsidian notes they are using: a thin red line from each terminal to the notes it names
-// (".md" files in its recent output, or its folder/name), and those notes light up red inside the cloud.
-import { curva, cableNube } from './geometria.js';
+// Threads from terminals to the Obsidian notes they are using: an energy line from each terminal to the notes it names
+// (".md" files in its recent output, or its folder/name), with sparks flowing into the note, and those notes light up
+// inside the cloud. Two terminals using the same note get a shared line between them (dashes with two sparks crossing).
+// Also owns the <defs> of the #cables layer: the filled port dots every cable ends on (no capsule, no ring).
+import { curva, cableNube, cableEntre } from './geometria.js';
 import { NS } from './dom.js';
 
 const MAX_NOTAS = 5, CADA_MS = 1500, LINEAS = 40;
@@ -16,8 +18,10 @@ export function titulosMd(texto) {
 
 export function crearHilos({ cables, consolas, obsidian }) {
   const grupo = document.createElementNS(NS, 'g'); grupo.setAttribute('class', 'hilos-notas'); cables.prepend(grupo);
+  puertos(cables);
   const usos = new Map();   // console id → { notas: number[], t }
-  const trazos = new Map(); // `${console}:${nota}` → path
+  const trazos = new Map(); // `${console}:${nota}` → { g, base, chispa }
+  const pares = new Map();  // `${a}|${b}` → { g, base, ida, vuelta } (terminals working on the same note)
   let raf = 0;
 
   function notasDe(c) {
@@ -48,15 +52,53 @@ export function crearHilos({ cables, consolas, obsidian }) {
         const p = obsidian.mundoDe(i); if (!p) continue;
         const k = `${c.id}:${i}`; vivos.add(k);
         let el = trazos.get(k);
-        if (!el) { el = document.createElementNS(NS, 'path'); el.setAttribute('class', 'hilo-nota'); grupo.append(el); trazos.set(k, el); }
+        if (!el) { el = trazo(['hilo-nota', 'hilo-nota-chispa']); trazos.set(k, el); }
         const der = c.caja.x + c.caja.w / 2 >= 0;
         const a = { x: der ? c.caja.x : c.caja.x + c.caja.w, y: c.caja.y + c.caja.h / 2 };
-        el.setAttribute('d', curva(a, { x: p[0], y: p[1] }));
+        // drawn from the note to the terminal, so the sparks run out of the cloud into the card
+        el.d(curva({ x: p[0], y: p[1] }, a));
       }
     }
-    for (const [k, el] of trazos) if (!vivos.has(k)) { el.remove(); trazos.delete(k); }
+    for (const [k, el] of trazos) if (!vivos.has(k)) { el.g.remove(); trazos.delete(k); }
+    // Shared lines: two visible terminals that use at least one same note.
+    const lista = consolas.lista().filter((c) => usos.get(c.id)?.notas.length && consolas.visible(c)), juntos = new Set();
+    for (let i = 0; i < lista.length; i++) for (let j = i + 1; j < lista.length; j++) {
+      const A = lista[i], B = lista[j], nb = usos.get(B.id).notas;
+      if (!usos.get(A.id).notas.some((n) => nb.includes(n))) continue;
+      const k = `${A.id}|${B.id}`; juntos.add(k);
+      let el = pares.get(k);
+      if (!el) { el = trazo(['hilo-par', 'hilo-par-chispa', 'hilo-par-chispa vuelta']); pares.set(k, el); }
+      el.d(cableEntre(A.caja, B.caja).d);
+    }
+    for (const [k, el] of pares) if (!juntos.has(k)) { el.g.remove(); pares.delete(k); }
     raf = requestAnimationFrame(dibujar);
   }
+  // One line = a group of stacked paths sharing the same d: the base, then spark layers (pathLength 100 for the dash math).
+  function trazo(clases) {
+    const g = document.createElementNS(NS, 'g'), ps = clases.map((cl, i) => {
+      const p = document.createElementNS(NS, 'path'); p.setAttribute('class', cl);
+      if (i) { p.setAttribute('pathLength', '100'); p.style.animationDelay = (-Math.random() * 2).toFixed(2) + 's'; }
+      g.append(p); return p;
+    });
+    grupo.append(g);
+    let ultimo = '';
+    return { g, d: (d) => { if (d === ultimo) return; ultimo = d; for (const p of ps) p.setAttribute('d', d); } };
+  }
   raf = requestAnimationFrame(dibujar);
-  return { cuantos: () => trazos.size, usos: () => new Map([...usos].map(([k, v]) => [k, v.notas])), cableNube };
+  return { pares: () => pares.size, cuantos: () => trazos.size, usos: () => new Map([...usos].map(([k, v]) => [k, v.notas])), cableNube };
+}
+
+// Port dots: a filled dot where a line meets a card, with a thin cut in the background color so it sits on the border.
+function puertos(svg) {
+  if (svg.querySelector('#puerto')) return;
+  const defs = document.createElementNS(NS, 'defs');
+  for (const id of ['puerto', 'puerto-ambar', 'puerto-rojo', 'puerto-gris', 'puerto-hueso']) {
+    const m = document.createElementNS(NS, 'marker');
+    for (const [k, v] of [['id', id], ['viewBox', '-8 -8 16 16'], ['markerWidth', '16'], ['markerHeight', '16'], ['refX', '0'], ['refY', '0'], ['markerUnits', 'userSpaceOnUse'], ['orient', 'auto']]) m.setAttribute(k, v);
+    const halo = document.createElementNS(NS, 'circle'); halo.setAttribute('r', '7.5'); halo.setAttribute('class', 'puerto-halo');
+    const punto = document.createElementNS(NS, 'circle'); punto.setAttribute('r', '4.5'); punto.setAttribute('class', 'puerto-punto');
+    const brillo = document.createElementNS(NS, 'circle'); brillo.setAttribute('r', '1.6'); brillo.setAttribute('cx', '-1.1'); brillo.setAttribute('cy', '-1.1'); brillo.setAttribute('class', 'puerto-brillo');
+    m.append(halo, punto, brillo); defs.append(m);
+  }
+  svg.prepend(defs);
 }

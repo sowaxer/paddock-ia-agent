@@ -2460,3 +2460,58 @@ body.hay-espera .banner-retomar { top: 96px; }
 .at-vacio { font-size: 11.5px; color: var(--tx-4); }
 .at-reset[hidden] { display: inline-flex; visibility: hidden; }
 .at-fijas { padding-top: 14px; border-top: 1px solid var(--borde-2); margin-top: 6px; }
+
+/* ---- Energy lines (v2, from the "Paddock — líneas y puntos del núcleo" canvas) ----
+   Color says whose line it is (accent = the core, bone white = between terminals, amber/red/grey = state),
+   the pattern says the state, the motion says which way the data goes. Every line ends on a filled port dot. */
+#cables { --g: calc(1px / var(--z, 1)); }
+.cable { stroke-linecap: round; marker-end: url(#puerto); animation: none;
+  filter: drop-shadow(0 0 calc(3 * var(--g)) color-mix(in srgb, var(--acento) 55%, transparent)); }
+/* Connected / idle: fine dots that breathe */
+.cable, .cable.listo { stroke: color-mix(in srgb, var(--acento) 70%, transparent); stroke-width: max(2px, calc(2px * var(--g))); stroke-dasharray: 0.1 8; animation: respira-linea 4.2s ease-in-out infinite; }
+/* Data flowing: a solid beam with a hot core and a wide soft glow; sparks run on .cable-pulso */
+.cable.trabajando { stroke: color-mix(in srgb, var(--acento) 92%, #fff 8%); stroke-width: max(2.6px, calc(2.6px * var(--g))); stroke-dasharray: none; animation: none;
+  filter: drop-shadow(0 0 calc(2 * var(--g)) color-mix(in srgb, var(--acento) 95%, transparent)) drop-shadow(0 0 calc(9 * var(--g)) color-mix(in srgb, var(--acento) 55%, transparent)) drop-shadow(0 0 calc(22 * var(--g)) color-mix(in srgb, var(--acento) 22%, transparent)); }
+.cable.foco { stroke-width: max(3.2px, calc(3.2px * var(--g))); }
+/* Needs you: amber dots, the port beats */
+.cable.necesita { stroke: var(--ambar); stroke-width: max(2.4px, calc(2.4px * var(--g))); stroke-dasharray: 0.1 8; marker-end: url(#puerto-ambar); animation: none;
+  filter: drop-shadow(0 0 calc(5 * var(--g)) color-mix(in srgb, var(--ambar) 60%, transparent)); }
+/* Error: broken dash, two dry blinks */
+.cable.error { stroke: var(--rojo-fuerte); stroke-width: max(2.4px, calc(2.4px * var(--g))); stroke-dasharray: 12 5 2 5; marker-end: url(#puerto-rojo); animation: parpadeo-error 1.8s steps(1) infinite;
+  filter: drop-shadow(0 0 calc(6 * var(--g)) color-mix(in srgb, var(--rojo-fuerte) 65%, transparent)); }
+/* Ended / paused: thin grey, still */
+.cable.detenida, .cable.pausada { stroke: #58585E; stroke-width: max(1.4px, calc(1.4px * var(--g))); stroke-dasharray: none; marker-end: url(#puerto-gris); animation: none; filter: none; }
+/* Sparks: three comets per flowing line, only while data flows */
+.cable-pulso { stroke: #FFE9E0; stroke-width: max(3px, calc(3px * var(--g))); stroke-dasharray: 3 30.3; animation: chispas 1.6s linear infinite;
+  filter: drop-shadow(0 0 calc(3 * var(--g)) #fff) drop-shadow(0 0 calc(8 * var(--g)) var(--acento)) drop-shadow(0 0 calc(16 * var(--g)) color-mix(in srgb, var(--acento) 60%, transparent)); }
+.cable:not(.trabajando) + .cable-pulso { display: none; }
+@keyframes chispas { from { stroke-dashoffset: 33.3; } to { stroke-dashoffset: 0; } }
+@keyframes respira-linea { 0%, 100% { stroke-opacity: 0.55; } 50% { stroke-opacity: 1; } }
+@keyframes parpadeo-error { 0%, 30%, 60%, 100% { stroke-opacity: 1; } 15%, 45% { stroke-opacity: 0.25; } }
+/* Ports: filled dot + soft halo + a small highlight so it reads as a bead, not a flat circle */
+.puerto-punto { fill: var(--acento); stroke: var(--fondo); stroke-width: 1.5; }
+.puerto-halo { fill: color-mix(in srgb, var(--acento) 30%, transparent); }
+.puerto-brillo { fill: rgba(255, 240, 235, 0.85); }
+#puerto-ambar .puerto-punto { fill: var(--ambar); } #puerto-ambar .puerto-halo { fill: color-mix(in srgb, var(--ambar) 35%, transparent); animation: late-puerto 1.2s ease-in-out infinite; transform-origin: center; }
+#puerto-rojo .puerto-punto { fill: var(--rojo-fuerte); } #puerto-rojo .puerto-halo { fill: color-mix(in srgb, var(--rojo-fuerte) 35%, transparent); }
+#puerto-gris .puerto-punto { fill: #58585E; } #puerto-gris .puerto-halo, #puerto-gris .puerto-brillo { fill: none; }
+#puerto-hueso .puerto-punto { fill: #EDE6E0; } #puerto-hueso .puerto-halo { fill: rgba(237, 230, 224, 0.22); }
+@keyframes late-puerto { 0%, 100% { transform: scale(1); opacity: 0.6; } 50% { transform: scale(1.5); opacity: 1; } }
+/* Terminal → note: an energy thread out of the cloud, with sparks flowing into the card */
+.hilo-nota { stroke: color-mix(in srgb, var(--acento) 80%, transparent); stroke-width: max(1.8px, calc(1.8px * var(--g))); marker-end: url(#puerto);
+  filter: drop-shadow(0 0 calc(5 * var(--g)) color-mix(in srgb, var(--acento) 60%, transparent)); }
+.hilo-nota-chispa, .hilo-par-chispa { fill: none; stroke-linecap: round; pointer-events: none; animation: chispas 1.6s linear infinite; }
+.hilo-nota-chispa { stroke: #FFE9E0; stroke-width: max(2.6px, calc(2.6px * var(--g))); stroke-dasharray: 2.5 30.8; filter: drop-shadow(0 0 calc(3 * var(--g)) #fff) drop-shadow(0 0 calc(8 * var(--g)) var(--acento)); }
+/* Terminal ↔ terminal working on the same note: bone-white dashes, two sparks crossing */
+.hilo-par { fill: none; stroke: rgba(237, 230, 224, 0.7); stroke-width: max(2px, calc(2px * var(--g))); stroke-dasharray: 9 7; stroke-linecap: round; marker-start: url(#puerto-hueso); marker-end: url(#puerto-hueso);
+  filter: drop-shadow(0 0 calc(5 * var(--g)) rgba(237, 230, 224, 0.35)); animation: guiones-par 2.4s linear infinite; }
+.hilo-par-chispa { stroke: #fff; stroke-width: max(3px, calc(3px * var(--g))); stroke-dasharray: 0.1 99.9; animation-duration: 2.4s; filter: drop-shadow(0 0 calc(4 * var(--g)) #fff) drop-shadow(0 0 calc(10 * var(--g)) rgba(237, 230, 224, 0.6)); }
+.hilo-par-chispa.vuelta { animation-direction: reverse; }
+.hilo-par-chispa { animation-name: chispa-par; }
+@keyframes chispa-par { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+@keyframes guiones-par { to { stroke-dashoffset: -32; } }
+html.claro .cable, html.claro .cable.listo { stroke: color-mix(in srgb, var(--acento) 60%, transparent); }
+html.claro .cable-pulso, html.claro .hilo-nota-chispa { stroke: var(--acento); }
+html.claro .hilo-par { stroke: rgba(40, 40, 46, 0.55); }
+body.modo-foco .hilo-nota-chispa, body.modo-foco .hilo-par-chispa { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { .cable, .hilo-par, .hilo-nota-chispa, .hilo-par-chispa, #puerto-ambar .puerto-halo { animation: none; } .hilo-nota-chispa, .hilo-par-chispa { display: none; } }
