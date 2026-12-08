@@ -74,6 +74,7 @@ export function crearDock({ avisar = () => {}, apps = () => [], alAjustes = () =
   const pedidos = new Set();   // ids being asked for
   const botones = new Map();   // app id → { b, img, mono, ins }
   let lista = [];
+  let inicio = null;   // what sits first in the dock, before the icons (the small Now playing player)
 
   function iconoDe(id) {
     if (icos.get(id) === null && Date.now() - (fallos.get(id) || 0) > 30000) icos.delete(id);
@@ -142,7 +143,7 @@ export function crearDock({ avisar = () => {}, apps = () => [], alAjustes = () =
     const ids = new Set(lista.map((x) => x.id));
     for (const [id, b] of [...botones]) if (!ids.has(id)) { b.b.remove(); botones.delete(id); }
     const { favoritas, automaticas } = partirDock(lista);
-    const orden = [];
+    const orden = inicio ? [inicio] : [];
     const hacer = (x) => {
       let b = botones.get(x.id);
       if (!b) {
@@ -187,5 +188,6 @@ export function crearDock({ avisar = () => {}, apps = () => [], alAjustes = () =
   window.paddock.apps.alCambiar(poner);
   pintar();
   window.paddock.apps.lista().then((l) => { if (!lista.length) poner(l); }).catch(() => {});
-  return { poner, el, lista: () => lista, botones: () => [...botones.values()].map((b) => ({ id: b.x.id, estado: b.x.estado, auto: !!b.x.auto, cuenta: b.cnt.hidden ? '' : b.cnt.textContent, insignia: b.ins.hidden ? '' : b.ins.textContent, icono: !b.img.hidden, titulo: b.b.title, clase: b.b.className })), clic: (id) => { const b = botones.get(id); return b ? clic(b.x) : null; } };
+  function ponerInicio(e) { inicio = e || null; pintar(); }
+  return { poner, ponerInicio, el, lista: () => lista, botones: () => [...botones.values()].map((b) => ({ id: b.x.id, estado: b.x.estado, auto: !!b.x.auto, cuenta: b.cnt.hidden ? '' : b.cnt.textContent, insignia: b.ins.hidden ? '' : b.ins.textContent, icono: !b.img.hidden, titulo: b.b.title, clase: b.b.className })), clic: (id) => { const b = botones.get(id); return b ? clic(b.x) : null; } };
 }

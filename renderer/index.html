@@ -45,7 +45,7 @@
       <i class="sep" aria-hidden="true"></i>
       <button class="seg" id="activas" data-s-title="mapa.boton" data-s-aria="mapa.titulo"><i class="punto"></i><b id="activas-n">0</b><span id="activas-txt"></span></button>
       <i class="sep" aria-hidden="true"></i>
-      <button class="seg freno" id="b-pausa" data-s-title="pausa.pausarTitulo" data-s-aria="pausa.pausar"><span class="freno-ic" data-icono="pausa" data-tam="14"></span><span id="b-pausa-txt" data-s="pausa.pausar"></span></button>
+      <button class="seg freno" id="b-pausa" hidden data-s-title="pausa.pausarTitulo" data-s-aria="pausa.pausar"><span class="freno-ic" data-icono="pausa" data-tam="14"></span><span id="b-pausa-txt" data-s="pausa.pausar"></span></button>
     </div>
     <button class="pildora necesitan" id="necesitan" hidden data-s-title="barra.necesitanTitulo"><i class="punto"></i><b id="necesitan-n">0</b><span id="necesitan-txt"></span></button>
     <div class="controles" id="controles">
@@ -59,27 +59,18 @@
 <div class="banner-retomar" id="banner-retomar" hidden><span id="retomar-txt"></span><button class="boton prim chico" id="retomar-todas" data-s="barra.retomarTodas"></button></div>
 
 <nav class="riel" data-s-aria="riel.agregarAria">
-  <button id="b-seleccionar" class="activo" data-s-title="barra.seleccionar" data-s-aria="barra.seleccionar" data-icono="puntero" data-tam="18"><span class="riel-nom" data-s="riel.elegir"></span></button>
-  <button id="b-terminal" data-abre-selector data-s-title="barra.nuevaConsola" data-s-aria="barra.nuevaConsola" data-icono="nuevaConsola" data-tam="18"><b class="riel-badge" id="b-terminal-n" hidden></b><span class="riel-nom" data-s="riel.terminal"></span></button>
-  <button id="b-nueva" data-abre-selector data-s-title="barra.nuevoAgente" data-s-aria="barra.nuevoAgente" data-icono="chispa" data-tam="18"><span class="riel-nom" data-s="riel.agente"></span></button>
-  <button id="b-grupo" data-abre-selector data-s-title="grupo.titulo" data-s-aria="grupo.titulo" data-icono="equipo" data-tam="18"><span class="riel-nom" data-s="riel.grupo"></span></button>
-  <button id="b-musica" data-s-title="sonando.boton" data-s-aria="sonando.boton" data-icono="musica" data-tam="18"><span class="riel-nom" data-s="riel.musica"></span></button>
+  <button id="b-terminal" data-abre-selector data-s-title="barra.nuevaConsola" data-s-aria="barra.nuevaConsola" data-icono="nuevaConsola" data-tam="18"><kbd class="riel-tecla" aria-hidden="true">T</kbd><b class="riel-badge" id="b-terminal-n" hidden></b><span class="riel-nom" data-s="riel.terminal"></span></button>
+  <button id="b-nueva" data-abre-selector data-s-title="barra.nuevoAgente" data-s-aria="barra.nuevoAgente" data-icono="chispa" data-tam="18"><kbd class="riel-tecla" aria-hidden="true">A</kbd><span class="riel-nom" data-s="riel.agente"></span></button>
+  <button id="b-grupo" data-abre-selector data-s-title="grupo.titulo" data-s-aria="grupo.titulo" data-icono="equipo" data-tam="18"><kbd class="riel-tecla" aria-hidden="true">G</kbd><span class="riel-nom" data-s="riel.grupo"></span></button>
   <hr>
   <button id="b-nota" data-s-title="nodos.nota" data-s-aria="nodos.nota" data-icono="nota" data-tam="18"><span class="riel-nom" data-s="riel.nota"></span></button>
-  <button id="b-lista" data-s-title="nodos.lista" data-s-aria="nodos.lista" data-icono="lista" data-tam="18"><span class="riel-nom" data-s="riel.lista"></span></button>
-  <button id="b-lapiz" data-s-title="nodos.lapiz" data-s-aria="nodos.lapiz" data-icono="lapiz" data-tam="18"><span class="riel-nom" data-s="riel.dibujar"></span></button>
-  <button id="b-imagen" data-s-title="riel.imagenTitulo" data-s-aria="riel.imagenTitulo" data-icono="imagen" data-tam="18"><span class="riel-nom" data-s="riel.imagen"></span></button>
-  <button id="b-borrar" data-s-title="riel.borrarTitulo" data-s-aria="riel.borrarTitulo" data-icono="basura" data-tam="18"><span class="riel-nom" data-s="riel.borrar"></span></button>
+  <button id="b-vista" data-s-title="riel.vistaSub" data-s-aria="riel.vista" data-icono="globo" data-tam="18"><span class="riel-nom" data-s="riel.vista"></span></button>
+  <button id="b-lapiz" data-s-title="nodos.lapiz" data-s-aria="nodos.lapiz" data-icono="lapiz" data-tam="18"><kbd class="riel-tecla" aria-hidden="true">P</kbd><span class="riel-nom" data-s="riel.dibujar"></span></button>
   <hr>
   <button id="b-presets" data-abre-presets data-s-title="presets.boton" data-s-aria="presets.boton" data-icono="presets" data-tam="18"><span class="riel-nom" data-s="riel.ordenar"></span></button>
-  <hr>
   <button id="b-pincel" data-s-title="interfaz.boton" data-s-aria="interfaz.boton" data-icono="pincel" data-tam="18"><span class="riel-nom" data-s="interfaz.riel"></span></button>
+  <button id="b-ayuda" data-s-title="barra.atajos" data-s-aria="barra.atajos" data-icono="pregunta" data-tam="18"><span class="riel-nom" data-s="barra.atajosNombre"></span></button>
 </nav>
-
-
-<div class="zoom zoom-ayuda" role="group" data-s-aria="barra.atajos">
-  <button id="b-ayuda" data-s-title="barra.atajos" data-s-aria="barra.atajos" data-s="barra.atajosNombre"></button>
-</div>
 
 <div class="zoom" role="group" data-s-aria="barra.zoom">
   <button id="z-menos" data-s-title="barra.alejar" data-s-aria="barra.alejar" data-icono="menos" data-tam="14"></button>

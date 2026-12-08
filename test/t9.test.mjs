@@ -75,11 +75,16 @@ test('the shortcut sheet, README and strings describe the outside cards (no side
 
 test('rails: left = add (with names, whiteboard tools always shown), right = see and arrange; the docked Outside panel CSS is gone', () => {
   const css = leer('renderer/estilos.css'), html = leer('renderer/index.html');
-  const izq = html.slice(html.indexOf('<nav class="riel"'), html.indexOf('<div class="zoom zoom-ayuda"')), der = html.slice(html.indexOf('pildora bandeja'), html.indexOf('class="pildora necesitan"'));
-  for (const id of ['b-seleccionar', 'b-terminal', 'b-nueva', 'b-grupo', 'b-musica', 'b-nota', 'b-lista', 'b-lapiz', 'b-imagen', 'b-borrar', 'b-presets']) assert.ok(izq.includes(`id="${id}"`), `${id} on the left rail`);
-  for (const id of ['b-kanban', 'b-texto']) assert.ok(!html.includes(`id="${id}"`), `${id} left the rail (not useful)`);
+  const izq = html.slice(html.indexOf('<nav class="riel"'), html.indexOf('</nav>')), der = html.slice(html.indexOf('pildora bandeja'), html.indexOf('class="pildora necesitan"'));
+  // three groups split by a line: add work · board tools · arrange and help
+  const grupos = izq.split('<hr>').map((g) => [...g.matchAll(/<button id="([^"]+)"/g)].map((m) => m[1]));
+  assert.deepStrictEqual(grupos, [['b-terminal', 'b-nueva', 'b-grupo'], ['b-nota', 'b-vista', 'b-lapiz'], ['b-presets', 'b-pincel', 'b-ayuda']]);
+  for (const id of ['b-kanban', 'b-texto', 'b-seleccionar', 'b-musica', 'b-lista', 'b-imagen', 'b-borrar']) assert.ok(!html.includes(`id="${id}"`), `${id} left the rail`);
+  assert.ok(!html.includes('zoom-ayuda'), 'Shortcuts is the ? of the rail, not loose text at the bottom-left');
   for (const id of ['b-rendimiento', 'b-uso']) assert.ok(der.includes(`id="${id}"`), `${id} on the right rail`);
-  assert.strictEqual((html.match(/class="riel-nom"/g) || []).length, 12, 'every rail button has its name under the icon');
+  assert.strictEqual((html.match(/class="riel-nom"/g) || []).length, 9, 'every rail button has its name under the icon');
+  // key hints only where a plain board key exists
+  assert.deepStrictEqual([...izq.matchAll(/<button id="([^"]+)"[^>]*><kbd class="riel-tecla"[^>]*>([^<]+)<\/kbd>/g)].map((m) => m[1] + ':' + m[2]), ['b-terminal:T', 'b-nueva:A', 'b-grupo:G', 'b-lapiz:P']);
   assert.ok(!css.includes('body:not(.con-pizarra) #b-nota'), 'whiteboard tools are no longer hidden');
   assert.ok(!leer('renderer/js/panel.js').includes('S.ajustes.pizarra'), 'the old switch left Settings');
   assert.ok(!css.includes('.externas {') && !/\.ext-tarjeta/.test(css), 'the docked Outside panel CSS is gone');

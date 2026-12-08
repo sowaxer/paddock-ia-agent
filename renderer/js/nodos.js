@@ -276,7 +276,7 @@ export function crearNodos({ alCaja = () => {}, carpetaEspacio = () => '', cable
   }
 
   // ---------- tools (left rail) ----------
-  const BOTONES = { seleccionar: '#b-seleccionar', nota: '#b-nota', lista: '#b-lista', kanban: '#b-kanban', texto: '#b-texto', lapiz: '#b-lapiz' };
+  const BOTONES = { nota: '#b-nota', lapiz: '#b-lapiz' };   // Select has no button: Esc or a click on the empty board
   function usar(nombre) {
     if (nombre === herramienta) nombre = 'seleccionar';
     herramienta = nombre;
@@ -287,7 +287,7 @@ export function crearNodos({ alCaja = () => {}, carpetaEspacio = () => '', cable
     alCambiar();
   }
   const usarSolo = (nombre) => { if (herramienta !== nombre) usar(nombre); };
-  for (const [k, sel] of Object.entries(BOTONES)) { const b = document.querySelector(sel); if (b) b.addEventListener('click', () => (k === 'seleccionar' ? usarSolo('seleccionar') : usar(k))); }
+  for (const [k, sel] of Object.entries(BOTONES)) { const b = document.querySelector(sel); if (b) b.addEventListener('click', () => usar(k)); }
   lapiz.alSalir(() => usarSolo('seleccionar'));
   lapiz.alModo((m) => { herramienta = m; document.body.dataset.herramienta = m; });
 
@@ -343,7 +343,7 @@ export function crearNodos({ alCaja = () => {}, carpetaEspacio = () => '', cable
     }
     return { n, nueva: true };
   }
-  // Left rail › Now playing: brings the card of this space into view, or puts a new one in a free spot near the center.
+  // Widgets drawer › Now playing (or a click on the dock's small player): brings the card of this space into view, or puts a new one in a free spot near the center.
   function musica() {
     let n = nodos().find((x) => x.tipo === 'sonando' && visible(x));
     if (!n) { const c = tablero.centroMundo(), p = hueco({ x: c.x - 230, y: c.y - 90 }, 460, 180); n = agregar({ ...crearSonando(nuevoId(), espacioActivo(), 0, 0), caja: { x: Math.round(p.x), y: Math.round(p.y), w: 460, h: 180 } }); if (!n) return; }
@@ -364,7 +364,6 @@ export function crearNodos({ alCaja = () => {}, carpetaEspacio = () => '', cable
     consolas.enfocar(null); seleccionar(n); tablero.encuadrar([n.caja]);
     return n;
   }
-  // Left rail › Delete: removes the selected card (with Undo); with nothing selected it says what to do.
   // Widgets drawer › Note / Checklist: a new card in a free spot near the center of the view.
   function nuevo(tipo) {
     const t = tipo === 'lista' ? { w: 340, h: 300 } : { w: 320, h: 240 }, c = tablero.centroMundo(), p = hueco({ x: c.x - t.w / 2, y: c.y - t.h / 2 }, t.w, t.h);
@@ -373,9 +372,6 @@ export function crearNodos({ alCaja = () => {}, carpetaEspacio = () => '', cable
     consolas.enfocar(null); seleccionar(n); tablero.encuadrar([n.caja]);
     return n;
   }
-  const bBorrar = document.querySelector('#b-borrar');
-  if (bBorrar) bBorrar.addEventListener('click', () => { const n = seleccion !== null ? porId(seleccion) : null; if (n) borrarConDeshacer(n); else avisar(S.nodos.nadaSel, '', 3000); });
-  const bMusica = document.querySelector('#b-musica'); if (bMusica) bMusica.addEventListener('click', musica);
   imagenes.activar();
 
   return {

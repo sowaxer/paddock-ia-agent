@@ -12,7 +12,7 @@ export const S = {
     guardarPerfil: 'Save as profile…', guardarPerfilPrimero: 'Save this screen as a profile…', guardarPerfilAyuda: 'Keeps what is hidden, the order and the places, so you can switch back in one click',
     nombrePerfil: 'Profile name', nombrePerfilEj: 'e.g. Code, Study, Present', quitar: (n) => `Remove ${n}`, volver: (n) => `Bring back ${n}`, mostrarTodo: 'Show everything',
     grupos: { izq: 'Tools on the left', arriba: 'Top bar', abajo: 'Bottom' },
-    nombres: { terminal: 'Terminal', nueva: 'Agent', grupo: 'Group', app: 'App', musica: 'Music', nota: 'Note', lista: 'Checklist', lapiz: 'Draw', imagen: 'Image', borrar: 'Delete', presets: 'Layouts', widgets: 'Widgets drawer',
+    nombres: { terminal: 'Terminal', nueva: 'Agent', grupo: 'Group', app: 'App', nota: 'Note', vista: 'Preview', lapiz: 'Draw', presets: 'Layouts', widgets: 'Widgets drawer',
       carpeta: 'Folder', memoria: 'Memory', espacios: 'Spaces', sistema: 'System', uso: 'Usage', activas: 'Active count', pausa: 'Pause all', dock: 'App dock', orden: 'Order bar', zoom: 'Zoom', atajos: 'Shortcuts' },
     boton: 'Customize the screen', riel: 'Customize',
   },
@@ -28,10 +28,10 @@ export const S = {
   },
   riel: {
     agregarAria: 'Add to the board', verAria: 'See and arrange',
-    elegir: 'Select', terminal: 'Terminal', agente: 'Agent', grupo: 'Group', app: 'App', musica: 'Music', nota: 'Note', lista: 'Checklist', kanban: 'Kanban', texto: 'Text', dibujar: 'Draw', imagen: 'Image',
+    terminal: 'Terminal', agente: 'Agent', grupo: 'Group', app: 'App', nota: 'Note', lista: 'Checklist', kanban: 'Kanban', texto: 'Text', dibujar: 'Draw', imagen: 'Image',
     reloj: 'Clock', sistema: 'System', red: 'Network', temporizador: 'Timer', calendario: 'Calendar',
     mapa: 'Pit wall', rendimiento: 'System', uso: 'Usage', memoria: 'Memory', ordenar: 'Layouts', ajustes: 'Settings',
-    appTitulo: 'Show an app on the board', imagenTitulo: 'Add an image from a file', borrar: 'Delete', borrarTitulo: 'Delete the selected card (or press Del)',
+    appTitulo: 'Show an app on the board',
     rendimientoTitulo: 'Performance: CPU and memory of every terminal and app',
     appsTitulo: 'Show on the board', appsAjustes: 'App icons…',
     appYaEsta: 'Already on the board', appCerrada: 'Not open: opens it',
@@ -42,7 +42,7 @@ export const S = {
     necesitanTitulo: 'Jump to the next console that needs you, in Paddock or outside (N)',
     necesitan: (n) => plural(n, 'needs you', 'need you'),
     activas: 'active',
-    atajosNombre: 'Shortcuts', nuevaConsola: 'New terminal: Shell, Claude Code, Codex or Gemini (Ctrl+T opens Claude Code right away; Ctrl+Shift+T lets you pick)', nuevoAgente: 'New agent: any other AI you added, or add one (Ctrl+Shift+A)', seleccionar: 'Select (Esc)', ajustes: 'Settings (Ctrl+,)',
+    atajosNombre: 'Shortcuts', nuevaConsola: 'New terminal: Shell, Claude Code, Codex or Gemini (Ctrl+T opens Claude Code right away; Ctrl+Shift+T lets you pick)', nuevoAgente: 'New agent: any other AI you added, or add one (Ctrl+Shift+A)', ajustes: 'Settings (Ctrl+,)',
     atajos: 'Shortcuts (?)', alejar: 'Zoom out (−)', acercar: 'Zoom in (+)', encuadrar: 'Fit everything (0)',
     minimizar: 'Minimize', maximizar: 'Maximize', restaurar: 'Restore', cerrar: 'Close',
     zoom: 'Zoom', herramientas: 'Tools', tablero: 'Board',
@@ -289,10 +289,11 @@ export const S = {
         ['Enter', 'Outside card: jump to its real terminal and maximize it. Console: put the keyboard in its terminal'],
         ['T', 'Open the Terminal panel: Shell, Claude Code, Codex, Gemini (Ctrl T still opens a new Claude Code right away)'],
         ['A', 'Open the Agent panel: the agents you added and the catalog'],
+        ['G', 'Open the Group panel: several terminals of one agent at once'],
         ['Shift T', 'New plain shell in the same folder (a real terminal; it shows up as a Shell card)'],
         ['1…9', 'Focus card number n'],
         ['Tab  ·  Shift Tab', 'Next / previous card'],
-        ['Esc', 'Leave focus mode, drop the selection, close the map'],
+        ['Esc', 'Back to Select (drops Note or Draw), leave focus mode, drop the selection, close the map'],
         ['PgUp PgDn  ·  Home End', 'Scroll the live view of the focused outside card (the arrows navigate now)'],
       ]],
       ['Hyprland keys', [
@@ -336,6 +337,7 @@ export const S = {
         ['?', 'This help'],
       ]],
       ['Notes and drawing', [
+        ['P', 'Pencil: draw on the board (Esc or P again to stop)'],
         ['Del', 'Delete the selected note, checklist, kanban, image or diagram'],
         ['Ctrl Z  ·  Ctrl Shift Z', 'Undo / redo pencil strokes'],
         ['Double-click a note', 'Edit it (notes, checklist items, kanban cards and column names)'],
@@ -585,10 +587,15 @@ export const S = {
   },
   // ---- notes, kanban, drawing, diagrams, memory
   avisoNuevas: { texto: (n) => `New: ${n || 'card'}`, ir: (n) => `Go to the new card ${n || ''}`.trim() },
+  // Empty board guide (center of an empty space)
+  guia: {
+    aria: 'Start here', terminal: 'Terminal', terminalSub: 'Shell, Claude Code, Codex or Gemini', agente: 'Agent', agenteSub: 'Any other AI you added, or add one',
+    vista: 'Open a page', vistaTecla: 'Preview', vistaSub: 'A page served on this computer or an .html file',
+  },
   sonando: {
-    boton: 'Now playing', aria: 'Now playing', nada: 'Nothing playing', nadaAyuda: 'Play music in Spotify, a browser or any player.',
+    aria: 'Now playing', nada: 'Nothing playing', nadaAyuda: 'Play music in Spotify, a browser or any player.',
     falta: 'playerctl is not installed', faltaAyuda: 'Install playerctl to see and control what is playing.',
-    sinTitulo: 'Untitled', play: 'Play', pausa: 'Pause', anterior: 'Previous', siguiente: 'Next',
+    sinTitulo: 'Untitled', play: 'Play', pausa: 'Pause', anterior: 'Previous', siguiente: 'Next', verGrande: 'Show it big on the board',
     fallo: (e) => `The player did not answer${e ? `: ${e}` : '.'}`,
   },
   nodos: {

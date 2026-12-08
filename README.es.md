@@ -32,7 +32,7 @@ No trae IA propia: cada agente usa el CLI que ya tenés instalado y con sesión 
 - Cualquier otra app con una ventana abierta aparece sola en el dock, con el ícono tomado de su archivo `.desktop`.
 - Clic en un ícono: una app oculta se trae al workspace actual, una abierta se enfoca donde está, una cerrada se lanza. `paddock back` (o tu propio atajo) la devuelve.
 - **Bloques en el tablero:** una app puede vivir en el tablero como un bloque, al lado de tus agentes, con una imagen en vivo de su ventana (necesita `grim` 1.5+). Clic y la app viene a vos. Se activa en cualquier app con "Board block" en Settings (App icons). Mientras está abierta, una app bloque no sale en el dock.
-- **Sonando ahora:** el botón de la nota musical en el riel izquierdo pone una tarjeta con tapa, tema, artista, avance y anterior / pausa / siguiente de lo que esté sonando (Spotify, un navegador, mpv: cualquier reproductor MPRIS, vía `playerctl`).
+- **Sonando ahora:** mientras algo suena, el comienzo del dock de apps muestra tapa, tema y anterior / pausa / siguiente; un clic ahí (o Widgets › Now playing) pone una tarjeta grande con artista y avance. Sirve para lo que esté sonando (Spotify, un navegador, mpv: cualquier reproductor MPRIS, vía `playerctl`).
 - Cuando aparece una tarjeta nueva fuera de la vista (un agente, una terminal, un bloque de app), una pastilla chica en el borde apunta hacia ella; un clic te lleva.
 - **Preview:** una tarjeta en vivo de una página servida en esta compu (`localhost`, `127.0.0.1` o `[::1]`, cualquier puerto) o de un archivo `.html` local (escribí `~/sitio/index.html` o tocá Open file…; se recarga sola cuando cambia un archivo de su carpeta), con campo de dirección, Back, Reload, abrir en el navegador y el inspector (DevTools). Cuando una consola imprime una dirección local (`Local: http://localhost:5173/`) o un archivo `.html` que existe, su encabezado ofrece "Preview :5173" (nada se abre solo); un agente puede abrir una con `paddock preview 5173` o `paddock preview sitio/index.html`. Una preview abierta desde una consola queda unida a ella con un hilo rojo. Se agrega desde el menú del clic derecho o el cajón de widgets. Otras direcciones se rechazan; los links a internet se abren en tu navegador.
 
@@ -121,6 +121,7 @@ Con el teclado en el tablero (no escribiendo en una terminal, campo, diálogo o 
 |---|---|
 | T · Ctrl T | Claude Code nuevo en la carpeta actual, en segundo plano |
 | Shift T | Shell nueva en la carpeta actual (terminal real, aparece como tarjeta Shell) |
+| A · G · P | Panel de agentes · panel de grupo (varias terminales a la vez) · lápiz |
 | Ctrl Shift T | Consola nueva con selector (agente y carpeta) |
 | Flechas o H J K L | Enfocar la tarjeta más cercana (con Shift la mueve un paso) |
 | Enter | Tarjeta de afuera: saltar a su terminal real. Consola: meter el teclado en su terminal |

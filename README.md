@@ -41,13 +41,13 @@ It ships no AI of its own: every agent uses the CLI you already have installed a
 - Optional whiteboard: notes, checklists, kanban, pencil, images (turn on "Show whiteboard tools" in Settings), repo diagrams exported to PNG or `.excalidraw`, and a cloud of notes from an Obsidian vault or any folder of `.md` files.
 - Claude plan meter (5-hour and weekly usage), a token chart read from your local logs, profiles for two accounts of the same CLI, and a Git chip per console (Pull, Commit, Push, always with confirmation).
 - Memory notes and dictation (hold **Space** outside a terminal; the transcriber is a local command or your own OpenAI-compatible key, stored encrypted).
-- **Now playing:** the note button in the left rail puts a card with the cover, title, artist, progress and previous / play-pause / next of whatever is playing (Spotify, a browser, mpv: any MPRIS player, through `playerctl`).
+- **Now playing:** while something plays, the start of the app dock shows its cover, title and previous / play-pause / next; a click on it (or Widgets › Now playing) puts a big card with the artist and progress too. Works with whatever is playing (Spotify, a browser, mpv: any MPRIS player, through `playerctl`).
 - When a new card shows up outside the view (a new agent, a terminal, an app block), a small pill on the edge points at it; one click takes you there.
 - **Preview:** a live card of a page served on this computer (`localhost`, `127.0.0.1` or `[::1]`, any port) or of a local `.html` file (type `~/site/index.html` or press Open file…; it reloads by itself when a file of its folder changes), with address field, Back, Reload, Open in the browser and the inspector (DevTools). When a console prints a local address (`Local: http://localhost:5173/`) or an existing `.html` file, its header offers "Preview :5173" (nothing opens by itself); an agent can open one with `paddock preview 5173` or `paddock preview site/index.html`. A preview opened from a console is linked to it by a thin red thread. Add one from the right-click menu or the widgets drawer. Other addresses are refused; links to the internet open in your browser.
 
 **Widgets and your own screen**
 - A drawer on the right edge puts widgets on the board: Agents (who needs you, who is working; click to jump), Git (branch, changes, last commits), Focus (your one thing for today), Countdown, Clock (any time zone, 12/24 h), Timer, Calendar, System and Network. Each has its own options (the ⋯ button or a right click) and grows with its card.
-- **Customize** (the brush): hide any block, reorder tools and buttons, and drag the floating bars (Spaces, dock, order bar, zoom, shortcuts) anywhere; they never land on top of each other.
+- **Customize** (the brush): hide any block, reorder tools and buttons, and drag the floating bars (Spaces, dock, order bar, zoom) anywhere; they never land on top of each other.
 - **Profiles:** save the screen as "Code", "Study" or anything, and switch with one click (or right-click the brush).
 - A short welcome on first start (second brain, agents and terminal, how much you want on screen, starter widgets) and a guided tour you can replay from Shortcuts (`?`).
 
@@ -127,6 +127,7 @@ With the keyboard on the board (not in a terminal, input, dialog or the order ba
 |---|---|
 | T · Ctrl T | New Claude Code in the current folder, in the background |
 | Shift T | New plain shell in the current folder (a real terminal, shown as a Shell card) |
+| A · G · P | Agent panel · Group panel (several terminals at once) · pencil |
 | Ctrl Shift T | New console with the picker (agent and folder) |
 | Arrows or H J K L | Focus the nearest card (Shift moves it one step) |
 | Enter | Outside card: jump to its real terminal. Console: put the keyboard in its terminal |
