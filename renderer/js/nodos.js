@@ -14,12 +14,13 @@ import { crearDiagramasUi } from './diagramas-ui.js';
 import { solapan } from './geometria.js';
 import { crearSonando, crearSonandoUi } from './sonando.js';
 import { crearWidget, crearWidgetsUi, TAMANO as TAM_WIDGET } from './widgets.js';
+import { crearVista, crearVistasUi, TAMANO as TAM_VISTA } from './vista.js';
 
-const MIN = { nota: { w: 160, h: 110 }, lista: { w: 220, h: 150 }, kanban: { w: 320, h: 200 }, imagen: { w: 60, h: 40 }, diagrama: { w: 120, h: 90 }, texto: { w: 60, h: 30 }, sonando: { w: 260, h: 120 }, widget: { w: 160, h: 100 } };
+const MIN = { nota: { w: 160, h: 110 }, lista: { w: 220, h: 150 }, kanban: { w: 320, h: 200 }, imagen: { w: 60, h: 40 }, diagrama: { w: 120, h: 90 }, texto: { w: 60, h: 30 }, sonando: { w: 260, h: 120 }, widget: { w: 160, h: 100 }, vista: { w: 280, h: 180 } };
 const TOPE_NODOS = 600;
 const CREADORES = { nota: crearNota, lista: crearLista, kanban: crearKanban, texto: crearTexto };
 
-export function crearNodos({ alCaja = () => {}, carpetaEspacio = () => '', mundo, tablero, contenedor, consolas, espacioActivo, alGuardar, avisar, acento, elegirConsola, alCambiar = () => {}, agentesTablero = null }) {
+export function crearNodos({ alCaja = () => {}, carpetaEspacio = () => '', cables = null, mundo, tablero, contenedor, consolas, espacioActivo, alGuardar, avisar, acento, elegirConsola, alCambiar = () => {}, agentesTablero = null }) {
   const datos = [];                 // every node and stroke of every space (plain data: this is what gets saved)
   const refs = new Map();           // id → { el, refrescar?, … } (DOM of the node)
   let siguiente = 1, zSig = 1, herramienta = 'seleccionar', seleccion = null;
@@ -141,7 +142,8 @@ export function crearNodos({ alCaja = () => {}, carpetaEspacio = () => '', mundo
   const diagramas = crearDiagramasUi(ctx);
   const sonando = crearSonandoUi({ refs, nodos, visible, borrar: (n) => borrarConDeshacer(n), avisar });
   const widgets = crearWidgetsUi({ refs, nodos, visible, borrar: (n) => borrarConDeshacer(n), guardar: () => alGuardar(), avisar, consolas, agentesTablero, carpeta: carpetaEspacio });
-  const montadores = { widget: widgets.montar, nota: montarNota, lista: montarLista, texto: montarTexto, kanban: kanbanUi.montar, imagen: imagenes.montar, diagrama: diagramas.montar, sonando: sonando.montar };
+  const vistas = crearVistasUi({ refs, nodos, visible, borrar: (n) => borrarConDeshacer(n), guardar: () => alGuardar(), avisar, consolas, cables, elegirConsola });
+  const montadores = { vista: vistas.montar, widget: widgets.montar, nota: montarNota, lista: montarLista, texto: montarTexto, kanban: kanbanUi.montar, imagen: imagenes.montar, diagrama: diagramas.montar, sonando: sonando.montar };
 
   // A spot for a box of w × h near `c` ({ x, y }) that does not cover a console or a node of the active space: slides down past whatever is in the way.
   function hueco(c, w, hh) {
@@ -189,6 +191,7 @@ export function crearNodos({ alCaja = () => {}, carpetaEspacio = () => '', mundo
       const borde = ev.target.closest('.borde, .asa');
       if (borde) { arrastrar(ev, n, 'tam', borde.dataset.lado || 'se'); return; }
       if (ev.target.closest('button, .k-tarjeta, .n-item, .n-cuerpo.editando')) return;
+      if (n.tipo === 'vista' && !ev.target.closest('[data-arrastre]')) return;   // a preview moves by its header only
       if (ev.target.closest('.n-cab') || ['texto', 'imagen', 'diagrama', 'sonando', 'widget'].includes(n.tipo) || ev.target.closest('[data-arrastre]')) arrastrar(ev, n, 'mover');
     });
   }
@@ -319,7 +322,27 @@ export function crearNodos({ alCaja = () => {}, carpetaEspacio = () => '', mundo
     for (const n of datos) aplicarVisibilidad(n);
   }
   function cerrarEspacio(id) { for (const n of datos.filter((x) => x.espacio === id)) quitar(n); if (seleccion !== null && !porId(seleccion)) seleccion = null; alGuardar(); }
-  function mostrarEspacio() { seleccionar(null); for (const n of datos) aplicarVisibilidad(n); lapiz.refrescarBarra(); sonando.vigilar(); widgets.vigilar(); }
+  function mostrarEspacio() { seleccionar(null); for (const n of datos) aplicarVisibilidad(n); lapiz.refrescarBarra(); sonando.vigilar(); widgets.vigilar(); vistas.dibujar(); }
+  // A Preview card. With a console (the Open preview action on its header, or `paddock preview` run inside it): the preview already
+  // linked to that console loads the new address, or a new one opens beside the console. Without: a new one near the center (or
+  // where the board was right-clicked), with the address field ready. → { n, nueva } or null.
+  function vista(url = '', { consola = null, donde = null } = {}) {
+    const ya = consola ? vistas.deConsola(consola) : null;
+    if (ya) {
+      const r = refs.get(ya.id); if (r && url) r.cargar(url);
+      if (ya.espacio === espacioActivo()) { seleccionar(ya); tablero.encuadrar([ya.caja, consola.caja]); }
+      return { n: ya, nueva: false };
+    }
+    const t = TAM_VISTA, c = consola ? { x: consola.caja.x + consola.caja.w + 80, y: consola.caja.y } : (donde ? { x: donde.x - t.w / 2, y: donde.y - t.h / 2 } : (() => { const m = tablero.centroMundo(); return { x: m.x - t.w / 2, y: m.y - t.h / 2 }; })());
+    const p = hueco(c, t.w, t.h);
+    const n = agregar(crearVista(nuevoId(), consola ? consola.espacio : espacioActivo(), url, p.x, p.y, consola ? consola.id : null)); if (!n) return null;
+    if (n.espacio === espacioActivo()) {
+      consolas.enfocar(null); seleccionar(n);
+      if (!donde) tablero.encuadrar(consola ? [n.caja, consola.caja] : [n.caja]);
+      if (!n.url) { const r = refs.get(n.id); setTimeout(() => r && r.enfocar(), 30); }
+    }
+    return { n, nueva: true };
+  }
   // Left rail › Now playing: brings the card of this space into view, or puts a new one in a free spot near the center.
   function musica() {
     let n = nodos().find((x) => x.tipo === 'sonando' && visible(x));
@@ -356,7 +379,7 @@ export function crearNodos({ alCaja = () => {}, carpetaEspacio = () => '', mundo
   imagenes.activar();
 
   return {
-    agregar, borrar, restaurar, mostrarEspacio, cerrarEspacio, usar, seleccionar, musica, sonando, widget, verWidget, widgets, nuevo,
+    agregar, borrar, restaurar, mostrarEspacio, cerrarEspacio, usar, seleccionar, musica, sonando, widget, verWidget, widgets, nuevo, vista, vistas,
     asignarEquipo: (n, id) => { if (id) n.equipo = id; else delete n.equipo; alGuardar(); },
     serializar: () => serializarNodos(datos), siguienteId: () => siguiente,
     lista: () => datos, porId, ref: (id) => refs.get(id) || null, get seleccion() { return seleccion; }, get herramienta() { return herramienta; },

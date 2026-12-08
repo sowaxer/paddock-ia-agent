@@ -1,7 +1,8 @@
 // Bridge between the `paddock` CLI (socket requests) and the page, which owns the board state: each request goes to the page
 // over IPC and waits for its answer. Pure of Electron: `enviarAPagina` is injected so the tests can use a fake page.
-const COMANDOS = new Set(['lista', 'enviar', 'leer', 'crear', 'esperar', 'dictar', 'tecla']);
+const COMANDOS = new Set(['lista', 'enviar', 'leer', 'crear', 'esperar', 'dictar', 'tecla', 'vista']);
 const EXTERNOS = new Set(['dictar', 'tecla']); // may come from outside a console (a voice assistant): no console id needed
+const { esLocal } = require('./vista');
 const MAX_TEXTO = 20000;
 const ESPERA_MS = 20000;
 
@@ -27,6 +28,7 @@ function crearPuente({ enviarAPagina, esCarpeta = () => true, setT = setTimeout,
     if (mal) return Promise.resolve(fallo(mal));
     const args = { ...(m.args || {}) };
     if (m.cmd === 'crear' && args.carpeta && !esCarpeta(args.carpeta)) return Promise.resolve(fallo(`Folder not found: ${String(args.carpeta).slice(0, 200)}`));
+    if (m.cmd === 'vista' && !esLocal(args.url)) return Promise.resolve(fallo('A preview only shows pages on this computer: http://localhost, 127.0.0.1 or [::1].'));
     const espera = m.cmd === 'esperar' ? Math.min(3600, Math.max(1, Number(args.timeout) || 600)) * 1000 + 10000 : ESPERA_MS;
     return new Promise((ok) => {
       const id = sig++;

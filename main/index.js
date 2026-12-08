@@ -40,6 +40,7 @@ const CAT = require('./catalogo-apps');
 const SIS = require('./sistema');
 const { Worker } = require('worker_threads');
 const TR = require('./transcripto');
+const VISTA = require('./vista');
 const { abrirFuera, TERMINALES } = require('./abrir-fuera');
 const AN = require('./abrir-notas');
 const NT = require('./notion');
@@ -163,13 +164,17 @@ function crearVentana() {
     webPreferences: {
       preload: path.join(RAIZ, 'preload.js'),
       contextIsolation: true, nodeIntegration: false, sandbox: true, webSecurity: true, spellcheck: false,
+      // Preview cards (<webview>). Every guest is hardened in will-attach-webview below: local src only, own session, no Node, no preload.
+      webviewTag: true,
     },
   });
+  ventana.webContents.on('will-attach-webview', (ev, prefs, params) => { if (!VISTA.blindarWebview(prefs, params)) ev.preventDefault(); });
   if (e.maximizada) ventana.maximize();
   ventana.loadFile(PAGINA, { search: PADDOCK_PRUEBA ? 'prueba=1' : '' });
   ventana.once('ready-to-show', () => ventana.show());
   // If the page reloads, its terminals are orphaned: they are closed.
-  ventana.webContents.on('did-start-loading', () => { gestor.cerrarTodas(); puente.cancelarTodo('The Paddock window was reloaded.'); });
+  // Only a load of the page itself counts: a preview card (<webview>) attaching also fires this event on the window.
+  ventana.webContents.on('did-start-loading', () => { if (!ventana.webContents.isLoadingMainFrame()) return; gestor.cerrarTodas(); puente.cancelarTodo('The Paddock window was reloaded.'); });
   // The page never navigates elsewhere or opens windows: external links go to the browser.
   ventana.webContents.on('will-navigate', (ev, url) => { if (url !== ventana.webContents.getURL()) ev.preventDefault(); });
   ventana.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' }; });
@@ -424,6 +429,21 @@ function registrarIpc() {
     return r.canceled || !r.filePaths[0] ? null : r.filePaths[0];
   });
   manejar('boveda:leer', () => bovedaActual());
+  // ---- preview cards: open the page in the browser (local URLs only) and the inspector of one preview (only our own webviews) ----
+  manejar('vista:abrirFuera', async (u) => {
+    const url = VISTA.urlLocal(String(u || ''));
+    if (!url) throw new Error('Only pages on this computer (localhost) can be opened from a preview.');
+    if (!PADDOCK_PRUEBA) await shell.openExternal(url);
+    return url;
+  });
+  manejar('vista:inspector', (id) => {
+    const { webContents } = require('electron');
+    const wc = Number.isInteger(id) ? webContents.fromId(id) : null;
+    if (!wc || wc.getType() !== 'webview' || !ventana || wc.hostWebContents !== ventana.webContents) return false;
+    if (wc.isDevToolsOpened()) { wc.closeDevTools(); return false; }
+    wc.openDevTools({ mode: 'detach', title: `Inspector · ${VISTA.urlLocal(wc.getURL()) || 'preview'}` });
+    return true;
+  });
   // ---- vault notes (preview, open in Obsidian), memory, images, repo diagram, exports ----
   manejar('boveda:nota', (rel) => { const aj = A.leerAjustes(datos()); return MEM.leerNota(aj.boveda, rel); });
   // "Open note with…" (Settings › Second brain): Obsidian, the system's app for .md, VS Code, the file manager or the user's own command.
@@ -716,6 +736,10 @@ else {
     session.defaultSession.on('will-download', (ev) => ev.preventDefault());   // the page never downloads anything
     session.defaultSession.setPermissionRequestHandler((_wc, permiso, ok, detalles) => ok(soloMicrofono(permiso, detalles) && String(detalles.requestingUrl || '').startsWith('file://')));
     session.defaultSession.setPermissionCheckHandler((_wc, permiso, _origen, detalles) => permiso === 'media' && detalles.mediaType === 'audio');
+    // Preview cards: their own in-memory session with no permissions at all; every guest page is locked to this machine.
+    VISTA.blindarSesion(session.fromPartition(VISTA.PARTICION));
+    const fueraVista = (u) => { if (PADDOCK_PRUEBA) (global.__vistaFuera ||= []).push(u); else shell.openExternal(u); };   // the tests never open a browser
+    app.on('web-contents-created', (_ev, wc) => { if (wc.getType() === 'webview') VISTA.blindarInvitado(wc, fueraVista); });
     menu();
     registrarIpc();
     await iniciarHooks();

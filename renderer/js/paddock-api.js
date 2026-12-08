@@ -5,7 +5,10 @@
 //        leer(c, n) → string[], crear({ agente, carpeta, nombre }) → Promise<c>, ahora(), dormir(ms) }
 // externas() → [{ nombre, ... }] outside agent cards by short name; enviarExterna(x, texto) → Promise<'enviada'|'rechazada'|'sin paddock-run'>.
 // enfocada() → { tipo: 'consola'|'externa', c } | null: the card focused on the board (target of `dictate --send` without @name).
+// abrirVista(c, url) → { url, nueva }: a Preview card of a local page, linked to console c (its own one is reused).
 // c: { id, nombre, estado, cwd, agente: { id, nombre }, rol, equipo (name), orq, conectadas: Set<id>, mensaje }
+
+import { normalizarUrl } from './vista-core.js';
 
 export class ErrorLex extends Error {}
 const fallo = (m) => { throw new ErrorLex(m); };
@@ -109,6 +112,13 @@ export function crearApi(tab) {
       origen.conectadas.add(c.id);
       tab.alConectar && tab.alConectar(origen);
       return { nombre: c.nombre, agente: c.agente.nombre, carpeta: c.cwd, estado: c.estado };
+    },
+    // `paddock preview <url>`: any console may show a local page next to itself (no Connect needed: it only touches its own preview).
+    vista(origen, { url }) {
+      const u = normalizarUrl(url);
+      if (!u) fallo('A preview only shows pages on this computer: http://localhost, 127.0.0.1 or [::1].');
+      if (!tab.abrirVista) fallo('Previews are not available.');
+      return tab.abrirVista(origen, u);
     },
     async esperar(origen, { destino, timeout }) {
       const r = resolver(origen, destino);

@@ -19,6 +19,8 @@ contextBridge.exposeInMainWorld('paddock', {
     agregarCatalogo: (id) => ipcRenderer.invoke('agentes:agregar-catalogo', String(id)),
   },
   elegirCarpeta: (titulo) => ipcRenderer.invoke('dialogo:carpeta', titulo),
+  // Preview cards: open the page in the browser, show/hide the inspector of one preview (by its webview id)
+  vista: { abrirFuera: (url) => ipcRenderer.invoke('vista:abrirFuera', String(url)), inspector: (id) => ipcRenderer.invoke('vista:inspector', Number(id)) },
   boveda: { leer: () => ipcRenderer.invoke('boveda:leer'), alCambiar: oyente('boveda:cambio'), nota: (rel) => ipcRenderer.invoke('boveda:nota', String(rel)), abrir: (rel) => ipcRenderer.invoke('obsidian:abrir', String(rel)) },
   // Memory notes in the vault, board images, repo graph, diagram export
   memoria: { leer: (cwd) => ipcRenderer.invoke('memoria:leer', cwd ? String(cwd) : ''), guardar: (ambito, cwd, texto) => ipcRenderer.invoke('memoria:guardar', String(ambito), cwd ? String(cwd) : '', String(texto)) },
