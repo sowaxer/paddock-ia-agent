@@ -6,7 +6,7 @@ import { crearCola, decidirEntrega, textoCola, lineasDe } from '../renderer/js/c
 import { parsearOrden, mencionActiva, filtrarNombres, insertarMencion } from '../renderer/js/menciones.js';
 
 test('hay cinco estados con nombre', () => {
-  assert.deepStrictEqual(Object.values(ESTADOS), ['Working', 'Needs you', 'Ready', 'Error', 'Stopped']);
+  assert.deepStrictEqual(Object.values(ESTADOS), ['Working', 'Needs you', 'Ready', 'Error', 'Stopped', 'Paused']);
 });
 
 test('agentes sin hooks: salida en los últimos 2 s = Trabajando; silencio = Listo; proceso cerrado = Detenida', () => {

@@ -37,6 +37,7 @@ contextBridge.exposeInMainWorld('paddock', {
     tamano: (id, cols, rows) => ipcRenderer.send('pty:tamano', id, cols, rows),
     dibujado: (id, n) => ipcRenderer.send('pty:dibujado', id, n),
     cerrar: (id) => ipcRenderer.send('pty:cerrar', id),
+    congelar: (ids, si) => ipcRenderer.invoke('pty:congelar', Array.isArray(ids) ? ids.map(Number) : [], si === true),
     alDatos: oyente('pty:datos'),
     alSalir: oyente('pty:salida'),
   },

@@ -26,6 +26,7 @@ import { crearRelay } from './relay.js';
 import { crearHilos } from './hilos.js';
 import { crearReenvio } from './reenvio.js';
 import { crearLoops } from './loops.js';
+import { crearFreno, accionFreno } from './pausa-core.js';
 import { crearApi } from './paddock-api.js';
 import { crearPlan } from './plan.js';
 import { crearUso } from './uso.js';
@@ -89,7 +90,7 @@ const guardado = await window.paddock.tablero.leer(); // tablero.json (workspace
 const espacios = crearEspacios(guardado);
 let relojGuardar = 0, restaurado = false; // the board is only saved after the previous one has been restored
 let obsidian = null, equipos = null, pestanas = null, mapa = null, presets = null;
-let orq = null, loops = null, reenvio = null, menuCab = null, traspaso = null, api = null;
+let orq = null, loops = null, freno = null, reenvio = null, menuCab = null, traspaso = null, api = null;
 let plan = null, usoPanel = null, gitUi = null;
 let nodos = null, diagramas = null, memoria = null, notaBoveda = null, destino = null, ofertasVista = null;
 let externasUi = null; // Outside Claude sessions (cards on the board)
@@ -259,6 +260,7 @@ function barra() {
   pestanas.refrescar(conteos());
   $('#activas-n').textContent = act;
   $('#activas').classList.toggle('hay', act > 0);
+  pintarFreno();
   const nec = consolas.necesitan(), necTodas = nec + (externasUi ? externasUi.necesitan() : 0);   // Paddock consoles + outside sessions
   $('#necesitan').hidden = !necTodas; $('#necesitan-n').textContent = necTodas; $('#necesitan-txt').textContent = S.barra.necesitan(necTodas);
   // The same count on the Agent button of the left rail.
@@ -431,6 +433,39 @@ async function nuevaPorDefecto() {
 }
 orq = crearOrquestador({ consolas, equipos: { lista: () => equipos.lista() }, cables: $('#cables'), selector, avisar: avisoT4, alGuardar: () => guardarLuego(), alCambiar: () => barra() });
 loops = crearLoops({ consolas, avisar: avisoT4, notificar: (t, x) => window.paddock.avisar(t, x), home, alCambiar: () => { barra(); guardarLuego(); } });
+
+// ---------- Pause all / Resume all (top bar, Ctrl+Shift+P): the emergency brake ----------
+// Freezes every Paddock console (SIGSTOP to its process groups, in main) and pauses running laps; Resume all undoes exactly that.
+// Agents in outside terminals are never signalled. Not on Windows (no POSIX signals): the control stays, disabled, with the reason.
+freno = crearFreno(loops.motor);
+const sinFreno = info.plataforma === 'win32';
+let frenando = false;
+function pintarFreno() {
+  const b = $('#b-pausa'); if (!b || !freno) return;
+  const reanudar = !sinFreno && accionFreno({ consolasPausadas: consolas.pausadas().length, lapsRetenidos: freno.lapsRetenidos() }) === 'reanudar';
+  b.classList.toggle('on', reanudar); b.classList.toggle('no', sinFreno);
+  b.setAttribute('aria-disabled', String(sinFreno)); b.setAttribute('aria-pressed', String(reanudar));
+  $('#b-pausa-txt').textContent = reanudar ? S.pausa.reanudar : S.pausa.pausar;
+  b.replaceChildren(h('span', { class: 'freno-ic' }, icono(reanudar ? 'play' : 'pausa', 14)), $('#b-pausa-txt'));
+  b.title = sinFreno ? S.pausa.noWindows : reanudar ? S.pausa.reanudarTitulo : S.pausa.pausarTitulo;
+  b.setAttribute('aria-label', reanudar ? S.pausa.reanudar : S.pausa.pausar);
+  document.body.classList.toggle('hay-pausa', reanudar);
+}
+async function alternarPausa() {
+  if (sinFreno) { avisoT4(S.pausa.noWindows, 'mal', 6000); return; }
+  if (frenando) return; frenando = true;
+  try {
+    if (accionFreno({ consolasPausadas: consolas.pausadas().length, lapsRetenidos: freno.lapsRetenidos() }) === 'pausar') {
+      const l = freno.pausarLaps();   // laps first: none fires into a console that is about to freeze
+      const n = await consolas.congelar(consolas.lista());
+      avisoT4(n || l ? S.pausa.pausadas(n, l) : S.pausa.nada, n || l ? 'mal' : '', 6000);
+    } else {
+      const n = await consolas.descongelar(consolas.lista());
+      const l = freno.reanudarLaps();
+      avisoT4(S.pausa.reanudadas(n, l), '', 4000);
+    }
+  } finally { frenando = false; pintarFreno(); barra(); }
+}
 const relay = crearRelay({ cables: $('#cables'), consolas });
 const hilos = crearHilos({ cables: $('#cables'), consolas, obsidian });
 traspaso = crearTraspaso({ consolas, avisar: avisoT4, relay });
@@ -558,7 +593,8 @@ $('#b-grupo').addEventListener('click', (e) => selector.abrir(e.currentTarget, {
 } }));
 for (const b of $$('[data-abre-presets]')) b.addEventListener('click', (e) => presets.abrir(e.currentTarget));
 $('#b-ajustes').addEventListener('click', alternarAjustes);
-$('#activas').addEventListener('click', alternarMapa);   // the "N active" pill opens the Pit wall
+$('#activas').addEventListener('click', alternarMapa);
+$('#b-pausa').addEventListener('click', () => alternarPausa());   // the "N active" pill opens the Pit wall
 $('#necesitan').addEventListener('click', () => saltarSiguiente());
 $('#retomar-todas').addEventListener('click', () => consolas.retomarTodas());
 $('#b-ayuda').addEventListener('click', () => ayuda.abrir());
@@ -735,6 +771,7 @@ addEventListener('keydown', (e) => {
     if (e.shiftKey && (DIRECCION[e.key] || DIRECCION[k])) { e.preventDefault(); saltarAItem(vecinaUnificada(DIRECCION[e.key] || DIRECCION[k])); return; }
     if (e.shiftKey && k === 'f') { e.preventDefault(); alternarFoco(); return; }
     if (e.shiftKey && k === 'o') { e.preventDefault(); irAExterna(); return; }
+    if (e.shiftKey && k === 'p') { e.preventDefault(); alternarPausa(); return; }
     if (k === 'g') { e.preventDefault(); equipos.agrupar({ renombrar: true }); return; }
     if (k === 'm' && e.shiftKey) { e.preventDefault(); alternarMapa(); return; }
     if (k === 'n' && e.shiftKey) { e.preventDefault(); saltarSiguiente(); return; }

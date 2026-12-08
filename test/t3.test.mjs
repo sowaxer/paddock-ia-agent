@@ -104,7 +104,7 @@ test('teams: the frame wraps the consoles with room for the label', () => {
   assert.strictEqual(marcoEquipo([]), null);
 });
 test('teams: counter per state', () => {
-  assert.deepStrictEqual(contarEstados(['listo', 'listo', 'necesita', 'trabajando', 'xx']), { trabajando: 1, necesita: 1, listo: 2, error: 0, detenida: 0 });
+  assert.deepStrictEqual(contarEstados(['listo', 'listo', 'necesita', 'trabajando', 'xx']), { trabajando: 1, necesita: 1, listo: 2, error: 0, detenida: 0, pausada: 0 });
 });
 test('teams: moving in block shifts every box by the same amount and keeps their distances', () => {
   const a = [{ x: 0, y: 0, w: 600, h: 372 }, { x: 700, y: 100, w: 600, h: 372 }];

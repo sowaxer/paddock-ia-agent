@@ -15,9 +15,9 @@ export function marcoEquipo(cajas, pad = PAD_EQUIPO) {
   return { x: x0 - pad.lado, y: y0 - pad.arriba, w: x1 - x0 + 2 * pad.lado, h: y1 - y0 + pad.arriba + pad.abajo };
 }
 
-// Counter per state for the label: { trabajando, necesita, listo, error, detenida }.
+// Counter per state for the label: { trabajando, necesita, listo, error, detenida, pausada }.
 export function contarEstados(estados) {
-  const n = { trabajando: 0, necesita: 0, listo: 0, error: 0, detenida: 0 };
+  const n = { trabajando: 0, necesita: 0, listo: 0, error: 0, detenida: 0, pausada: 0 };
   for (const e of estados) if (e in n) n[e]++;
   return n;
 }

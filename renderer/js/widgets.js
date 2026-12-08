@@ -44,7 +44,7 @@ export function faltan(fecha, ahora = Date.now()) {
   return { dias, horas: dias === 0 ? Math.floor(resto / 3600000) : 0, pasado: false, hoy: hoy === diaMeta };
 }
 // Agents widget: consoles that need you first, then working, then the rest; ties by id.
-const PESO = { necesita: 0, trabajando: 1, error: 2, listo: 3, detenida: 4 };
+const PESO = { necesita: 0, trabajando: 1, pausada: 2, error: 3, listo: 4, detenida: 5 };
 export const ordenAgentes = (lista) => [...lista].sort((a, b) => (PESO[a.estado] ?? 5) - (PESO[b.estado] ?? 5) || a.id - b.id);
 
 // 1536 → "1.5 KB"; speeds add "/s".
@@ -281,9 +281,9 @@ export function crearWidgetsUi({ refs, nodos, visible, borrar, guardar = () => {
   // ---- Agents: three counters and the consoles that matter most; a row jumps to its console (also in another space).
   function montarAgentes(n) {
     const num = (clase, txt) => { const b = h('b', {}, '0'); return { b, el: h('div', { class: 'wg-stat ' + clase }, b, etiqueta(txt)) }; };
-    const nec = num('nec', W.necesitan), tra = num('tra', W.trabajando), lis = num('lis', W.listas);
+    const nec = num('nec', W.necesitan), tra = num('tra', W.trabajando), lis = num('lis', W.listas), pau = num('pau', W.pausadas);   // Paused: only while there is one
     const filas = h('div', { class: 'wg-filas' });
-    const el = base(n, h('div', { class: 'wg-stats' }, nec.el, tra.el, lis.el), filas);
+    const el = base(n, h('div', { class: 'wg-stats' }, nec.el, tra.el, pau.el, lis.el), filas);
     let firma = null;
     const pintar = (forzar = false) => {
       // Same list as the Pit wall: consoles on the board AND agents in outside terminals (the default way agents open).
@@ -294,6 +294,7 @@ export function crearWidgetsUi({ refs, nodos, visible, borrar, guardar = () => {
       const cuenta = (e) => todas.filter((c) => c.estado === e).length, necesitan = cuenta('necesita');
       nec.b.textContent = necesitan; tra.b.textContent = cuenta('trabajando'); lis.b.textContent = cuenta('listo');
       nec.el.classList.toggle('on', necesitan > 0);
+      const pausadas = cuenta('pausada'); pau.b.textContent = pausadas; pau.el.hidden = !pausadas; el.querySelector('.wg-stats').classList.toggle('con-pausa', pausadas > 0);
       if (!todas.length) { filas.replaceChildren(vacio(W.sinAgentes, W.sinAgentesSub)); return; }
       filas.replaceChildren(...ordenAgentes(todas).slice(0, MAX_FILAS).map((c) => h('button', { class: 'wg-fila', type: 'button', 'data-estado': c.estado, title: W.irA(c.nombre),
         on: { pointerdown: (e) => e.stopPropagation(), click: (e) => { e.stopPropagation(); c.ir(); } } },

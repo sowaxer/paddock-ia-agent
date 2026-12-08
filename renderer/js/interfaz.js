@@ -12,7 +12,7 @@ export const BLOQUES = [
   { id: 'musica', grupo: 'izq', sel: '#b-musica' }, { id: 'nota', grupo: 'izq', sel: '#b-nota' }, { id: 'lista', grupo: 'izq', sel: '#b-lista' },
   { id: 'lapiz', grupo: 'izq', sel: '#b-lapiz' }, { id: 'imagen', grupo: 'izq', sel: '#b-imagen' }, { id: 'borrar', grupo: 'izq', sel: '#b-borrar' }, { id: 'presets', grupo: 'izq', sel: '#b-presets' },
   { id: 'carpeta', grupo: 'arriba', sel: '#proyecto' }, { id: 'memoria', grupo: 'arriba', sel: '#b-memoria' }, { id: 'espacios', grupo: 'arriba', sel: '#espacios' },
-  { id: 'widgets', grupo: 'arriba', sel: '#b-widgets' }, { id: 'sistema', grupo: 'arriba', sel: '#b-rendimiento' }, { id: 'uso', grupo: 'arriba', sel: '#b-uso' }, { id: 'activas', grupo: 'arriba', sel: '#activas' },
+  { id: 'widgets', grupo: 'arriba', sel: '#b-widgets' }, { id: 'sistema', grupo: 'arriba', sel: '#b-rendimiento' }, { id: 'uso', grupo: 'arriba', sel: '#b-uso' }, { id: 'activas', grupo: 'arriba', sel: '#activas' }, { id: 'pausa', grupo: 'arriba', sel: '#b-pausa' },
   { id: 'dock', grupo: 'abajo', sel: '.dock-apps' }, { id: 'orden', grupo: 'abajo', sel: '.barra-orden' }, { id: 'zoom', grupo: 'abajo', sel: '.zoom:not(.zoom-ayuda)' },
   { id: 'atajos', grupo: 'abajo', sel: '.zoom-ayuda' },
 ];

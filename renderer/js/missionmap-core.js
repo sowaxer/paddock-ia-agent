@@ -6,6 +6,7 @@ import { S } from './strings.js';
 export const GRUPOS = [
   { clave: 'necesita', estados: ['necesita'] },
   { clave: 'trabajando', estados: ['trabajando'] },
+  { clave: 'pausada', estados: ['pausada'] },
   { clave: 'listo', estados: ['listo'] },
   { clave: 'detenida', estados: ['detenida', 'error'] },
 ];
