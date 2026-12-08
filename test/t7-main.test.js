@@ -212,7 +212,8 @@ test('no personal data in the published files: no /home paths, no emails, no tok
       if (/\/(home|Users)\/(me|you|name|user|\*)$/.test(m[0]) && rel.startsWith('test')) continue;
       malos.push(`${rel}: ${m[0]}`);
     }
-    for (const m of txt.matchAll(/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}/g)) if (!/@([a-z0-9-]+\.)*(example|test)(\.[a-z]+)?$/i.test(m[0]) && !/@users\.noreply$/.test(m[0]) && m[0] !== 'contact@vurix.site' && !/@\d|@2x/.test(m[0])) malos.push(`${rel}: ${m[0]}`);
+    // THIRD-PARTY-LICENSES.txt reproduces other authors' copyright lines unchanged: their emails stay
+    if (rel !== 'THIRD-PARTY-LICENSES.txt') for (const m of txt.matchAll(/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}/g)) if (!/@([a-z0-9-]+\.)*(example|test)(\.[a-z]+)?$/i.test(m[0]) && !/@users\.noreply$/.test(m[0]) && m[0] !== 'contact@vurix.site' && !/@\d|@2x/.test(m[0])) malos.push(`${rel}: ${m[0]}`);
     if (rel !== path.join('test', 't7-main.test.js')) for (const m of txt.matchAll(/\b(mart[ií]n|lexa|lexat|grok|noctalia|obrero)\b/gi)) malos.push(`${rel}: ${m[0]}`);
     for (const m of txt.matchAll(/\b(sk-[A-Za-z0-9_-]{16,}|ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|xox[bp]-[A-Za-z0-9-]{10,}|eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,})/g)) malos.push(`${rel}: token-like ${m[0].slice(0, 8)}…`);
   }
