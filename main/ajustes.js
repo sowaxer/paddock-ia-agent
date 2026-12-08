@@ -50,7 +50,7 @@ const esColor = (v) => typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v);
 const LIBRES = ['espacios', 'dock', 'orden', 'zoom'];
 const limpiarIds = (l, max) => (Array.isArray(l) ? [...new Set(l.filter((x) => typeof x === 'string' && /^[a-z][a-z-]{1,15}$/.test(x)))].slice(0, max) : []);   // 'w-reloj' = a pinned widget
 // Widgets that can live as a button on the left toolbar (renderer/js/widgets.js CLASES).
-const WIDGETS_RIEL = Object.freeze(['agentes', 'git', 'foco', 'cuenta', 'reloj', 'temporizador', 'calendario', 'sistema', 'red']);
+const WIDGETS_RIEL = Object.freeze(['musica', 'agentes', 'git', 'foco', 'cuenta', 'reloj', 'temporizador', 'calendario', 'sistema', 'red']);
 const limpiarRielWidgets = (l) => (Array.isArray(l) ? [...new Set(l.filter((x) => WIDGETS_RIEL.includes(x)))] : []);
 function limpiarPos(o) {
   const r = {};

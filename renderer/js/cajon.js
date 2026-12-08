@@ -10,8 +10,8 @@ import { ICONO } from './widgets.js';
 export function crearCajon({ agregar, enRiel = () => false, alternarRiel = () => {} }) {
   const C = S.cajon;
   const filas = [
-    // Checklist and Now playing: added only (they are not left toolbar tools, so they are left out of Customize; music lives in the dock)
-    { sec: C.herramientas, items: [['nota', 'nota', () => agregar('nota')], ['lista', 'lista', () => agregar('lista'), true], ['musica', 'musica', () => agregar('musica'), true]] },
+    // Checklist: added only (not a left toolbar tool, so it is left out of Customize). Now playing can be pinned like any widget.
+    { sec: C.herramientas, items: [['nota', 'nota', () => agregar('nota')], ['lista', 'lista', () => agregar('lista'), true], ['musica', 'musica', () => agregar('musica')]] },
     { sec: C.trabajo, items: [['vista', 'globo', () => agregar('vista')], ...['agentes', 'git', 'foco', 'cuenta'].map((c) => [c, ICONO[c], () => agregar(c)])] },
     { sec: C.relojes, items: ['reloj', 'temporizador', 'calendario', 'sistema', 'red'].map((c) => [c, ICONO[c], () => agregar(c)]) },
   ];

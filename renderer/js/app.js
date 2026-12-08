@@ -348,8 +348,8 @@ function pintarRielWidgets() {
   const ancla = $('#b-presets').previousElementSibling && $('#b-presets').previousElementSibling.matches('hr') ? $('#b-presets').previousElementSibling : $('#b-presets');
   for (const c of estado.ajustes.rielWidgets || []) {
     const nom = S.cajon.nombres[c];
-    riel.insertBefore(h('button', { id: 'bw-' + c, class: 'bw', type: 'button', title: S.cajon.verWidget(nom), 'aria-label': S.cajon.verWidget(nom), on: { click: () => nodos.verWidget(c) } },
-      icono(ICONO_WIDGET[c], 18), h('span', { class: 'riel-nom' }, nom)), ancla);
+    riel.insertBefore(h('button', { id: 'bw-' + c, class: 'bw', type: 'button', title: S.cajon.verWidget(nom), 'aria-label': S.cajon.verWidget(nom), on: { click: () => (c === 'musica' ? nodos.musica() : nodos.verWidget(c)) } },
+      icono(ICONO_WIDGET[c] || c, 18), h('span', { class: 'riel-nom' }, nom)), ancla);
   }
   interfaz.aplicar();
 }

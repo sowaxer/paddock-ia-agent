@@ -13,7 +13,7 @@ export const BLOQUES = [
   { id: 'nota', grupo: 'izq', sel: '#b-nota' }, { id: 'vista', grupo: 'izq', sel: '#b-vista' }, { id: 'lapiz', grupo: 'izq', sel: '#b-lapiz' },
   { id: 'presets', grupo: 'izq', sel: '#b-presets' }, { id: 'atajos', grupo: 'izq', sel: '#b-ayuda' },
   { id: 'carpeta', grupo: 'arriba', sel: '#proyecto' }, { id: 'memoria', grupo: 'arriba', sel: '#b-memoria' }, { id: 'espacios', grupo: 'arriba', sel: '#espacios' },
-  { id: 'widgets', grupo: 'arriba', sel: '#b-widgets' }, { id: 'sistema', grupo: 'arriba', sel: '#b-rendimiento' }, { id: 'uso', grupo: 'arriba', sel: '#b-uso' }, { id: 'activas', grupo: 'arriba', sel: '#activas' }, { id: 'pausa', grupo: 'arriba', sel: '#b-pausa' },
+  { id: 'widgets', grupo: 'arriba', sel: '#b-widgets' }, { id: 'sistema', grupo: 'arriba', sel: '#b-rendimiento' }, { id: 'uso', grupo: 'arriba', sel: '#b-uso' }, { id: 'activas', grupo: 'arriba', sel: '#activas' }, { id: 'reproductor', grupo: 'arriba', sel: '.barra-musica' }, { id: 'pausa', grupo: 'arriba', sel: '#b-pausa' },
   { id: 'dock', grupo: 'abajo', sel: '.dock-apps' }, { id: 'orden', grupo: 'abajo', sel: '.barra-orden' }, { id: 'zoom', grupo: 'abajo', sel: '.zoom' },
 ];
 export const IDS = BLOQUES.map((b) => b.id);

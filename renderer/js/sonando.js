@@ -58,7 +58,7 @@ export function crearSonandoUi({ refs, nodos, visible, borrar, avisar = () => {}
     const antes = r.el.hidden;
     r.el.hidden = !x;
     r.el.classList.toggle('sonando-ya', tocando);
-    r.titulo.textContent = x ? (x.titulo || N.sinTitulo) : '';
+    r.titulo.textContent = x ? (x.titulo || N.sinTitulo) : N.nada;
     r.artista.textContent = x ? (x.artista || x.album || x.app || '') : '';
     r.abrir.title = x ? `${r.titulo.textContent}${r.artista.textContent ? ' · ' + r.artista.textContent : ''} — ${N.verGrande}` : N.verGrande;
     r.play.replaceChildren(icono(tocando ? 'pausa' : 'play', 14));

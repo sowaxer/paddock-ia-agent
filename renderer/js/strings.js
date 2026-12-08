@@ -13,7 +13,7 @@ export const S = {
     nombrePerfil: 'Profile name', nombrePerfilEj: 'e.g. Code, Study, Present', quitar: (n) => `Remove ${n}`, volver: (n) => `Bring back ${n}`, mostrarTodo: 'Show everything',
     grupos: { izq: 'Tools on the left', arriba: 'Top bar', abajo: 'Bottom' },
     nombres: { terminal: 'Terminal', nueva: 'Agent', grupo: 'Group', app: 'App', nota: 'Note', vista: 'Preview', lapiz: 'Draw', presets: 'Layouts', widgets: 'Widgets drawer',
-      carpeta: 'Folder', memoria: 'Memory', espacios: 'Spaces', sistema: 'System', uso: 'Usage', activas: 'Active count', pausa: 'Pause all', dock: 'App dock', orden: 'Order bar', zoom: 'Zoom', atajos: 'Shortcuts' },
+      carpeta: 'Folder', memoria: 'Memory', espacios: 'Spaces', sistema: 'System', uso: 'Usage', activas: 'Active count', reproductor: 'Now playing', pausa: 'Pause all', dock: 'App dock', orden: 'Order bar', zoom: 'Zoom', atajos: 'Shortcuts' },
     boton: 'Customize the screen', riel: 'Customize',
   },
   cajon: {

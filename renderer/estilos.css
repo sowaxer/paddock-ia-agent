@@ -2377,6 +2377,7 @@ body.arrastrando .vista-web, .paneando .vista-web, .nodo.vista.moviendo .vista-w
 /* Now playing, small, in the top bar (right side): cover, title · artist on one line, three round buttons. Hidden while nothing plays. */
 .barra-musica { gap: 8px; padding: 0 4px 0 4px; }
 .barra-musica[hidden] { display: none; }
+body.modo-editar .barra-musica[hidden] { display: flex; }
 .barra-musica .dm-abrir { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
 .barra-musica .dm-tapa { flex: none; width: 22px; height: 22px; display: grid; }
 .barra-musica .sn-tapa { width: 22px; height: 22px; border-radius: 11px; box-shadow: 0 0 0 1px var(--borde-2); }
