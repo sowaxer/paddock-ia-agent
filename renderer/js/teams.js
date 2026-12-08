@@ -1,0 +1,247 @@
+// Teams: selection (Shift+click or lasso), grouping (Ctrl+G), the faint frame with a label around each team's
+// consoles (name, color, counter per state), moving a team in block by dragging its label, and the label's menu.
+import { h } from './dom.js';
+import { icono } from './iconos.js';
+import { S } from './strings.js';
+import { ESTADOS } from './estados.js';
+import { COLORES_EQUIPO, marcoEquipo, contarEstados, idsEnRect, nombreEquipoLibre, nombreUnico, colorLibre, agruparEn, desagrupar, podarEquipos } from './teams-core.js';
+
+// puedePodar(): false while the saved board is still being restored (consoles come back one by one, so teams look empty).
+export function crearEquipos({ externas = () => null, nodos = () => null, mundo, tablero, consolas, espacios, alCambiar, alGuardar, puedePodar = () => true }) {
+  const sel = new Set();                 // ids of the selected consoles (always of the active workspace)
+  const marcos = new Map();              // team id → { el, etq, nombre, contadores }
+  let menu = null, editando = false;
+
+  const actual = () => espacios.actual();
+  const miembros = (t, espacioId = espacios.activo) => consolas.delEspacio(espacioId).filter((c) => c.equipo === t.id);
+  // Outside cards (apps, shells) that belong to a team of the given workspace: they move with it and sit inside its frame.
+  const todasExt = () => { const x = externas(); return x ? x.tarjetas() : []; };
+  const miembrosExt = (t, espacioId = espacios.activo) => todasExt().filter((c) => c.equipo === t.id && c.espacio === espacioId && !c.fin);
+  // Now playing cards (board nodes) that belong to a team: same idea, they move with it and sit inside its frame.
+  const todosNodos = () => { const x = nodos(); return x ? x.lista().filter((n) => n.tipo === 'sonando') : []; };
+  const miembrosNodo = (t, espacioId = espacios.activo) => todosNodos().filter((n) => n.equipo === t.id && n.espacio === espacioId);
+  const mover = (c, x, y) => {
+    if (todasExt().includes(c)) externas().mover(c, x, y);
+    else if (todosNodos().includes(c)) { c.caja = { ...c.caja, x: Math.round(x), y: Math.round(y) }; nodos().colocar(c); }
+    else consolas.mover(c, x, y);
+  };
+  const todasLasConsolas = () => consolas.ordenadas();
+  const nombresUsados = (salvo) => [...todasLasConsolas().map((c) => c.nombre), ...espacios.todosLosEquipos().filter((q) => q.id !== salvo).map((q) => q.nombre)];
+
+  // ---------- selection ----------
+  const barra = h('div', { class: 'sel-barra', role: 'toolbar', hidden: true });
+  const barraTxt = h('span', { class: 'sel-n' });
+  const bGrupo = h('button', { class: 'boton prim chico', title: S.equipos.agruparTitulo, on: { click: () => agrupar({ renombrar: true }) } }, icono('equipo', 13), S.equipos.agrupar, h('kbd', {}, 'Ctrl G'));
+  const bLimpiar = h('button', { class: 'boton chico', on: { click: () => limpiar() } }, S.equipos.limpiar);
+  barra.append(barraTxt, bGrupo, bLimpiar);
+  document.body.append(barra);
+
+  function pintarSel() {
+    for (const c of consolas.lista()) c.el.classList.toggle('sel', sel.has(c.id));
+    barra.hidden = !sel.size;
+    barraTxt.textContent = S.equipos.seleccionadas(sel.size);
+    bGrupo.hidden = sel.size < 2;
+  }
+  function marcar(c) {
+    if (!consolas.visible(c)) return;
+    if (sel.has(c.id)) sel.delete(c.id); else sel.add(c.id);
+    consolas.enfocar(null); pintarSel();
+  }
+  function limpiar() { if (!sel.size) return; sel.clear(); pintarSel(); }
+  function seleccionar(ids, sumar = true) { if (!sumar) sel.clear(); for (const id of ids) { const c = consolas.porId(id); if (c && consolas.visible(c)) sel.add(id); } pintarSel(); }
+
+  // Lasso: Shift + drag on the empty board selects the consoles the rectangle touches.
+  function iniciarLazo(e) {
+    const caja = h('div', { class: 'lazo' }); document.body.append(caja);
+    const x0 = e.clientX, y0 = e.clientY;
+    const el = e.currentTarget || document.getElementById('tablero');
+    try { el.setPointerCapture(e.pointerId); } catch {}
+    const dibujar = (x, y) => Object.assign(caja.style, { left: Math.min(x0, x) + 'px', top: Math.min(y0, y) + 'px', width: Math.abs(x - x0) + 'px', height: Math.abs(y - y0) + 'px' });
+    dibujar(x0, y0);
+    const mover = (m) => { if (m.pointerId === e.pointerId) dibujar(m.clientX, m.clientY); };
+    const soltar = (u) => {
+      if (u.pointerId !== e.pointerId) return;
+      el.removeEventListener('pointermove', mover); el.removeEventListener('pointerup', soltar); el.removeEventListener('pointercancel', soltar);
+      caja.remove();
+      const a = tablero.aMundo(x0, y0), b = tablero.aMundo(u.clientX, u.clientY);
+      if (Math.abs(u.clientX - x0) + Math.abs(u.clientY - y0) < 4) return;
+      seleccionar(idsEnRect(consolas.delActivo().map((c) => ({ id: c.id, caja: c.caja })), { x0: a.x, y0: a.y, x1: b.x, y1: b.y }));
+      consolas.enfocar(null);
+    };
+    el.addEventListener('pointermove', mover); el.addEventListener('pointerup', soltar); el.addEventListener('pointercancel', soltar);
+  }
+
+  // ---------- grouping ----------
+  // ids default to the selection. Returns the team (or null when fewer than 2 consoles).
+  function agrupar({ ids = [...sel], nombre, color, renombrar = false } = {}) {
+    const lista = ids.map((id) => consolas.porId(id)).filter((c) => c && c.espacio === espacios.activo);
+    if (lista.length < 2) return null;
+    const esp = actual();
+    const eq = agruparEn({
+      consolas: consolas.delEspacio(esp.id), equipos: esp.equipos, ids: lista.map((c) => c.id),
+      nuevoId: espacios.nuevoEquipoId(), nombre: nombreUnico(nombresUsados(), nombre || nombreEquipoLibre(nombresUsados())),
+      color: Number.isInteger(color) ? color : colorLibre(esp.equipos),
+    });
+    sel.clear(); pintarSel(); refrescar(); alCambiar(); alGuardar();
+    if (renombrar && eq) setTimeout(() => editarNombre(eq.id), 30);
+    return eq;
+  }
+  function desagruparEquipo(id) {
+    const esp = actual();
+    for (const c of miembrosExt({ id }, esp.id)) externas().asignarEquipo(c, null);
+    for (const c of miembrosNodo({ id }, esp.id)) nodos().asignarEquipo(c, null);
+    desagrupar(consolas.delEspacio(esp.id), esp.equipos, id);
+    refrescar(); alCambiar(); alGuardar();
+  }
+  function renombrar(id, nombre) {
+    const t = buscar(id), n = String(nombre || '').replace(/\s+/g, ' ').trim().slice(0, 20);
+    if (!t || !n) return false;
+    t.nombre = nombreUnico(nombresUsados(id), n); refrescar(); alCambiar(); alGuardar(); return true;
+  }
+  function colorear(id, i) { const t = buscar(id); if (!t || !(i >= 0 && i < COLORES_EQUIPO.length)) return false; t.color = i; refrescar(); alGuardar(); return true; }
+  function buscar(id) { for (const e of espacios.lista) { const t = e.equipos.find((q) => q.id === id); if (t) return t; } return null; }
+
+  // All teams of all workspaces with their consoles (for @team in the order bar).
+  function lista() {
+    return espacios.lista.flatMap((e) => e.equipos.map((t) => ({ ...t, espacio: e.id, miembros: miembros(t, e.id) }))).filter((t) => t.miembros.length);
+  }
+
+  // ---------- frames ----------
+  function crearMarco(t) {
+    const nombre = h('b', { class: 'eq-nombre' }, t.nombre), contadores = h('span', { class: 'eq-contadores' });
+    const etq = h('div', { class: 'equipo-etq', title: S.equipos.etiquetaTitulo }, h('i', { class: 'eq-punto' }), nombre, contadores);
+    const el = h('div', { class: 'equipo', 'data-eq': String(t.id) }, etq);
+    mundo.prepend(el);
+    etq.addEventListener('pointerdown', (e) => arrastrarEtiqueta(e, t));
+    etq.addEventListener('contextmenu', (e) => { e.preventDefault(); abrirMenu(e, t); });
+    etq.addEventListener('dblclick', (e) => { e.stopPropagation(); editarNombre(t.id); });
+    const m = { el, etq, nombre, contadores };
+    marcos.set(t.id, m); return m;
+  }
+  // Redraws every frame of the active workspace (cheap: called on every move and state change).
+  function dibujar() {
+    const esp = actual(), vivos = new Set();
+    for (const t of esp.equipos) {
+      const ms = miembros(t), xs = [...miembrosExt(t), ...miembrosNodo(t)];
+      if (!ms.length && !xs.length) continue;
+      vivos.add(t.id);
+      const m = marcos.get(t.id) || crearMarco(t);
+      const r = marcoEquipo([...ms, ...xs].map((c) => c.caja));
+      Object.assign(m.el.style, { transform: `translate(${r.x}px, ${r.y}px)`, width: r.w + 'px', height: r.h + 'px' });
+      m.el.style.setProperty('--eq', COLORES_EQUIPO[t.color % COLORES_EQUIPO.length][0]);
+      if (!editando && m.nombre.textContent !== t.nombre) m.nombre.textContent = t.nombre;
+      const n = contarEstados(ms.map((c) => c.estado));
+      const firma = Object.entries(n).map(([k, v]) => `${k}${v}`).join();
+      if (m.firma !== firma) {
+        m.firma = firma;
+        m.contadores.replaceChildren(...Object.entries(n).filter(([, v]) => v).map(([k, v]) => h('span', { class: 'eq-n', 'data-estado': k, title: ESTADOS[k] }, h('i'), String(v))));
+      }
+    }
+    for (const [id, m] of marcos) if (!vivos.has(id)) { m.el.remove(); marcos.delete(id); }
+  }
+  // Prunes empty teams of every workspace and redraws.
+  function refrescar() {
+    if (puedePodar()) for (const e of espacios.lista) podarEquipos([...consolas.delEspacio(e.id), ...todasExt().filter((c) => c.espacio === e.id && c.equipo), ...todosNodos().filter((c) => c.espacio === e.id && c.equipo)], e.equipos);
+    for (const id of [...sel]) if (!consolas.porId(id)) sel.delete(id);
+    dibujar(); pintarSel();
+  }
+
+  // Dragging the label moves every console of the team by the same amount.
+  function arrastrarEtiqueta(e, t) {
+    if (e.button !== 0 || editando) return;
+    e.preventDefault(); e.stopPropagation();
+    consolas.enfocar(null);
+    const ms = [...miembros(t), ...miembrosExt(t), ...miembrosNodo(t)], ini = ms.map((c) => ({ c, x: c.caja.x, y: c.caja.y })), x0 = e.clientX, y0 = e.clientY;
+    const etq = e.currentTarget; try { etq.setPointerCapture(e.pointerId); } catch {} etq.classList.add('moviendo'); document.body.classList.add('arrastrando');
+    let movio = false;
+    const mover = (m) => {
+      if (m.pointerId !== e.pointerId) return;
+      const dx = (m.clientX - x0) / tablero.z, dy = (m.clientY - y0) / tablero.z;
+      if (!movio && Math.abs(dx) + Math.abs(dy) < 2) return;
+      movio = true;
+      for (const i of ini) mover(i.c, i.x + dx, i.y + dy);
+    };
+    const soltar = (u) => {
+      if (u.pointerId !== e.pointerId) return;
+      etq.removeEventListener('pointermove', mover); etq.removeEventListener('pointerup', soltar); etq.removeEventListener('pointercancel', soltar);
+      etq.classList.remove('moviendo'); document.body.classList.remove('arrastrando');
+      if (movio) alGuardar();
+    };
+    etq.addEventListener('pointermove', mover); etq.addEventListener('pointerup', soltar); etq.addEventListener('pointercancel', soltar);
+  }
+  // Programmatic block move (tests and tools).
+  function moverBloque(id, dx, dy) {
+    const t = buscar(id); if (!t) return false;
+    for (const c of miembros(t)) consolas.mover(c, c.caja.x + dx, c.caja.y + dy);
+    for (const c of miembrosExt(t)) externas().mover(c, c.caja.x + dx, c.caja.y + dy);
+    for (const c of miembrosNodo(t)) mover(c, c.caja.x + dx, c.caja.y + dy);
+    alGuardar(); return true;
+  }
+
+  // ---------- inline rename ----------
+  function editarNombre(id) {
+    const t = buscar(id), m = marcos.get(id);
+    if (!t || !m || editando) return;
+    editando = true;
+    const inp = h('input', { class: 'nombre-edit eq-edit', value: t.nombre, maxlength: '20', spellcheck: 'false', 'aria-label': S.equipos.nombreAria });
+    m.nombre.replaceWith(inp); inp.focus(); inp.select();
+    let listo = false;
+    const fin = (guardar) => {
+      if (listo) return; listo = true; editando = false;
+      inp.replaceWith(m.nombre);
+      if (guardar && inp.value.trim()) renombrar(id, inp.value); else dibujar();
+    };
+    inp.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') fin(true); else if (e.key === 'Escape') fin(false); });
+    inp.addEventListener('blur', () => fin(true));
+    inp.addEventListener('pointerdown', (e) => e.stopPropagation());
+  }
+
+  // ---------- label menu (right-click) ----------
+  function asignarExt(c, equipoId) { externas().asignarEquipo(c, equipoId); refrescar(); alCambiar(); alGuardar(); }
+  function asignarNodo(n, equipoId) { nodos().asignarEquipo(n, equipoId); refrescar(); alCambiar(); alGuardar(); }
+  function cerrarMenu() { if (!menu) return; menu.remove(); menu = null; removeEventListener('pointerdown', fuera, true); removeEventListener('keydown', teclaMenu, true); }
+  const fuera = (e) => { if (menu && !menu.contains(e.target)) cerrarMenu(); };
+  const teclaMenu = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cerrarMenu(); } };
+  // Two clicks on purpose: closing a group ends every session in it.
+  function cerrarGrupoItem(t) {
+    const n = miembros(t).length;
+    const txt = h('b', {}, S.equipos.cerrarGrupo);
+    const b = h('button', { class: 'fila', on: { click: () => {
+      if (!b.dataset.seguro) { b.dataset.seguro = '1'; txt.textContent = S.equipos.cerrarGrupoSeguro(n); b.classList.add('peligro'); return; }
+      cerrarMenu();
+      for (const c of miembros(t)) consolas.cerrar(c, true);
+      for (const c of miembrosExt(t)) asignarExt(c, null);
+      refrescar(); alCambiar(); alGuardar();
+    } } }, icono('cerrar', 14), h('span', { class: 'txt' }, txt));
+    return b;
+  }
+  function abrirMenu(e, t) {
+    cerrarMenu();
+    const libres = externas() ? externas().delActivo().filter((c) => !c.equipo && !c.fin) : [];
+    const musicas = todosNodos().filter((n) => n.espacio === espacios.activo);
+    const item = (txt, ic, fn, extra = '') => h('button', { class: 'fila ' + extra, on: { click: () => { cerrarMenu(); fn(); } } }, icono(ic, 14), h('span', { class: 'txt' }, h('b', {}, txt)));
+    menu = h('div', { class: 'flotante menu-equipo', role: 'menu' },
+      item(S.equipos.renombrar, 'lapiz', () => editarNombre(t.id)),
+      h('div', { class: 'muestras eq-colores', role: 'group', 'aria-label': S.equipos.color }, COLORES_EQUIPO.map(([c, nom], i) => h('button', {
+        class: 'muestra' + (i === t.color ? ' activa' : ''), title: nom, 'aria-label': nom, style: { '--m': c }, on: { click: () => { cerrarMenu(); colorear(t.id, i); } } }))),
+      item(S.equipos.seleccionarMiembros, 'puntero', () => seleccionar(miembros(t).map((c) => c.id), false)),
+      ...libres.map((c) => item(S.equipos.anadir(c.nombre), 'mas', () => asignarExt(c, t.id))),
+      ...miembrosExt(t).map((c) => item(S.equipos.quitarDe(c.nombre), 'cerrar', () => asignarExt(c, null))),
+      ...musicas.filter((n) => !n.equipo).map((n) => item(S.equipos.anadir(S.equipos.musica), 'musica', () => asignarNodo(n, t.id))),
+      ...miembrosNodo(t).map((n) => item(S.equipos.quitarDe(S.equipos.musica), 'cerrar', () => asignarNodo(n, null))),
+      item(S.equipos.desagrupar, 'cerrar', () => desagruparEquipo(t.id)),
+      cerrarGrupoItem(t));
+    document.body.append(menu);
+    const w = menu.offsetWidth, hh = menu.offsetHeight;
+    menu.style.left = Math.min(innerWidth - w - 8, e.clientX) + 'px'; menu.style.top = Math.min(innerHeight - hh - 8, e.clientY) + 'px';
+    addEventListener('pointerdown', fuera, true); addEventListener('keydown', teclaMenu, true);
+  }
+
+  return {
+    asignarExt, asignarNodo, marcar, limpiar, seleccionar, iniciarLazo, agrupar, desagrupar: desagruparEquipo, renombrar, colorear, moverBloque, lista, dibujar, refrescar,
+    get seleccion() { return [...sel]; }, get hayMenu() { return !!menu; }, cerrarMenu, buscar,
+    marco: (id) => { const m = marcos.get(id); return m ? m.el.getBoundingClientRect() : null; },
+    etiqueta: (id) => { const m = marcos.get(id); return m ? m.etq : null; },
+    abrirMenuDe: (id) => { const m = marcos.get(id); if (!m) return; const r = m.etq.getBoundingClientRect(); abrirMenu({ clientX: r.left + 10, clientY: r.bottom + 4 }, buscar(id)); },
+  };
+}

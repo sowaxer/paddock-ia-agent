@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.cache-builder/
+prueba/*.png
+*.log
+__pycache__/

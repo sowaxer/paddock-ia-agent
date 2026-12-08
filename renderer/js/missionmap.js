@@ -1,0 +1,114 @@
+// Mission map: a right-hand panel listing every console of every workspace grouped by state
+// (Needs you / Working / Ready / Stopped), with a text filter. Click a row to jump to that console.
+import { h, base, corta } from './dom.js';
+import { icono, fichaAgente } from './iconos.js';
+import { S, duracion } from './strings.js';
+import { agruparMapa, ultimaLinea } from './missionmap-core.js';
+import { COLORES_EQUIPO } from './teams-core.js';
+import { textoDisparador, textoVueltas } from './loops-core.js';
+
+// Last meaningful line: hook message first, then the end of the terminal.
+function mensajeDe(c) {
+  if (c.mensaje) return ultimaLinea(c.mensaje);
+  if (c.ultimoMensaje) return ultimaLinea(c.ultimoMensaje);
+  try {
+    const b = c.t.term.buffer.active;
+    for (let i = b.length - 1; i >= Math.max(0, b.length - 60); i--) { const t = b.getLine(i).translateToString(true).trim(); if (t) return t; }
+  } catch {}
+  return '';
+}
+
+export function crearMapa({ consolas, espacios, equipos, home, alIr, loops = null, externas = null }) {
+  let abierto = false, reloj = 0, filtro = '';
+  const campo = h('input', { class: 'mapa-filtro', type: 'search', placeholder: S.mapa.filtro, spellcheck: 'false', autocomplete: 'off', 'aria-label': S.mapa.filtroAria });
+  const total = h('span', { class: 'guardado ver mapa-total' });
+  const cuerpo = h('div', { class: 'mapa-cuerpo' });
+  const el = h('aside', { class: 'mapa', role: 'dialog', 'aria-label': S.mapa.titulo, hidden: true },
+    h('header', {}, h('b', {}, S.mapa.titulo), total, h('span', { class: 'hueco' }),
+      h('button', { class: 'b-icono', title: S.mapa.cerrar, 'aria-label': S.mapa.cerrar, on: { click: () => cerrar() } }, icono('cerrar', 15))),
+    h('div', { class: 'mapa-buscar' }, campo), cuerpo);
+  document.body.append(el);
+
+  // Items for the core grouping function (also used by the tests through __paddock).
+  function items() {
+    const eqPorId = new Map(espacios.todosLosEquipos().map((q) => [q.id, q]));
+    const fuera = externas ? externas.paraMapa().map((i) => ({ ...i, espacio: (espacios.porId(i.espacioId) || { nombre: '' }).nombre, externa: true })) : [];
+    return [...consolas.ordenadas().map((c) => ({
+      id: c.id, nombre: c.nombre, agente: c.agente.nombre, carpeta: c.cwd || '', rol: c.rol || '',
+      equipo: c.equipo && eqPorId.get(c.equipo) ? eqPorId.get(c.equipo).nombre : '', equipoColor: c.equipo && eqPorId.get(c.equipo) ? eqPorId.get(c.equipo).color : -1,
+      espacio: (espacios.porId(c.espacio) || { nombre: '' }).nombre, estado: c.estado, desde: c.desde, mensaje: mensajeDe(c), c,
+    })), ...fuera];
+  }
+  const grupos = () => agruparMapa(items(), filtro);
+
+  function fila(i, ahora) {
+    const sub = [i.agente + (i.rol ? ` · ${i.rol}` : ''), base(i.carpeta) || '/', espacios.lista.length > 1 ? i.espacio : ''].filter(Boolean).join(' · ');
+    return h('button', { class: 'mapa-fila' + (i.externa ? ' externa' : ''), 'data-id': String(i.id), 'data-estado': i.estado, title: `${S.mapa.ir(i.nombre)} — ${corta(i.carpeta, home)}`, on: { click: () => alIr(i.c) } },
+      fichaAgente(i.c.agente, 20),
+      h('span', { class: 'mapa-txt' },
+        h('span', { class: 'mapa-l1' }, h('b', {}, i.nombre),
+          i.equipo ? h('span', { class: 'mapa-eq', style: { '--eq': COLORES_EQUIPO[i.equipoColor % COLORES_EQUIPO.length][0] } }, h('i'), i.equipo) : '',
+          h('span', { class: 'hueco' }), h('time', {}, duracion(ahora - i.desde))),
+        h('small', { class: 'mapa-l2' }, sub),
+        h('small', { class: 'mapa-l3' + (i.mensaje ? '' : ' vacio') }, i.mensaje || S.mapa.sinMensaje)));
+  }
+  // Loops section: active and paused loops, plus the ones that ended in the last minutes (dimmed, with the outcome).
+  const RECIENTE = 10 * 60 * 1000;
+  function filasLoops() {
+    if (!loops) return [];
+    const t = Date.now();
+    return loops.motor.lista().filter((l) => l.estado !== 'terminado' || t - l.fin < RECIENTE).map((l) => ({ l, c: consolas.porId(l.consola) }))
+      .sort((a, b) => (a.l.estado === 'terminado') - (b.l.estado === 'terminado') || a.l.id - b.l.id);
+  }
+  function filaLoop({ l, c }) {
+    const fin = l.estado === 'terminado', pausado = l.estado === 'pausado';
+    const estado = fin ? S.loops.resultado[l.motivo] || l.motivo : loops.estadoTexto(l);
+    const btn = (ic, titulo, fn) => h('button', { class: 'b-cab', title: titulo, 'aria-label': titulo, on: { click: (e) => { e.stopPropagation(); fn(); } } }, icono(ic, 13));
+    return h('div', { class: 'mapa-loop' + (fin ? ' fin' : '') + (pausado ? ' pausado' : ''), 'data-loop': String(l.id), 'data-estado-loop': fin ? 'fin' : l.estado },
+      h('span', { class: 'mapa-loop-ic' }, icono('bucle', 14)),
+      h('span', { class: 'mapa-txt' },
+        h('span', { class: 'mapa-l1' }, h('b', {}, c ? c.nombre : '—'), h('span', { class: 'loop-pildora' }, textoVueltas(l)), h('span', { class: 'hueco' }), h('em', { class: 'loop-estado' }, estado)),
+        h('small', { class: 'mapa-l2' }, `${textoDisparador(l)} · ${l.instruccion}`),
+        l.objetivo ? h('small', { class: 'mapa-l3' }, `Goal: ${l.objetivo}` + (l.ultimoObjetivo === null || l.ultimoObjetivo === undefined ? '' : ` · ${l.ultimoObjetivo === 0 ? S.loops.resultado.objetivo : S.loops.objetivoNo(l.ultimoObjetivo)}`)) : ''),
+      fin ? '' : h('span', { class: 'mapa-loop-acc' }, btn(pausado ? 'play' : 'pausa', pausado ? S.loops.reanudar : S.loops.pausar, () => (pausado ? loops.motor.reanudar(l.id) : loops.motor.pausar(l.id))), btn('parar', S.loops.detener, () => loops.motor.detener(l.id))));
+  }
+  let firma = '';
+  function pintar() {
+    if (!abierto) return;
+    const ahora = Date.now(), todos = items(), gs = agruparMapa(todos, filtro);
+    total.textContent = S.mapa.total(todos.length, espacios.lista.length);
+    // Rows are rebuilt only when something changed; otherwise just the "time in state" labels tick (so clicks never get lost).
+    const ls = filasLoops();
+    const f = JSON.stringify([filtro, ls.map(({ l, c }) => [l.id, l.estado, l.fase, l.vueltas, l.tope, l.motivo, l.ultimoObjetivo, c ? c.nombre : '']), gs.map((g) => g.items.map((i) => [i.id, i.estado, i.nombre, i.rol, i.equipo, i.espacio, i.mensaje, i.carpeta]))]);
+    if (f === firma) { for (const g of gs) for (const i of g.items) { const t = cuerpo.querySelector(`.mapa-fila[data-id="${i.id}"] time`); if (t) t.textContent = duracion(ahora - i.desde); } return; }
+    firma = f;
+    const seccionLoops = ls.length ? h('section', { class: 'mapa-grupo mapa-loops', 'data-grupo': 'loops' },
+      h('div', { class: 'mapa-grupo-t' }, h('i', { class: 'mapa-punto' }), h('span', {}, S.loops.mapaTitulo), h('em', {}, String(ls.filter((x) => x.l.estado !== 'terminado').length))), ...ls.map(filaLoop)) : '';
+    if (!todos.length) cuerpo.replaceChildren(seccionLoops, h('p', { class: 'mapa-vacio' }, S.mapa.vacio));
+    else if (!gs.length) cuerpo.replaceChildren(seccionLoops, h('p', { class: 'mapa-vacio' }, S.mapa.sinResultados));
+    else cuerpo.replaceChildren(seccionLoops, ...gs.map((g) => h('section', { class: 'mapa-grupo', 'data-grupo': g.clave },
+      h('div', { class: 'mapa-grupo-t' }, h('i', { class: 'mapa-punto' }), h('span', {}, g.titulo), h('em', {}, String(g.items.length))),
+      ...g.items.map((i) => fila(i, ahora)))));
+  }
+  // The filter keeps its focus while rows are redrawn: only the body is replaced.
+  campo.addEventListener('input', () => { filtro = campo.value; pintar(); });
+  campo.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); if (campo.value) { campo.value = ''; filtro = ''; pintar(); } else cerrar(); } });
+
+  function abrir() {
+    if (abierto) return;
+    abierto = true; firma = ''; el.hidden = false; pintar();
+    requestAnimationFrame(() => el.classList.add('abierto'));
+    reloj = setInterval(pintar, 1000);
+    document.body.classList.add('mapa-abierto');
+  }
+  function cerrar() {
+    if (!abierto) return;
+    abierto = false; clearInterval(reloj); el.classList.remove('abierto'); document.body.classList.remove('mapa-abierto');
+    setTimeout(() => { if (!abierto) el.hidden = true; }, 180);
+  }
+  return {
+    abrir, cerrar, alternar: () => (abierto ? cerrar() : abrir()), refrescar: pintar, grupos, items,
+    enfocarFiltro: () => campo.focus(),
+    get abierto() { return abierto; },
+  };
+}

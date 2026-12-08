@@ -1,0 +1,232 @@
+// Small picker to create a console: choose an agent (from Settings) and a working folder (recent or from a dialog).
+// A click on an agent opens the console. Keyboard: ↑ ↓ to move, Enter to open, Esc to close.
+import { h, corta, base } from './dom.js';
+import { icono, fichaAgente } from './iconos.js';
+import { S } from './strings.js';
+
+const CLAVE_ULTIMO = 'paddock-ultimo-agente';
+// How to install the agents that come ready (by command). Others get a generic tip and a link to Settings › Agents.
+export const INSTALAR = Object.freeze({ claude: 'npm i -g @anthropic-ai/claude-code', codex: 'npm i -g @openai/codex', gemini: 'npm i -g @google/gemini-cli' });
+
+// defecto(): default folder of the active workspace. abrir(ancla, { titulo, alElegir }) lets other features (presets) reuse the picker.
+export function crearSelector({ agentes, ajustes, home, alCrear, defecto = () => '', perfiles = () => [], alAgregarAgente = () => {}, catalogo = null, agregarCatalogo = null, alEditarAgente = () => {}, recargarAgentes = null, copiar = () => {} }) {
+  let el = null, carpeta = '', sel = 0, filas = [], destino = alCrear, orquestador = false, dentro = false, cuantas = 3, memoria = false;
+  let abierta = '', vigia = 0, contAgentes = null, filaDentroEl = null;
+  let contCatalogo = null, cat = null, catAbierta = '', vigiaCat = 0;   // "Add agent…": the catalog (Cursor, Aider…) opens under it   // abierta: id of the not-installed agent whose install tip is open
+
+  function cerrar() {
+    if (!el) return;
+    const e = el; el = null;
+    clearInterval(vigia); vigia = 0; abierta = ''; clearInterval(vigiaCat); vigiaCat = 0; cat = null; catAbierta = '';
+    e.classList.add('saliendo'); setTimeout(() => e.remove(), 140);
+    removeEventListener('pointerdown', afuera, true); removeEventListener('keydown', tecla, true);
+  }
+  const afuera = (e) => { if (el && !el.contains(e.target) && !e.target.closest('[data-abre-selector]')) cerrar(); };
+  function tecla(e) {
+    if (!el) return;
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cerrar(); }
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); mover(e.key === 'ArrowDown' ? 1 : -1); }
+    else if (e.key === 'Enter' && filas[sel] && document.activeElement && !document.activeElement.closest('.carpetas, .orq-opcion, .instalar, .agregar-agente, .catalogo')) { e.preventDefault(); elegir(filas[sel].ag, filas[sel].perfil); }
+  }
+  function mover(d) {
+    const libres = filas.filter((f) => f.ag.instalado);
+    if (!libres.length) return;
+    let i = libres.indexOf(filas[sel]); i = (i + d + libres.length) % libres.length;
+    sel = filas.indexOf(libres[i]); marcar(); filas[sel].el.focus();
+  }
+  function marcar() {
+    filas.forEach((f, i) => f.el.classList.toggle('sel', i === sel));
+    // "Inside Paddock" only matters for Claude Code (other agents always open on the board): greyed out for them.
+    if (filaDentroEl) { const solo = !!(filas[sel] && filas[sel].ag.id !== 'claude'); filaDentroEl.classList.toggle('deshabilitada', solo); filaDentroEl.setAttribute('aria-disabled', String(solo));
+      filaDentroEl.querySelector('small').textContent = solo ? S.selector.dentroOtro : S.selector.dentroAyuda; }
+  }
+  function elegir(ag, perfil = '') {
+    if (!ag.instalado) { alternarInstalar(ag); return; }
+    try { localStorage.setItem(CLAVE_ULTIMO, ag.id); } catch {}
+    cerrar(); destino(ag, carpeta, { orquestador, perfil, dentro, cantidad: cuantas, memoria });
+  }
+  // Not installed: a tip under the row (the install command with Copy, or where to fix the command). While it is open the PATH is
+  // checked every few seconds, so the agent lights up by itself once it is installed.
+  function alternarInstalar(ag) {
+    abierta = abierta === ag.id ? '' : ag.id;
+    clearInterval(vigia); vigia = 0;
+    if (abierta && recargarAgentes) vigia = setInterval(async () => {
+      if (!el) return;
+      const l = await recargarAgentes().catch(() => null);
+      const a = l && l.find((x) => x.id === abierta);
+      if (a && a.instalado) { clearInterval(vigia); vigia = 0; const id = abierta; abierta = ''; armarFilas(); const i = filas.findIndex((f) => f.ag.id === id); if (i >= 0) { sel = i; marcar(); filas[i].el.focus(); } }
+    }, 3000);
+    armarFilas();
+    const f = filas.find((x) => x.ag.id === ag.id); if (f) f.el.focus();
+  }
+  function tipInstalar(ag) {
+    const cmd = INSTALAR[ag.comando];
+    const copiado = h('small', { class: 'ok', hidden: true }, S.selector.copiado);
+    return h('div', { class: 'instalar', role: 'note' },
+      cmd ? [h('small', {}, S.selector.instalarCon),
+        h('div', { class: 'instalar-cmd' }, h('code', {}, cmd), h('button', { class: 'boton chico', type: 'button', on: { click: () => { copiar(cmd); copiado.hidden = false; } } }, S.selector.copiar), copiado)]
+        : h('small', {}, S.selector.instalarOtro(ag.comando)),
+      h('small', { class: 'ayuda' }, S.selector.seEnciende),
+      h('button', { class: 'boton chico fantasma', type: 'button', on: { click: () => { cerrar(); alEditarAgente(ag.id); } } }, S.selector.editarAgente));
+  }
+
+  // ---- Catalog: known agents not added yet. Installed → one click adds it and selects it. Not installed → how to install it
+  // (command with Copy, official page); while that tip is open the PATH is checked every few seconds and the row lights up by itself.
+  async function alternarCatalogo() {
+    if (cat) { cat = null; catAbierta = ''; clearInterval(vigiaCat); vigiaCat = 0; pintarCatalogo(); return; }
+    cat = catalogo ? await catalogo().catch(() => []) : [];
+    if (!el) return;
+    if (!cat.some((c) => !c.agregado)) { cat = null; cerrar(); alAgregarAgente(); return; }   // nothing left to add: straight to the form
+    pintarCatalogo();
+  }
+  async function agregarDeCatalogo(c) {
+    const l = agregarCatalogo ? await agregarCatalogo(c.id).catch(() => null) : null;
+    if (!el || !l) return;
+    cat = null; catAbierta = ''; clearInterval(vigiaCat); vigiaCat = 0; pintarCatalogo();
+    sel = -1; armarFilas();
+    const i = filas.findIndex((f) => f.ag.id === c.id && !f.perfil); if (i >= 0) { sel = i; marcar(); filas[i].el.focus(); }
+  }
+  function alternarTipCat(c) {
+    catAbierta = catAbierta === c.id ? '' : c.id;
+    clearInterval(vigiaCat); vigiaCat = 0;
+    if (catAbierta && catalogo) vigiaCat = setInterval(async () => {
+      if (!el || !cat) return;
+      const l = await catalogo().catch(() => null);
+      const a = l && l.find((x) => x.id === catAbierta);
+      if (a && a.instalado) { clearInterval(vigiaCat); vigiaCat = 0; cat = l; catAbierta = ''; pintarCatalogo(); }
+    }, 3000);
+    pintarCatalogo();
+  }
+  function pintarCatalogo() {
+    if (!contCatalogo) return;
+    if (!cat) { contCatalogo.replaceChildren(); contCatalogo.hidden = true; if (el) colocar(); return; }
+    const copiado = h('small', { class: 'ok', hidden: true }, S.selector.copiado);
+    const filasCat = cat.filter((c) => !c.agregado).flatMap((c) => {
+      const f = h('button', { class: 'fila agente' + (c.instalado ? '' : ' apagada') + (catAbierta === c.id ? ' abierta' : ''), type: 'button', title: c.comando,
+        ...(c.instalado ? {} : { 'aria-expanded': String(catAbierta === c.id) }), on: { click: () => (c.instalado ? agregarDeCatalogo(c) : alternarTipCat(c)) } },
+        fichaAgente(c, 22), h('span', { class: 'txt' }, h('b', {}, c.nombre), h('small', {}, c.instalado ? S.selector.catInstalado(c.comando) : S.selector.noInstalado)),
+        h('span', { class: 'como-instalar' }, c.instalado ? S.selector.catAgregar : S.selector.comoInstalar));
+      if (catAbierta !== c.id) return [f];
+      return [f, h('div', { class: 'instalar', role: 'note' }, h('small', {}, S.selector.instalarCon),
+        h('div', { class: 'instalar-cmd' }, h('code', {}, c.instalar), h('button', { class: 'boton chico', type: 'button', on: { click: () => { copiar(c.instalar); copiado.hidden = false; } } }, S.selector.copiar), copiado),
+        h('small', { class: 'ayuda' }, S.selector.catSeEnciende, ' ', h('a', { href: c.web, target: '_blank', rel: 'noopener' }, S.selector.catWeb(c.nombre))))];
+    });
+    contCatalogo.hidden = false;
+    contCatalogo.replaceChildren(...filasCat,
+      h('button', { class: 'fila agente propio', type: 'button', on: { click: () => { cerrar(); alAgregarAgente(); } } }, icono('prompt', 14), h('span', { class: 'txt' }, h('b', {}, S.selector.catPropio), h('small', {}, S.selector.catPropioAyuda))),
+      h('small', { class: 'cat-nota' }, S.selector.catNota));
+    if (el) colocar();
+  }
+
+  function armarCarpetas(cont) {
+    const aj = ajustes();
+    const opciones = [...new Set([carpeta, ...aj.recientes, aj.carpeta, home].filter(Boolean))].slice(0, 5);
+    cont.replaceChildren(...opciones.map((c) => h('button', {
+      class: 'fila carpeta' + (c === carpeta ? ' activa' : ''), title: c,
+      on: { click: () => { carpeta = c; armarCarpetas(cont); } },
+    }, icono('carpeta', 14), h('span', { class: 'txt' }, h('b', {}, c === home ? S.selector.casa : base(c) || '/'), h('small', {}, corta(c, home))), c === carpeta ? icono('check', 14, 'ok') : '')),
+    h('button', { class: 'fila carpeta otra', on: { click: async () => {
+      const c = await window.paddock.elegirCarpeta(S.selector.dialogoCarpeta); if (c) { carpeta = c; } armarCarpetas(cont); if (filas[sel]) filas[sel].el.focus();
+    } } }, icono('mas', 14), h('span', { class: 'txt' }, h('b', {}, S.selector.otraCarpeta))));
+  }
+
+  // "Give memory": this console starts with the Global memory and its folder's memory (starts as the setting says).
+  function filaMemoria() {
+    const f = h('button', { class: 'fila orq-opcion memoria-opcion' + (memoria ? ' on' : ''), role: 'switch', 'aria-checked': String(memoria), on: { click: () => { memoria = !memoria; f.setAttribute('aria-checked', String(memoria)); f.classList.toggle('on', memoria); } } },
+      icono('cerebro', 14), h('span', { class: 'txt' }, h('b', {}, S.selector.memoria), h('small', {}, S.selector.memoriaAyuda)), h('span', { class: 'interruptor' }, h('i')));
+    return f;
+  }
+
+  // "Orchestrator" switch: the next console is created as an orchestrator (briefed on the paddock commands).
+  function filaOrq() {
+    const f = h('button', { class: 'fila orq-opcion', role: 'switch', 'aria-checked': 'false', on: { click: () => { orquestador = !orquestador; f.setAttribute('aria-checked', String(orquestador)); f.classList.toggle('on', orquestador); } } },
+      icono('conectar', 14), h('span', { class: 'txt' }, h('b', {}, S.orq.selectorFila), h('small', {}, S.orq.selectorAyuda)), h('span', { class: 'interruptor' }, h('i')));
+    return f;
+  }
+
+  // "Inside Paddock" switch: Claude Code opens as a console in the board instead of a real terminal (starts as the setting says).
+  function filaDentro() {
+    const f = h('button', { class: 'fila orq-opcion dentro-opcion' + (dentro ? ' on' : ''), role: 'switch', 'aria-checked': String(dentro), on: { click: () => { if (f.classList.contains('deshabilitada')) return; dentro = !dentro; f.setAttribute('aria-checked', String(dentro)); f.classList.toggle('on', dentro); } } },
+      icono('prompt', 14), h('span', { class: 'txt' }, h('b', {}, S.selector.dentro), h('small', {}, S.selector.dentroAyuda)), h('span', { class: 'interruptor' }, h('i')));
+    return f;
+  }
+
+  // Count row for "New group": [-] 3 [+] (2 to 8).
+  function filaCantidad() {
+    const num = h('b', { class: 'cant-n', 'aria-live': 'polite' }, String(cuantas));
+    const cambiar = (d) => { cuantas = Math.max(2, Math.min(8, cuantas + d)); num.textContent = String(cuantas); };
+    return h('div', { class: 'fila-cantidad' }, h('span', { class: 'txt' }, S.selector.cantidad),
+      h('button', { class: 'boton chico', type: 'button', title: S.selector.menos, 'aria-label': S.selector.menos, on: { click: () => cambiar(-1) } }, '−'), num,
+      h('button', { class: 'boton chico', type: 'button', title: S.selector.mas, 'aria-label': S.selector.mas, on: { click: () => cambiar(1) } }, '+'));
+  }
+
+  // Each agent row, followed by one row per profile of that agent ("Claude Code · Profile: Work"); the install tip under a not-installed one.
+  function armarFilas(ultimo) {
+    if (ultimo === undefined) { try { ultimo = localStorage.getItem(CLAVE_ULTIMO); } catch {} }
+    const elegida = filas[sel] ? filas[sel].ag.id : '';
+    filas = agentes().flatMap((ag) => [null, ...(ag.instalado ? perfiles().filter((p) => p.agente === ag.id) : [])].map((p) => {
+      const f = h('button', { class: 'fila agente' + (p ? ' con-perfil' : '') + (ag.instalado ? '' : ' apagada') + (abierta === ag.id && !p ? ' abierta' : ''), title: ag.instalado ? `${ag.comando} ${ag.args.join(' ')}`.trim() : S.selector.noEnPath(ag.comando),
+        ...(ag.instalado ? {} : { 'aria-expanded': String(abierta === ag.id) }) },
+        fichaAgente(ag, 22), h('span', { class: 'txt' }, h('b', {}, ag.nombre),
+          p ? h('small', { class: 'perfil-fila' }, h('i', { style: { '--c': p.color } }), S.perfiles.filaSelector(p.nombre))
+            : h('small', {}, ag.instalado ? ag.comando.replace(/^\$SHELL$/, S.selector.shellDeInicio) : S.selector.noInstalado)),
+        !p && ag.id === ultimo && ag.instalado ? icono('check', 14, 'ok') : !ag.instalado ? h('span', { class: 'como-instalar' }, S.selector.comoInstalar) : '');
+      const fila = { ag, perfil: p ? p.id : '', el: f };
+      f.addEventListener('click', () => elegir(ag, fila.perfil));
+      f.addEventListener('pointerenter', () => { if (ag.instalado) { sel = filas.indexOf(fila); marcar(); } });
+      return fila;
+    }));
+    if (elegida) { const i = filas.findIndex((f) => f.ag.id === elegida && f.ag.instalado); if (i >= 0) sel = i; }
+    if (contAgentes) contAgentes.replaceChildren(...filas.flatMap((f) => [f.el, !f.perfil && abierta === f.ag.id && !f.ag.instalado ? tipInstalar(f.ag) : '']).filter(Boolean));
+    if (el) { marcar(); colocar(); }
+  }
+
+  // Position: to the right of the rail, or below the button in the top bar; never outside the window (if it does not fit, it scrolls inside).
+  let anclaActual = null;
+  function colocar() {
+    if (!el || !anclaActual) return;
+    const r = anclaActual.getBoundingClientRect(), w = el.offsetWidth, hh = Math.min(el.scrollHeight, innerHeight - 24);
+    let x, y;
+    if (anclaActual.closest('.riel.der')) { x = r.left - w - 10; y = r.top - 12; }
+    else if (anclaActual.closest('.riel')) { x = r.right + 10; y = r.top - 12; }
+    else { x = Math.min(innerWidth - w - 12, Math.max(12, r.left + r.width / 2 - w / 2)); y = r.bottom + 8; }
+    y = Math.max(12, Math.min(innerHeight - hh - 12, y));
+    el.style.left = x + 'px'; el.style.top = y + 'px';
+  }
+
+  // ancla: the element that opened it (the picker appears next to it).
+  function abrir(ancla, op = {}) {
+    if (el) { cerrar(); return; }
+    const aj = ajustes();
+    destino = op.alElegir || alCrear; contCatalogo = null; cat = null; catAbierta = ''; orquestador = false; dentro = aj.abrirAgentes === 'dentro'; memoria = !!aj.memoriaAuto; abierta = ''; filaDentroEl = null;
+    carpeta = defecto() || aj.recientes[0] || aj.carpeta || home;
+    let ultimo = null; try { ultimo = localStorage.getItem(CLAVE_ULTIMO); } catch {}
+    contAgentes = h('div', { class: 'agentes' });
+    sel = -1; armarFilas(ultimo);
+    sel = Math.max(0, filas.findIndex((f) => f.ag.id === ultimo && f.ag.instalado));
+    if (!filas[sel] || !filas[sel].ag.instalado) sel = Math.max(0, filas.findIndex((f) => f.ag.instalado));
+    const carpetas = h('div', { class: 'carpetas' });
+    armarCarpetas(carpetas);
+    el = h('div', { class: 'flotante selector', role: 'dialog', 'aria-label': op.titulo || S.selector.titulo },
+      h('div', { class: 'titulo-sec' }, op.titulo || S.selector.titulo),
+      h('p', { class: 'sel-explica' }, op.explica || S.selector.explica),
+      op.cantidad ? filaCantidad() : '',
+      contAgentes,
+      op.alElegir ? '' : h('button', { class: 'fila agregar-agente', type: 'button', on: { click: () => alternarCatalogo() } }, icono('mas', 14), h('span', { class: 'txt' }, h('b', {}, S.selector.agregarAgente), h('small', {}, S.selector.agregarAyuda))),
+      op.alElegir ? '' : (contCatalogo = h('div', { class: 'catalogo', hidden: true })),
+      h('div', { class: 'titulo-sec' }, S.selector.carpeta),
+      h('p', { class: 'sel-explica' }, S.selector.carpetaExplica),
+      carpetas,
+      op.sinOrquestador && op.alElegir ? '' : h('div', { class: 'titulo-sec' }, S.selector.opciones),
+      op.sinOrquestador ? '' : filaOrq(),
+      op.alElegir || !aj.boveda ? '' : filaMemoria(),
+      op.alElegir ? '' : (filaDentroEl = filaDentro()),
+      h('div', { class: 'pie' }, h('kbd', {}, '↑'), h('kbd', {}, '↓'), S.selector.elegir, h('kbd', {}, 'Enter'), S.selector.abrir, h('kbd', {}, 'Esc'), S.selector.cerrar));
+    document.body.append(el);
+    anclaActual = ancla; colocar();
+    marcar();
+    if (filas[sel]) filas[sel].el.focus();
+    addEventListener('pointerdown', afuera, true); addEventListener('keydown', tecla, true);
+  }
+  return { abrir, cerrar, get abierto() { return !!el; } };
+}

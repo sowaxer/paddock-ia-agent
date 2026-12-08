@@ -1,0 +1,206 @@
+{
+  "name": "paddock",
+  "productName": "Paddock-Terminal-Dashboard",
+  "desktopName": "paddock.desktop",
+  "version": "0.1.0",
+  "description": "Paddock-Terminal-Dashboard: one board for all your terminal AI agents. See who is working, who needs you and who is done, and jump to the real terminal.",
+  "main": "main/index.js",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test \"test/*.test.js\" \"test/*.test.mjs\"",
+    "captura": "node prueba/captura.js",
+    "captura:t9": "PADDOCK_SOLO=t9 node prueba/captura.js",
+    "captura:t10": "PADDOCK_SOLO=t10 node prueba/captura.js",
+    "captura:t13": "PADDOCK_SOLO=t13 node prueba/captura.js",
+    "captura:t14": "PADDOCK_SOLO=t14 node prueba/captura.js",
+    "icono": "node prueba/icono.js",
+    "dist": "node prueba/dist.js",
+    "dist:dir": "node prueba/dist.js --dir",
+    "dist:deb": "node prueba/dist.js --deb",
+    "instalar": "sh prueba/instalar.sh"
+  },
+  "keywords": [
+    "terminal",
+    "agents",
+    "electron",
+    "claude",
+    "codex",
+    "gemini",
+    "obsidian"
+  ],
+  "type": "commonjs",
+  "devDependencies": {
+    "@electron/rebuild": "^4.2.1",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "4.3.2",
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/addon-webgl": "^0.19.0",
+    "@xterm/xterm": "^6.0.0",
+    "node-pty": "^1.1.0",
+    "three": "^0.187.0"
+  },
+  "build": {
+    "appId": "dev.sowaxer.paddock",
+    "productName": "Paddock-Terminal-Dashboard",
+    "copyright": "Copyright (c) 2026 Vurix Research",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "**/*",
+      "!legado/**",
+      "!ref/**",
+      "!test/**",
+      "!prueba/**",
+      "!dist/**",
+      "!graphify-out/**",
+      "!.*/**",
+      "!.*",
+      "!docs/**",
+      "!*.md",
+      "!LICENSE",
+      "!package-lock.json",
+      "!build/icon.svg",
+      "!build/icons/**",
+      "!node_modules/electron/**",
+      "!node_modules/electron-builder/**",
+      "!node_modules/@electron/**",
+      "!node_modules/.bin/**",
+      "!node_modules/.package-lock.json",
+      "!**/node_modules/*/{test,tests,docs}/**",
+      "!**/*.{map,md}",
+      "!node_modules/node-addon-api/**",
+      "!node_modules/node-pty/{deps,src,scripts,third_party,typings,bin}/**",
+      "!node_modules/node-pty/build/Release/{obj.target,node-addon-api}/**",
+      "!node_modules/@huggingface/transformers/{types,src}/**",
+      "!node_modules/@huggingface/transformers/dist/{transformers.js,ort-wasm-*}",
+      "!node_modules/@huggingface/transformers/dist/*.{web,min}.*",
+      "!node_modules/onnxruntime-web/**",
+      "build/icon.png"
+    ],
+    "asarUnpack": [
+      "bin/**",
+      "main/**",
+      "node_modules/node-pty/**",
+      "node_modules/onnxruntime-node/**",
+      "node_modules/sharp/**",
+      "node_modules/@img/**"
+    ],
+    "extraFiles": [
+      {
+        "from": "THIRD-PARTY-LICENSES.txt",
+        "to": "THIRD-PARTY-LICENSES.txt"
+      }
+    ],
+    "npmRebuild": true,
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "icon": "build/icons",
+      "category": "Development",
+      "maintainer": "Vurix Research <sowaxer@users.noreply.github.com>",
+      "synopsis": "Dashboard of your terminal AI agents",
+      "artifactName": "paddock-${version}-${arch}.${ext}",
+      "desktop": {
+        "entry": {
+          "Name": "Paddock-Terminal-Dashboard",
+          "Comment": "Dashboard of your terminal AI agents",
+          "Categories": "Development;",
+          "Keywords": "terminal;agents;claude;codex;",
+          "StartupWMClass": "paddock"
+        }
+      },
+      "executableName": "paddock",
+      "files": [
+        "**/*",
+        "!legado/**",
+        "!ref/**",
+        "!test/**",
+        "!prueba/**",
+        "!dist/**",
+        "!graphify-out/**",
+        "!.*/**",
+        "!.*",
+        "!docs/**",
+        "!*.md",
+        "!LICENSE",
+        "!package-lock.json",
+        "!build/icon.svg",
+        "!build/icons/**",
+        "!node_modules/electron/**",
+        "!node_modules/electron-builder/**",
+        "!node_modules/@electron/**",
+        "!node_modules/.bin/**",
+        "!node_modules/.package-lock.json",
+        "!**/node_modules/*/{test,tests,docs}/**",
+        "!**/*.{map,md}",
+        "!node_modules/node-addon-api/**",
+        "!node_modules/node-pty/{deps,src,scripts,third_party,typings,bin}/**",
+        "!node_modules/node-pty/build/Release/{obj.target,node-addon-api}/**",
+        "!node_modules/@huggingface/transformers/{types,src}/**",
+        "!node_modules/@huggingface/transformers/dist/{transformers.js,ort-wasm-*}",
+        "!node_modules/@huggingface/transformers/dist/*.{web,min}.*",
+        "!node_modules/onnxruntime-web/**",
+        "!node_modules/node-pty/prebuilds/**",
+        "!node_modules/onnxruntime-node/bin/napi-v6/{darwin,win32}/**",
+        "build/icon.png"
+      ],
+      "syncDesktopName": true
+    },
+    "deb": {
+      "depends": [
+        "libgtk-3-0",
+        "libnotify4",
+        "libnss3",
+        "libxss1",
+        "libxtst6",
+        "xdg-utils",
+        "libatspi2.0-0",
+        "libuuid1",
+        "libsecret-1-0"
+      ],
+      "recommends": [
+        "python3",
+        "playerctl"
+      ]
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "icon": "build/icon.png",
+      "category": "public.app-category.developer-tools",
+      "artifactName": "paddock-${version}-${arch}.${ext}"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "build/icon.png",
+      "artifactName": "paddock-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "onNodeModuleFile": "build/keep-node-files.js"
+  },
+  "author": "Vurix Research <sowaxer@users.noreply.github.com>",
+  "homepage": "https://github.com/sowaxer/paddock-ia-agent",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sowaxer/paddock-ia-agent.git"
+  },
+  "allowScripts": {
+    "node-pty@1.1.0": true,
+    "electron-winstaller@5.4.0": false
+  }
+}

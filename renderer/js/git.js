@@ -1,0 +1,117 @@
+// Git on the board: a chip in each console header (branch and "+N −M"), refreshed when the console becomes Ready and every 30 s while it
+// works. Click it for a small panel: changed files, the last 5 commits and Pull / Commit… / Push — each one confirmed, with git's output shown.
+// Nothing is committed or pushed without the user's confirmation. Not a repo → no chip.
+import { h, corta } from './dom.js';
+import { icono } from './iconos.js';
+import { S } from './strings.js';
+import { confirmar } from './dialogo.js';
+import { datosChip, archivosPanel } from './git-core.js';
+
+export function crearGit({ consolas, home, intervalo = 30000 }) {
+  let el = null, actual = null;      // open panel and its console
+  const ocupado = new Set();
+
+  function pintarChip(c) {
+    const d = datosChip(c.git);
+    c.gitEl.hidden = !d;
+    if (!d) { c.gitEl.replaceChildren(); return; }
+    c.gitEl.replaceChildren(icono('rama', 12), h('span', { class: 'git-rama' }, d.corta),
+      d.lineas ? h('span', { class: 'git-mas' }, `+${d.mas}`) : '', d.lineas ? h('span', { class: 'git-menos' }, `−${d.menos}`) : '',
+      d.sinLineas ? h('span', { class: 'git-n' }, `${d.archivos}`) : '');
+    c.gitEl.title = S.git.chipTitulo(d.rama, d.archivos);
+    c.gitEl.classList.toggle('sucio', d.archivos > 0);
+  }
+
+  async function actualizar(c) {
+    if (!c || ocupado.has(c.id) || !c.cwd) return;
+    ocupado.add(c.id);
+    try { c.git = await window.paddock.git.estado(c.cwd); } catch { c.git = null; }
+    ocupado.delete(c.id);
+    if (consolas.porId(c.id) !== c) return;
+    pintarChip(c);
+    if (el && actual === c) { c.git ? pintarPanel(c, null) : cerrar(); }
+  }
+
+  // ---------- panel ----------
+  function cerrar() {
+    if (!el) return;
+    const e = el; el = null; actual = null; e.remove();
+    removeEventListener('pointerdown', fuera, true); removeEventListener('keydown', tecla, true);
+  }
+  const fuera = (e) => { if (el && !el.contains(e.target) && !e.target.closest('.git-chip') && !e.target.closest('.velo-dialogo')) cerrar(); };
+  const tecla = (e) => { if (e.key === 'Escape' && !document.querySelector('.velo-dialogo')) { e.preventDefault(); e.stopPropagation(); cerrar(); } };
+
+  function posicionar(ancla) {
+    const r = ancla.getBoundingClientRect(), w = el.offsetWidth, hh = el.offsetHeight;
+    el.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.right - w)) + 'px';
+    el.style.top = Math.max(8, Math.min(innerHeight - hh - 8, r.bottom + 6)) + 'px';
+  }
+
+  async function correr(c, accion, mensaje) {
+    pintarPanel(c, { trabajando: true });
+    let r; try { r = await window.paddock.git.accion(c.cwd, accion, mensaje); } catch (e) { r = { ok: false, salida: String(e && e.message || e) }; }
+    if (accion === 'commit' && r.ok && el) { const m = el.querySelector('.git-msj'); if (m) m.value = ''; el.classList.remove('con-commit'); } // done: the message box goes away
+    await actualizar(c);
+    if (el && actual === c) pintarPanel(c, r);
+    return r;
+  }
+  async function hacer(c, accion) {
+    const g = c.git; if (!g) return;
+    const ok = accion === 'pull'
+      ? await confirmar({ titulo: S.git.pullTitulo, texto: S.git.pullTexto(g.rama), si: S.git.pull })
+      : await confirmar({ titulo: S.git.pushTitulo, texto: S.git.pushTexto(g.rama, g.ahead), si: S.git.push });
+    if (ok) correr(c, accion);
+  }
+  async function hacerCommit(c, campo) {
+    const msj = campo.value.trim(); if (!msj || !c.git) { campo.focus(); return; }
+    const ok = await confirmar({ titulo: S.git.commitTitulo, texto: S.git.commitTexto(c.git.cambiados, msj.length > 120 ? msj.slice(0, 119) + '…' : msj), si: S.git.commitSi });
+    if (ok) correr(c, 'commit', msj);
+  }
+
+  // salida: null | { trabajando } | { ok, salida }
+  async function pintarPanel(c, salida) {
+    if (!el) return;
+    const g = c.git, a = archivosPanel(g);
+    const previo = el.querySelector('.git-msj'), texto = previo ? previo.value : '', conCommit = el.classList.contains('con-commit');
+    const log = await window.paddock.git.log(c.cwd).catch(() => []);
+    if (!el || actual !== c) return;
+    const campo = h('input', { class: 'git-msj', placeholder: S.git.commitPlaceholder, maxlength: '200', spellcheck: 'false', value: texto, 'aria-label': S.git.commitPlaceholder });
+    campo.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); hacerCommit(c, campo); } });
+    const bloqueado = !!(salida && salida.trabajando);
+    const sync = [g.upstream ? '' : S.git.sinUpstream, g.ahead ? S.git.adelante(g.ahead) : '', g.behind ? S.git.atras(g.behind) : ''].filter(Boolean).join(' · ');
+    const acc = (txt, fn, extra = '') => h('button', { class: 'boton chico ' + extra, disabled: bloqueado, on: { click: fn } }, txt);
+    const mostrarCommit = () => { el.classList.add('con-commit'); const f = el.querySelector('.git-commit'); f.hidden = false; el.querySelector('.git-msj').focus(); posicionar(c.gitEl); };
+    el.classList.toggle('con-commit', conCommit);
+    el.replaceChildren(
+      h('div', { class: 'git-cab' }, icono('rama', 14), h('b', {}, g.rama), h('small', {}, sync), h('span', { class: 'hueco' }), h('small', { title: c.cwd }, corta(c.cwd, home))),
+      h('div', { class: 'titulo-sec' }, g.cambiados ? S.git.cambios(g.cambiados) : S.git.limpio),
+      g.cambiados ? h('div', { class: 'git-archivos' }, a.vistos.map((f) => h('div', { class: 'git-archivo ' + f.tipo, title: f.ruta }, h('i', {}, S.git.estados[f.tipo]), h('span', {}, f.ruta))),
+        a.resto ? h('small', { class: 'git-resto' }, S.git.mas(a.resto)) : '') : '',
+      h('div', { class: 'titulo-sec' }, S.git.commits),
+      h('div', { class: 'git-commits' }, log.length ? log.map((l) => h('div', { class: 'git-commit-fila', title: `${l.autor} · ${l.cuando}` }, h('code', {}, l.hash), h('span', {}, l.asunto), h('small', {}, l.cuando))) : h('small', { class: 'git-resto' }, S.git.sinCommits)),
+      h('div', { class: 'git-commit', hidden: !conCommit }, campo, acc(S.git.commitSi, () => hacerCommit(c, campo), 'prim')),
+      h('div', { class: 'git-acciones' }, acc(S.git.pull, () => hacer(c, 'pull')), acc(S.git.commit, mostrarCommit, g.cambiados ? 'prim' : 'sin-cambios'), acc(S.git.push, () => hacer(c, 'push'))),
+      salida ? h('pre', { class: 'git-salida' + (salida.trabajando ? ' trabajando' : salida.ok ? '' : ' mal'), 'aria-live': 'polite' }, salida.trabajando ? S.git.trabajando : salida.salida) : '');
+    posicionar(c.gitEl);
+  }
+
+  async function abrir(c) {
+    if (el && actual === c) { cerrar(); return; }
+    cerrar();
+    if (!c.git) await actualizar(c);
+    if (!c.git) return;
+    actual = c;
+    el = h('div', { class: 'flotante git-panel', role: 'dialog', 'aria-label': S.git.panel });
+    document.body.append(el);
+    await pintarPanel(c, null);
+    addEventListener('pointerdown', fuera, true); addEventListener('keydown', tecla, true);
+  }
+
+  // every 30 s while a console works; also when it becomes Ready (alEstado)
+  const reloj = setInterval(() => { for (const c of consolas.lista()) if (c.estado === 'trabajando' && consolas.visible(c)) actualizar(c); }, intervalo);
+  return {
+    abrir, cerrar, actualizar, destruir: () => clearInterval(reloj),
+    alEstado: (c, e) => { if (e === 'listo') actualizar(c); },
+    get abierto() { return !!el; }, get consola() { return actual; },
+  };
+}
