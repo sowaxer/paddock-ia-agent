@@ -729,6 +729,8 @@ function teclaTablero(e) {
   if (r.accion === 'expandir') { e.preventDefault(); if (!(consolas.enFoco || externasUi.enFoco)) alternarFoco(); return true; }
   if (r.accion === 'achicar') { e.preventDefault(); salirDeFoco(); return true; }
   if (r.accion === 'shell') { e.preventDefault(); nuevaShell().catch(() => {}); return true; }
+  if (r.accion === 'panelTerminal') { e.preventDefault(); abrirTerminal(); return true; }
+  if (r.accion === 'panelAgente') { e.preventDefault(); abrirAgente(); return true; }
   if (r.accion === 'close') {   // after the confirmation the keyboard stays on the BOARD, on the next card (never in an xterm)
     e.preventDefault(); if (!x) return true;
     Promise.resolve(x.tipo === 'consola' ? consolas.cerrarEnfocada() : externasUi.cerrarVentana(x.c)).catch(() => {}).then(() => { enfocarAlgo(); alTablero(); });

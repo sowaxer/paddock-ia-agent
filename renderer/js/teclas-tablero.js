@@ -30,12 +30,13 @@ export function resolver(e, ctx) {
   if (k === 'Tab') return { accion: 'ciclo', delta: e.shiftKey ? -1 : 1 };
   if (k === 'Enter' && !e.shiftKey) return item ? { accion: item.tipo === 'externa' ? 'jump' : 'teclado' } : null;
   if (e.shiftKey && l === 'f') return { accion: 'agrandar' };
-  if (e.shiftKey && l === 't') return { accion: 'shell' };                     // Shift+T: a plain shell (T is Claude Code)                  // Shift+F keeps the old "enlarge" (F now means focus mode)
+  if (e.shiftKey && l === 't') return { accion: 'shell' };                     // Shift+T: a plain shell right away (T opens the Terminal panel)                  // Shift+F keeps the old "enlarge" (F now means focus mode)
   if (e.shiftKey) return null;
   if (l === 'q') return { accion: 'close' };
   if (l === 'd') return { accion: 'expandir' };                               // like Super+D: card fills Paddock
   if (l === 'f') return { accion: 'achicar' };                                // back to the board
-  if (l === 't') return { accion: 'new' };
+  if (l === 't') return { accion: 'panelTerminal' };                          // T: the Terminal panel (Shell, Claude Code, Codex, Gemini)
+  if (l === 'a') return { accion: 'panelAgente' };                            // A: the Agent panel (added agents and the catalog)
   if (item && item.tipo === 'externa') {
     const m = { PageUp: 'pgup', PageDown: 'pgdn', Home: 'home', End: 'end' }[k];
     if (m) return { accion: 'scroll', como: m };

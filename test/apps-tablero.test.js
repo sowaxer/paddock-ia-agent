@@ -42,7 +42,8 @@ test('Shift+T is "new shell"; a shell opens outside with no paddock-run in front
   const { resolver } = await import('../renderer/js/teclas-tablero.js');
   const ctx = { dialogo: false, enTerminal: false, escribiendo: false };
   assert.deepStrictEqual(resolver({ key: 'T', shiftKey: true }, ctx), { accion: 'shell' });
-  assert.deepStrictEqual(resolver({ key: 't' }, ctx), { accion: 'new' });
+  assert.deepStrictEqual(resolver({ key: 't' }, ctx), { accion: 'panelTerminal' });
+  assert.deepStrictEqual(resolver({ key: 'a' }, ctx), { accion: 'panelAgente' });
   const linea = AF.lineaComando({ terminal: 'alacritty', exeTerminal: '/usr/bin/alacritty', carpeta: '/srv/u', paddockRun: null, comando: '/usr/bin/fish', args: ['-l'] });
   assert.strictEqual(linea, "'/usr/bin/alacritty' '--working-directory' '/srv/u' '-e' '/usr/bin/fish' '-l'");
 });

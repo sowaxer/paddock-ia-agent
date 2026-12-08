@@ -14,7 +14,7 @@ const r = (e, ctx = {}) => resolver({ shiftKey: false, ctrlKey: false, altKey: f
 // a tiny element: closest(sel) matches when any listed class/tag is among `en`
 const el = (...en) => ({ closest: (sel) => (sel.split(',').map((x) => x.trim()).some((x) => en.includes(x)) ? {} : null), isContentEditable: false });
 
-test('keys on the board: navigate, move, close, focus mode, jump / keyboard, new, numbers, cycle', () => {
+test('keys on the board: navigate, move, close, focus mode, jump / keyboard, Terminal and Agent panels, numbers, cycle', () => {
   assert.deepStrictEqual(r({ key: 'ArrowLeft' }), { accion: 'focus', dir: 'left' });
   for (const [k, d] of [['h', 'left'], ['j', 'down'], ['k', 'up'], ['l', 'right']]) assert.deepStrictEqual(r({ key: k }), { accion: 'focus', dir: d }, k);
   assert.deepStrictEqual(r({ key: 'ArrowDown', shiftKey: true }), { accion: 'move', dir: 'down' });
@@ -22,7 +22,8 @@ test('keys on the board: navigate, move, close, focus mode, jump / keyboard, new
   assert.deepStrictEqual(r({ key: 'q' }), { accion: 'close' });
   assert.strictEqual(r({ key: 'd' }).accion, 'expandir'); assert.strictEqual(r({ key: 'f' }).accion, 'achicar');
   assert.deepStrictEqual(r({ key: 'F', shiftKey: true }), { accion: 'agrandar' }, 'the old F moved to Shift+F');
-  assert.strictEqual(r({ key: 't' }).accion, 'new');
+  assert.strictEqual(r({ key: 't' }).accion, 'panelTerminal');
+  assert.strictEqual(r({ key: 'a' }).accion, 'panelAgente');
   assert.strictEqual(r({ key: 'Enter' }).accion, 'teclado', 'console: keyboard into its xterm');
   assert.strictEqual(r({ key: 'Enter' }, { item: { tipo: 'externa' } }).accion, 'jump');
   assert.strictEqual(r({ key: 'Enter' }, { item: null }), null);
@@ -34,7 +35,7 @@ test('keys on the board: navigate, move, close, focus mode, jump / keyboard, new
 });
 
 test('keys that stay with the old handlers are not claimed (N O M 0 ? / + - Space Esc)', () => {
-  for (const k of ['n', 'o', 'm', '0', '?', '/', '+', '-', ' ', 'Escape', 'a', 'x']) assert.strictEqual(r({ key: k }), null, JSON.stringify(k));
+  for (const k of ['n', 'o', 'm', '0', '?', '/', '+', '-', ' ', 'Escape', 'x']) assert.strictEqual(r({ key: k }), null, JSON.stringify(k));
 });
 
 test('focus guards: nothing happens while typing, in a terminal, with a dialog, or with Ctrl / Alt / Meta', () => {
