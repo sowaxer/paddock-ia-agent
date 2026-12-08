@@ -28,7 +28,7 @@ export const S = {
   },
   riel: {
     agregarAria: 'Add to the board', verAria: 'See and arrange',
-    terminal: 'Terminal', agente: 'Agent', grupo: 'Group', app: 'App', nota: 'Note', lista: 'Checklist', kanban: 'Kanban', texto: 'Text', dibujar: 'Draw', imagen: 'Image',
+    imagenTitulo: 'Add an image from a file', terminal: 'Terminal', agente: 'Agent', grupo: 'Group', app: 'App', nota: 'Note', lista: 'Checklist', kanban: 'Kanban', texto: 'Text', dibujar: 'Draw', imagen: 'Image',
     reloj: 'Clock', sistema: 'System', red: 'Network', temporizador: 'Timer', calendario: 'Calendar',
     mapa: 'Pit wall', rendimiento: 'System', uso: 'Usage', memoria: 'Memory', ordenar: 'Layouts', ajustes: 'Settings',
     appTitulo: 'Show an app on the board',
@@ -51,7 +51,7 @@ export const S = {
     carpetaCasa: 'Home', carpetaMenuCambiar: 'Change folder…', carpetaMenuExplica: (n) => `New consoles in this space work in ${n}. They can read and change the files there.`,
     carpetaMenuVolver: 'Back to the default folder', carpetaMenuVolverSub: (n) => `Settings › General: ${n}`,
     carpetaDialogo: 'Default folder of this space',
-    pista: [[['T'], 'new Claude'], [['⇧', 'T'], 'new shell'], [['← ↑ ↓ →'], 'move between cards'], [['0'], 'fit everything'], [['M'], 'pit wall'], [['?'], 'shortcuts'], [[], 'drag the background to move around']],
+    pista: [[['T'], 'Terminal panel'], [['A'], 'Agent panel'], [['⇧', 'T'], 'new shell'], [['← ↑ ↓ →'], 'move between cards'], [['0'], 'fit everything'], [['M'], 'pit wall'], [['?'], 'shortcuts'], [[], 'drag the background to move around']],
   },
 
   // ---- consoles
@@ -271,7 +271,7 @@ export const S = {
         ['Ctrl Shift ← ↑ ↓ →  ·  Ctrl Shift H J K L', 'Focus the nearest console or outside card in that direction (the camera follows, at about 100 %)'],
         ['Ctrl Shift F', 'Focus mode: the console (or the live view of an outside card) fills the whole window; same keys or Esc (outside a terminal) to leave'],
         ['N  ·  Ctrl Shift N', 'Go to the next console or outside card that needs you, the one waiting longest first (the same order as the strip on top)'],
-        ['Shift F', 'Enlarge / restore the focused card (also double-click a console header). Plain F is focus mode now'],
+        ['Shift F', 'Enlarge / restore the focused card (also double-click a console header). Plain D is focus mode, F goes back to the board'],
         ['Ctrl Shift P', 'Pause all / Resume all: freeze every console in Paddock and its running laps (works inside a terminal too). Outside terminals are not paused'],
       ]],
       ['Outside sessions', [

@@ -692,7 +692,7 @@ if (info.plataforma !== 'darwin') {
 
 // ---------- command palette (Ctrl K on the board, Ctrl Shift E anywhere): every action, console, space, note and catalog agent ----------
 const ctxPaleta = {
-  abrirTerminal, abrirAgente, nuevaPorDefecto, nuevaShell, abrirGrupo: () => $('#b-grupo').click(),
+  abrirTerminal, abrirAgente, nuevaPorDefecto, nuevaShell, abrirGrupo: () => $('#b-grupo').click(), ordenar: () => ordenarTablero(),
   nodo: (t) => nodos.nuevo(t), dibujar: () => nodos.usar('lapiz'), imagen: () => pedirImagen(), vista: () => nodos.vista(''), musica: () => nodos.musica(), widget: (w) => nodos.widget(w),
   app: () => menuApps(innerWidth / 2 - 140, innerHeight / 3), hayPausa: () => document.body.classList.contains('hay-pausa'), alternarPausa, saltarSiguiente,
   layouts: () => presets.abrir($('#b-presets')), encuadrar: () => encuadrarTodo(), barraOrden: () => barraOrden.enfocar(), nuevoEspacio,

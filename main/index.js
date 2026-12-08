@@ -341,7 +341,7 @@ function registrarIpc() {
     if (!cambios || typeof cambios !== 'object') throw new Error('invalid settings');
     const antes = A.leerAjustes(datos());
     const permitidos = {};
-    for (const k of ['boveda', 'carpeta', 'letra', 'acento', 'tema', 'vidrio', 'notificaciones', 'avisarPegado', 'pizarra', 'oculto', 'rielWidgets', 'orden', 'posiciones', 'pantallas', 'pantalla', 'interfazVersion', 'abrirAgentes', 'espacioAgentes', 'terminal', 'memoriaSub', 'voz', 'bienvenida', 'apps', 'terminalesClases', 'memoriaAuto', 'fuenteNotas', 'notasApp', 'notasComando']) if (k in cambios) permitidos[k] = cambios[k];
+    for (const k of ['atenuar', 'boveda', 'carpeta', 'letra', 'acento', 'tema', 'vidrio', 'notificaciones', 'avisarPegado', 'pizarra', 'oculto', 'rielWidgets', 'orden', 'posiciones', 'pantallas', 'pantalla', 'interfazVersion', 'abrirAgentes', 'espacioAgentes', 'terminal', 'memoriaSub', 'voz', 'bienvenida', 'apps', 'terminalesClases', 'memoriaAuto', 'fuenteNotas', 'notasApp', 'notasComando']) if (k in cambios) permitidos[k] = cambios[k];
     // Notion as the second brain: the vault becomes the local copy of the pages (made now if it is not there yet).
     if (permitidos.fuenteNotas === 'notion') { const d = NT.carpetaNotion(datos()); fs.mkdirSync(d, { recursive: true }); permitidos.boveda = d; }
     else if (permitidos.fuenteNotas === 'carpeta' && antes.fuenteNotas === 'notion' && !('boveda' in permitidos)) permitidos.boveda = '';

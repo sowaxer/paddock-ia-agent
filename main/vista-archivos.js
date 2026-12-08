@@ -61,7 +61,10 @@ function archivoHtml(ruta, { home = '', fsx = fs } = {}) {
 function rutaPedida(raiz, pathname) {
   let dec; try { dec = decodeURIComponent(String(pathname || '/')); } catch { return ''; }
   if (dec.includes('\0')) return '';
-  const r = path.join(raiz, ...dec.split('/').filter(Boolean));
+  const partes = dec.split('/').filter(Boolean);
+  // Hidden files and folders (.env, .git, .ssh…) are never served: a previewed page could read them and send them away.
+  if (partes.some((p) => p.startsWith('.'))) return '';
+  const r = path.join(raiz, ...partes);
   return dentroDe(raiz, r) ? r : '';
 }
 

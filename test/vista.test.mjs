@@ -327,3 +327,12 @@ test('paddock preview <file>: a relative path is resolved against the console fo
   assert.equal(r.codigo, 1); assert.match(r.err, /its own folder/);
   assert.equal(r.pedidos.length, 0);
 });
+
+test('file preview: hidden files and folders (.env, .git…) are never served', () => {
+  const raiz = '/srv/site';
+  assert.strictEqual(VA.rutaPedida(raiz, '/.env'), '');
+  assert.strictEqual(VA.rutaPedida(raiz, '/sub/.env.local'), '');
+  assert.strictEqual(VA.rutaPedida(raiz, '/.git/config'), '');
+  assert.strictEqual(VA.rutaPedida(raiz, '/%2Eenv'), '');
+  assert.strictEqual(VA.rutaPedida(raiz, '/css/style.css'), path.join(raiz, 'css', 'style.css'));
+});
