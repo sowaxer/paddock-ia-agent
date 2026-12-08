@@ -123,9 +123,6 @@ with your own build: they are in
 resources/app.asar.unpacked/node_modules/${p.nombre}/lib
 The complete corresponding source code, with the build scripts, is at
 https://github.com/lovell/sharp-libvips (tag v${p.version}).
-If you need a copy of that source on a physical medium, write to
-contact@vurix.site; this offer is valid for three years from the date you
-received this version of Paddock-Terminal-Dashboard.
 
 ${tabla}
 
