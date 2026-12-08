@@ -56,7 +56,22 @@ const SOLO_LECTURA = ['-c', 'core.fsmonitor=false', '-c', 'core.hooksPath=' + (p
 const lectura = (args) => [...SOLO_LECTURA, ...args];
 const carpeta = (c) => { try { return typeof c === 'string' && c && fs.statSync(c).isDirectory(); } catch { return false; } };
 
-// → null when it is not a repo (or git is missing); otherwise { rama, upstream, ahead, behind, archivos, mas, menos, cambiados }
+// Where a folder sits in git: { raiz (its checkout root), principal (the main checkout of the repo), enlazado (true when it is a
+// linked worktree, not the main checkout), base (branch checked out in the main checkout, '' when detached) }. null = not in a repo,
+// or a bare repo (no main checkout to merge into).
+async function infoWorktree(cwd, opc) {
+  if (!carpeta(cwd)) return null;
+  const r = await git(cwd, lectura(['rev-parse', '--path-format=absolute', '--git-dir', '--git-common-dir', '--show-toplevel']), opc);
+  if (r.codigo !== 0) return null;
+  const [gitDir, comun, raiz] = r.salida.split('\n').map((x) => x.trim());
+  if (!gitDir || !comun || !raiz || require('path').basename(comun) !== '.git') return null;
+  const principal = require('path').dirname(comun);
+  const b = await git(principal, lectura(['symbolic-ref', '--quiet', '--short', 'HEAD']), opc);
+  return { raiz, principal, enlazado: gitDir !== comun, base: b.codigo === 0 ? b.salida.trim() : '' };
+}
+
+// → null when it is not a repo (or git is missing); otherwise { rama, upstream, ahead, behind, archivos, mas, menos, cambiados, worktree }
+// worktree: { base, principal } only for a linked worktree (the card shows its branch as a badge and offers merge / PR / remove).
 async function estadoGit(cwd, opc) {
   if (!carpeta(cwd)) return null;
   const s = await git(cwd, lectura(['status', '--porcelain=v2', '--branch']), opc);
@@ -65,7 +80,8 @@ async function estadoGit(cwd, opc) {
   let d = await git(cwd, lectura(['diff', '--shortstat', 'HEAD']), opc);
   if (d.codigo !== 0) d = await git(cwd, lectura(['diff', '--shortstat']), opc); // repo without commits yet
   const st = parsearShortstat(d.salida);
-  return { ...r, mas: st.mas, menos: st.menos, cambiados: r.archivos.length };
+  const w = await infoWorktree(cwd, opc);
+  return { ...r, mas: st.mas, menos: st.menos, cambiados: r.archivos.length, worktree: w && w.enlazado ? { base: w.base, principal: w.principal } : null };
 }
 async function logGit(cwd, n = 5, opc) {
   if (!carpeta(cwd)) return [];
@@ -108,4 +124,4 @@ async function accionGit(cwd, accion, mensaje, opc) {
   return { ok: false, salida: 'Unknown action.' };
 }
 
-module.exports = { textoPush, lectura, parsearStatus, parsearShortstat, parsearLog, estadoGit, logGit, accionGit };
+module.exports = { git, carpeta, infoWorktree, textoPush, lectura, parsearStatus, parsearShortstat, parsearLog, estadoGit, logGit, accionGit };

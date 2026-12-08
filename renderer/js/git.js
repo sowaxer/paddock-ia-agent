@@ -1,13 +1,15 @@
 // Git on the board: a chip in each console header (branch and "+N −M"), refreshed when the console becomes Ready and every 30 s while it
 // works. Click it for a small panel: changed files, the last 5 commits and Pull / Commit… / Push — each one confirmed, with git's output shown.
 // Nothing is committed or pushed without the user's confirmation. Not a repo → no chip.
+// A console in a linked worktree gets a red chip with its branch, and the panel adds Merge into <base> (checked first without touching
+// files), Open PR and Remove worktree; every repo gets "Worktree setup…" (ignored files to copy, setup command).
 import { h, corta } from './dom.js';
 import { icono } from './iconos.js';
 import { S } from './strings.js';
-import { confirmar } from './dialogo.js';
-import { datosChip, archivosPanel } from './git-core.js';
+import { confirmar, pedir } from './dialogo.js';
+import { datosChip, archivosPanel, resultadoFusion } from './git-core.js';
 
-export function crearGit({ consolas, home, intervalo = 30000 }) {
+export function crearGit({ consolas, home, intervalo = 30000, avisar = () => {} }) {
   let el = null, actual = null;      // open panel and its console
   const ocupado = new Set();
 
@@ -15,11 +17,12 @@ export function crearGit({ consolas, home, intervalo = 30000 }) {
     const d = datosChip(c.git);
     c.gitEl.hidden = !d;
     if (!d) { c.gitEl.replaceChildren(); return; }
-    c.gitEl.replaceChildren(icono('rama', 12), h('span', { class: 'git-rama' }, d.corta),
+    c.gitEl.replaceChildren(icono('rama', 12), d.worktree ? h('span', { class: 'git-wt' }, S.worktree.insignia) : '', h('span', { class: 'git-rama' }, d.corta),
       d.lineas ? h('span', { class: 'git-mas' }, `+${d.mas}`) : '', d.lineas ? h('span', { class: 'git-menos' }, `−${d.menos}`) : '',
       d.sinLineas ? h('span', { class: 'git-n' }, `${d.archivos}`) : '');
-    c.gitEl.title = S.git.chipTitulo(d.rama, d.archivos);
+    c.gitEl.title = (d.worktree ? S.worktree.insigniaTitulo(d.rama, d.base) + '\n' : '') + S.git.chipTitulo(d.rama, d.archivos);
     c.gitEl.classList.toggle('sucio', d.archivos > 0);
+    c.gitEl.classList.toggle('worktree', d.worktree);
   }
 
   async function actualizar(c) {
@@ -68,7 +71,41 @@ export function crearGit({ consolas, home, intervalo = 30000 }) {
     if (ok) correr(c, 'commit', msj);
   }
 
-  // salida: null | { trabajando } | { ok, salida }
+  // ---------- worktree ----------
+  async function revisarFusion(c) {
+    pintarPanel(c, { trabajando: true, texto: S.worktree.revisando });
+    let r; try { r = await window.paddock.worktree.revisarFusion(c.cwd); } catch (e) { r = { ok: false, error: String(e && e.message || e) }; }
+    if (el && actual === c) pintarPanel(c, resultadoFusion(r));
+  }
+  async function fusionar(c) {   // the main process asks the native confirmation and checks everything again
+    pintarPanel(c, { trabajando: true });
+    let r; try { r = await window.paddock.worktree.fusionar(c.cwd); } catch (e) { r = { ok: false, salida: String(e && e.message || e) }; }
+    await actualizar(c);
+    if (el && actual === c) pintarPanel(c, r);
+  }
+  async function abrirPR(c) {    // push (native confirmation) and open the GitHub compare page
+    pintarPanel(c, { trabajando: true });
+    let r; try { r = await window.paddock.worktree.pr(c.cwd); } catch (e) { r = { ok: false, salida: String(e && e.message || e) }; }
+    await actualizar(c);
+    if (el && actual === c) pintarPanel(c, r);
+  }
+  async function quitar(c) {     // native confirmation with the warnings; then the console closes (its folder is gone)
+    pintarPanel(c, { trabajando: true });
+    let r; try { r = await window.paddock.worktree.quitar(c.cwd); } catch (e) { r = { ok: false, salida: String(e && e.message || e) }; }
+    if (r.ok) { cerrar(); avisar(S.worktree.quitado); consolas.cerrarId(c); return; }
+    if (el && actual === c) pintarPanel(c, r.cancelado ? null : r);
+  }
+  async function ajustesWorktree(c) {
+    const a = await window.paddock.worktree.ajustes(c.cwd).catch(() => null);
+    if (!a) return;
+    const r = await pedir({ titulo: S.worktree.ajustesTitulo(a.repo.split(/[\\/]/).filter(Boolean).pop() || a.repo), si: S.worktree.guardar, campos: [
+      { id: 'copiar', etq: S.worktree.copiar, valor: a.copiar.join(' '), ph: S.worktree.copiarPh, max: 400 },
+      { id: 'preparar', etq: S.worktree.preparar, valor: a.preparar, ph: S.worktree.prepararPh, max: 300 }] });
+    if (!r) return;
+    await window.paddock.worktree.guardarAjustes(c.cwd, { copiar: r.copiar.split(/\s+/).filter(Boolean), preparar: r.preparar }).catch((e) => avisar(String(e && e.message || e), 'mal'));
+  }
+
+  // salida: null | { trabajando, texto? } | { ok, salida, fusionable? }
   async function pintarPanel(c, salida) {
     if (!el) return;
     const g = c.git, a = archivosPanel(g);
@@ -91,7 +128,11 @@ export function crearGit({ consolas, home, intervalo = 30000 }) {
       h('div', { class: 'git-commits' }, log.length ? log.map((l) => h('div', { class: 'git-commit-fila', title: `${l.autor} · ${l.cuando}` }, h('code', {}, l.hash), h('span', {}, l.asunto), h('small', {}, l.cuando))) : h('small', { class: 'git-resto' }, S.git.sinCommits)),
       h('div', { class: 'git-commit', hidden: !conCommit }, campo, acc(S.git.commitSi, () => hacerCommit(c, campo), 'prim')),
       h('div', { class: 'git-acciones' }, acc(S.git.pull, () => hacer(c, 'pull')), acc(S.git.commit, mostrarCommit, g.cambiados ? 'prim' : 'sin-cambios'), acc(S.git.push, () => hacer(c, 'push'))),
-      salida ? h('pre', { class: 'git-salida' + (salida.trabajando ? ' trabajando' : salida.ok ? '' : ' mal'), 'aria-live': 'polite' }, salida.trabajando ? S.git.trabajando : salida.salida) : '');
+      ...(g.worktree ? [h('div', { class: 'titulo-sec' }, S.worktree.seccion(g.worktree.base)),
+        h('div', { class: 'git-acciones git-wt-acciones' }, acc(S.worktree.fusionar(g.worktree.base), () => revisarFusion(c)), acc(S.worktree.pr, () => abrirPR(c)), acc(S.worktree.quitar, () => quitar(c)))] : []),
+      salida ? h('pre', { class: 'git-salida' + (salida.trabajando ? ' trabajando' : salida.ok ? '' : ' mal'), 'aria-live': 'polite' }, salida.trabajando ? (salida.texto || S.git.trabajando) : salida.salida) : '',
+      salida && salida.fusionable ? h('div', { class: 'git-acciones' }, acc(S.worktree.fusionarSi(g.worktree ? g.worktree.base : ''), () => fusionar(c), 'prim')) : '',
+      h('button', { class: 'boton chico fantasma git-wt-ajustes', disabled: bloqueado, on: { click: () => ajustesWorktree(c) } }, S.worktree.ajustes));
     posicionar(c.gitEl);
   }
 

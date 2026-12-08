@@ -36,6 +36,7 @@ const DEFECTO = Object.freeze({
   rielWidgets: [],     // Customize › widgets pinned to the left toolbar (widget classes, in the order they were added)
   oculto: [],          // Customize (brush): ids of the screen blocks the user hid (dock, zoom, tools…); see renderer/js/interfaz.js
   terminalesClases: TM.CLASES_TERMINAL, // Hyprland window classes that get a Shell card (lowercase)
+  worktrees: {},       // per repo (main checkout path): { copiar: git-ignored files to copy into a new worktree, preparar: setup command } (see worktrees.js)
 });
 const MAX_RECIENTES = 6;
 
@@ -69,8 +70,9 @@ function limpiarPantallas(l) {
 }
 
 function limpiar(o) {
-  const a = { ...DEFECTO, oculto: [], orden: [], posiciones: {}, pantallas: [], rielWidgets: [], recientes: [], voz: { ...DEFECTO.voz }, apps: APPS.defectoApps(), terminalesClases: [...TM.CLASES_TERMINAL] };
+  const a = { ...DEFECTO, oculto: [], orden: [], posiciones: {}, pantallas: [], rielWidgets: [], recientes: [], voz: { ...DEFECTO.voz }, apps: APPS.defectoApps(), terminalesClases: [...TM.CLASES_TERMINAL], worktrees: {} };
   if (!o || typeof o !== 'object') return a;
+  if (o.worktrees !== undefined) a.worktrees = require('./worktrees').limpiarAjustes(o.worktrees);
   if (esTexto(o.boveda)) a.boveda = o.boveda;
   if (esTexto(o.carpeta)) a.carpeta = o.carpeta;
   const l = Number(o.letra);

@@ -225,7 +225,7 @@ test('git: real repo — state, log, commit and a folder that is not a repo', { 
   const d = tmp(), g = (...a) => execFileSync('git', ['-c', 'user.name=Test', '-c', 'user.email=t@t', ...a], { cwd: d, stdio: 'pipe' });
   execFileSync('git', ['init', '-q', '-b', 'main', d]);
   fs.writeFileSync(path.join(d, 'a.txt'), 'one\ntwo\n'); g('add', '-A'); g('commit', '-q', '-m', 'first');
-  assert.deepStrictEqual(await GIT.estadoGit(d), { rama: 'main', oid: (await GIT.estadoGit(d)).oid, upstream: '', ahead: 0, behind: 0, archivos: [], mas: 0, menos: 0, cambiados: 0 });
+  assert.deepStrictEqual(await GIT.estadoGit(d), { rama: 'main', oid: (await GIT.estadoGit(d)).oid, upstream: '', ahead: 0, behind: 0, archivos: [], mas: 0, menos: 0, cambiados: 0, worktree: null });
   fs.writeFileSync(path.join(d, 'a.txt'), 'one\nTWO\nthree\n'); fs.writeFileSync(path.join(d, 'b.txt'), 'new\n');
   const e = await GIT.estadoGit(d);
   assert.deepStrictEqual([e.rama, e.cambiados, e.mas, e.menos], ['main', 2, 2, 1]);

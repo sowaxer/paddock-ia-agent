@@ -242,7 +242,8 @@ export function crearConsolas({ mundo, cables, tablero, ajustes, agentes, home, 
     const { cols, rows } = c.t.medir();
     try {
       const orq = c.orq ? { nombre: c.nombre, conectadas: [...c.conectadas].map((i) => porId.get(i)).filter(Boolean).map((x) => ({ nombre: x.nombre, agente: x.agente.nombre })) } : undefined;
-      const r = await window.paddock.pty.crear(c.agente.id, c.cwd, cols, rows, c.id, retomar ? (c.sessionId || true) : false, orq, c.perfil || '', c.memoria);
+      const preparar = c.preparar === true; c.preparar = false;   // a new worktree's setup command: only on its very first start
+      const r = await window.paddock.pty.crear(c.agente.id, c.cwd, cols, rows, c.id, retomar ? (c.sessionId || true) : false, orq, c.perfil || '', c.memoria, preparar);
       if (porId.get(c.id) !== c) { window.paddock.pty.cerrar(r.id); return; }   // closed while the process was starting: do not leave it running unseen
       if (r.primeraVez) alAviso(S.perfiles.primerUso(nombrePerfil(c), c.agente.nombre));
       c.pty = r.id; c.pid = r.pid || null; c.cwd = r.cwd; porPty.set(r.id, c); c.briefing = r.briefing || '';
@@ -375,7 +376,7 @@ export function crearConsolas({ mundo, cables, tablero, ajustes, agentes, home, 
     const id = op.id || siguienteId;
     siguienteId = Math.max(siguienteId, id + 1);
     const c = { id, agente, cwd, caja, nombre: nombreLibre([...lista.map((x) => x.nombre), ...reservados()], op.nombre), pty: null, espacio, equipo: op.equipo || null, rol: String(op.rol || '').slice(0, 16), desde: Date.now(), ultimoMensaje: '', estado: 'listo', codigo: 0,
-      sessionId: op.sessionId || null, perfil: op.perfil || '', memoria: typeof op.memoria === 'boolean' ? op.memoria : null, git: null, uso: null, limite: null, limTail: '', orq: op.orq === true, conectadas: new Set(op.conectadas || []), briefing: '', creadoEn: Date.now(), ultimoDato: 0, cola: crearCola(), mensaje: '', ultimaSalida: null, reloj: null, antes: null, cartel: null, pendiente: false };
+      sessionId: op.sessionId || null, preparar: op.preparar === true, perfil: op.perfil || '', memoria: typeof op.memoria === 'boolean' ? op.memoria : null, git: null, uso: null, limite: null, limTail: '', orq: op.orq === true, conectadas: new Set(op.conectadas || []), briefing: '', creadoEn: Date.now(), ultimoDato: 0, cola: crearCola(), mensaje: '', ultimaSalida: null, reloj: null, antes: null, cartel: null, pendiente: false };
     porId.set(id, c);
     c.colaEl = h('span', { class: 'cola-ord', hidden: true, 'aria-live': 'polite' });
     c.chip = h('span', { class: 'chip' }, h('i'), h('span', {}, ESTADOS.listo));

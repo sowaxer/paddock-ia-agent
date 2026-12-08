@@ -43,9 +43,11 @@ export function crearPresets({ consolas, espacios, tablero, selector, equipos, e
     return creadas;
   }
   // "Group" button: n consoles with the chosen agent, placed around the cloud and grouped at once (the name is asked inline).
-  function aplicarGrupo(n, agente, cwd) {
-    const cajas = (() => { const oc = consolas.cajasOcupadas(); return acomodar(huecosParaN(n, oc), oc); })();
-    const creadas = cajas.map((b) => consolas.crear(agente, cwd, null, { caja: { x: b.x, y: b.y, w: b.w, h: b.h } }));
+  // cada (optional): one { cwd, preparar } per console, e.g. each in its own worktree.
+  function aplicarGrupo(n, agente, cwd, cada = null) {
+    let cajas = (() => { const oc = consolas.cajasOcupadas(); return acomodar(huecosParaN(n, oc), oc); })();
+    if (cada) cajas = cajas.slice(0, cada.length);
+    const creadas = cajas.map((b, i) => consolas.crear(agente, cada ? cada[i].cwd : cwd, null, { caja: { x: b.x, y: b.y, w: b.w, h: b.h }, ...(cada ? { preparar: cada[i].preparar } : {}) }));
     if (creadas.length > 1) equipos.agrupar({ ids: creadas.map((c) => c.id), renombrar: true });
     encuadrar();
     return creadas;
