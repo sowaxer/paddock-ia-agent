@@ -2461,57 +2461,71 @@ body.hay-espera .banner-retomar { top: 96px; }
 .at-reset[hidden] { display: inline-flex; visibility: hidden; }
 .at-fijas { padding-top: 14px; border-top: 1px solid var(--borde-2); margin-top: 6px; }
 
-/* ---- Energy lines (v2, from the "Paddock — líneas y puntos del núcleo" canvas) ----
-   Color says whose line it is (accent = the core, bone white = between terminals, amber/red/grey = state),
-   the pattern says the state, the motion says which way the data goes. Every line ends on a filled port dot. */
-#cables { --g: calc(1px / var(--z, 1)); }
-.cable { stroke-linecap: round; marker-end: url(#puerto); animation: none;
-  filter: drop-shadow(0 0 calc(3 * var(--g)) color-mix(in srgb, var(--acento) 55%, transparent)); }
-/* Connected / idle: fine dots that breathe */
-.cable, .cable.listo { stroke: color-mix(in srgb, var(--acento) 70%, transparent); stroke-width: calc(6 * var(--g)); stroke-dasharray: 0.1 calc(20 * var(--g)); animation: respira-linea 4.2s ease-in-out infinite; }
-/* Data flowing: a solid beam with a hot core and a wide soft glow; sparks run on .cable-pulso */
-.cable.trabajando { stroke: color-mix(in srgb, var(--acento) 92%, #fff 8%); stroke-width: calc(7.8 * var(--g)); stroke-dasharray: none; animation: none;
-  filter: drop-shadow(0 0 calc(2 * var(--g)) color-mix(in srgb, var(--acento) 95%, transparent)) drop-shadow(0 0 calc(14 * var(--g)) color-mix(in srgb, var(--acento) 55%, transparent)) drop-shadow(0 0 calc(34 * var(--g)) color-mix(in srgb, var(--acento) 22%, transparent)); }
-.cable.foco { stroke-width: calc(9.6 * var(--g)); }
-/* Needs you: amber dots, the port beats */
-.cable.necesita { stroke: var(--ambar); stroke-width: calc(7.2 * var(--g)); stroke-dasharray: 0.1 calc(20 * var(--g)); marker-end: url(#puerto-ambar); animation: none;
-  filter: drop-shadow(0 0 calc(5 * var(--g)) color-mix(in srgb, var(--ambar) 60%, transparent)); }
-/* Error: broken dash, two dry blinks */
-.cable.error { stroke: var(--rojo-fuerte); stroke-width: calc(7.2 * var(--g)); stroke-dasharray: calc(30 * var(--g)) calc(14 * var(--g)) calc(5 * var(--g)) calc(14 * var(--g)); marker-end: url(#puerto-rojo); animation: parpadeo-error 1.8s steps(1) infinite;
-  filter: drop-shadow(0 0 calc(6 * var(--g)) color-mix(in srgb, var(--rojo-fuerte) 65%, transparent)); }
-/* Ended / paused: thin grey, still */
-.cable.detenida, .cable.pausada { stroke: #58585E; stroke-width: calc(4.2 * var(--g)); stroke-dasharray: none; marker-end: url(#puerto-gris); animation: none; filter: none; }
-/* Sparks: three comets per flowing line, only while data flows */
-.cable-pulso { stroke: #FFE9E0; stroke-width: calc(9 * var(--g)); stroke-dasharray: 3 30.3; animation: chispas 1.6s linear infinite;
-  filter: drop-shadow(0 0 calc(3 * var(--g)) #fff) drop-shadow(0 0 calc(8 * var(--g)) var(--acento)) drop-shadow(0 0 calc(16 * var(--g)) color-mix(in srgb, var(--acento) 60%, transparent)); }
+/* ---- Energy lines (v3, from the "Paddock — líneas y puntos del núcleo" canvas) ----
+   Built like light, not like tubes: a thin white-hot core, the color only as glow around it, and a soft dark shadow under it
+   for depth. Color says whose line it is (accent = the core, bone white = between terminals, amber/red/grey = state), the
+   pattern says the state, the motion says which way the data goes. Width follows the zoom but never drops below a
+   readable minimum on screen (--g = 1 screen px in world units). Every line ends on a filled glowing bead. */
+#cables { --g: calc(1px / var(--z, 1)); --sombra: drop-shadow(0 calc(5 * var(--g)) calc(7 * var(--g)) rgba(0, 0, 0, 0.75)); }
+.cable { stroke-linecap: round; marker-end: url(#puerto); animation: none; }
+/* Connected / idle: fine glowing dots that breathe */
+.cable, .cable.listo { stroke: color-mix(in srgb, var(--acento) 55%, #fff 45%); stroke-width: max(calc(2.6 * var(--g)), 3px); stroke-dasharray: 0.1 max(calc(9 * var(--g)), 10px); animation: respira-linea 4.2s ease-in-out infinite;
+  filter: var(--sombra) drop-shadow(0 0 calc(2 * var(--g)) var(--acento)) drop-shadow(0 0 calc(6 * var(--g)) color-mix(in srgb, var(--acento) 55%, transparent)); }
+/* Data flowing: neon beam (hot core + red glow layers) with packets of light running on .cable-pulso */
+.cable.trabajando { stroke: #FFD9D2; stroke-width: max(calc(1.8 * var(--g)), 2.2px); stroke-dasharray: none; animation: zumbido 2.6s ease-in-out infinite;
+  filter: var(--sombra) drop-shadow(0 0 calc(1.5 * var(--g)) var(--acento)) drop-shadow(0 0 calc(4 * var(--g)) var(--acento)) drop-shadow(0 0 calc(12 * var(--g)) color-mix(in srgb, var(--acento) 55%, transparent)) drop-shadow(0 0 calc(30 * var(--g)) color-mix(in srgb, var(--acento) 25%, transparent)); }
+.cable.foco { stroke-width: max(calc(2.4 * var(--g)), 2.8px); }
+/* Needs you: amber dots, the bead beats */
+.cable.necesita { stroke: #FFE2A8; stroke-width: max(calc(2.6 * var(--g)), 3px); stroke-dasharray: 0.1 max(calc(9 * var(--g)), 10px); marker-end: url(#puerto-ambar); animation: none;
+  filter: var(--sombra) drop-shadow(0 0 calc(2 * var(--g)) var(--ambar)) drop-shadow(0 0 calc(7 * var(--g)) color-mix(in srgb, var(--ambar) 60%, transparent)); }
+/* Error: broken neon, two dry blinks */
+.cable.error { stroke: #FFD0CC; stroke-width: max(calc(1.8 * var(--g)), 2.2px); stroke-dasharray: max(calc(18 * var(--g)), 18px) max(calc(8 * var(--g)), 8px) max(calc(3 * var(--g)), 3px) max(calc(8 * var(--g)), 8px); marker-end: url(#puerto-rojo); animation: parpadeo-error 1.8s steps(1) infinite;
+  filter: var(--sombra) drop-shadow(0 0 calc(2 * var(--g)) var(--rojo-fuerte)) drop-shadow(0 0 calc(8 * var(--g)) color-mix(in srgb, var(--rojo-fuerte) 60%, transparent)); }
+/* Ended / paused: a quiet thin grey hairline */
+.cable.detenida, .cable.pausada { stroke: rgba(150, 150, 158, 0.45); stroke-width: max(calc(1.2 * var(--g)), 1.4px); stroke-dasharray: none; marker-end: url(#puerto-gris); animation: none; filter: var(--sombra); }
+/* Packets of light: small white-hot beads with a wide glow (three per line), only while data flows */
+.cable-pulso { stroke: #fff; stroke-width: max(calc(4 * var(--g)), 4.5px); stroke-dasharray: 0.01 33.32; stroke-linecap: round; animation: chispas 1.6s linear infinite;
+  filter: drop-shadow(0 0 calc(2 * var(--g)) #fff) drop-shadow(0 0 calc(6 * var(--g)) #FFB3A8) drop-shadow(0 0 calc(16 * var(--g)) var(--acento)) drop-shadow(0 0 calc(32 * var(--g)) color-mix(in srgb, var(--acento) 50%, transparent)); }
 .cable:not(.trabajando) + .cable-pulso { display: none; }
-@keyframes chispas { from { stroke-dashoffset: 33.3; } to { stroke-dashoffset: 0; } }
-@keyframes respira-linea { 0%, 100% { stroke-opacity: 0.55; } 50% { stroke-opacity: 1; } }
+@keyframes chispas { from { stroke-dashoffset: 33.33; } to { stroke-dashoffset: 0; } }
+@keyframes respira-linea { 0%, 100% { stroke-opacity: 0.5; } 50% { stroke-opacity: 1; } }
+@keyframes zumbido { 0%, 100% { stroke-opacity: 0.85; } 50% { stroke-opacity: 1; } }
 @keyframes parpadeo-error { 0%, 30%, 60%, 100% { stroke-opacity: 1; } 15%, 45% { stroke-opacity: 0.25; } }
-/* Ports: filled dot + soft halo + a small highlight so it reads as a bead, not a flat circle */
-.puerto-punto { fill: var(--acento); stroke: var(--fondo); stroke-width: 1.5; }
-.puerto-halo { fill: color-mix(in srgb, var(--acento) 30%, transparent); }
-.puerto-brillo { fill: rgba(255, 240, 235, 0.85); }
+/* Ports: a filled glowing bead, no outline ring: soft halo, colored body, white-hot highlight */
+.puerto-punto { fill: var(--acento); stroke: none; }
+.puerto-halo { fill: color-mix(in srgb, var(--acento) 28%, transparent); }
+.puerto-brillo { fill: #FFE9E4; }
 #puerto-ambar .puerto-punto { fill: var(--ambar); } #puerto-ambar .puerto-halo { fill: color-mix(in srgb, var(--ambar) 35%, transparent); animation: late-puerto 1.2s ease-in-out infinite; transform-origin: center; }
 #puerto-rojo .puerto-punto { fill: var(--rojo-fuerte); } #puerto-rojo .puerto-halo { fill: color-mix(in srgb, var(--rojo-fuerte) 35%, transparent); }
-#puerto-gris .puerto-punto { fill: #58585E; } #puerto-gris .puerto-halo, #puerto-gris .puerto-brillo { fill: none; }
-#puerto-hueso .puerto-punto { fill: #EDE6E0; } #puerto-hueso .puerto-halo { fill: rgba(237, 230, 224, 0.22); }
+#puerto-gris .puerto-punto { fill: #6A6A72; } #puerto-gris .puerto-halo, #puerto-gris .puerto-brillo { fill: none; }
+#puerto-hueso .puerto-punto { fill: #EDE6E0; } #puerto-hueso .puerto-halo { fill: rgba(237, 230, 224, 0.22); } #puerto-hueso .puerto-brillo { fill: #fff; }
 @keyframes late-puerto { 0%, 100% { transform: scale(1); opacity: 0.6; } 50% { transform: scale(1.5); opacity: 1; } }
-/* Terminal → note: an energy thread out of the cloud, with sparks flowing into the card */
-.hilo-nota { stroke: color-mix(in srgb, var(--acento) 80%, transparent); stroke-width: calc(5.4 * var(--g)); marker-end: url(#puerto);
-  filter: drop-shadow(0 0 calc(5 * var(--g)) color-mix(in srgb, var(--acento) 60%, transparent)); }
+/* Terminal → note: a fine neon thread out of the cloud, with light packets flowing into the card */
+.hilo-nota { fill: none; stroke: #FFC9C0; stroke-width: max(calc(1.4 * var(--g)), 1.6px); stroke-linecap: round; marker-end: url(#puerto); pointer-events: none;
+  filter: var(--sombra) drop-shadow(0 0 calc(2 * var(--g)) var(--acento)) drop-shadow(0 0 calc(8 * var(--g)) color-mix(in srgb, var(--acento) 50%, transparent)); }
 .hilo-nota-chispa, .hilo-par-chispa { fill: none; stroke-linecap: round; pointer-events: none; animation: chispas 1.6s linear infinite; }
-.hilo-nota-chispa { stroke: #FFE9E0; stroke-width: calc(7.8 * var(--g)); stroke-dasharray: 2.5 30.8; filter: drop-shadow(0 0 calc(3 * var(--g)) #fff) drop-shadow(0 0 calc(8 * var(--g)) var(--acento)); }
-/* Terminal ↔ terminal working on the same note: bone-white dashes, two sparks crossing */
-.hilo-par { fill: none; stroke: rgba(237, 230, 224, 0.7); stroke-width: calc(6 * var(--g)); stroke-dasharray: calc(24 * var(--g)) calc(18 * var(--g)); stroke-linecap: round; marker-start: url(#puerto-hueso); marker-end: url(#puerto-hueso);
-  filter: drop-shadow(0 0 calc(5 * var(--g)) rgba(237, 230, 224, 0.35)); animation: guiones-par 2.4s linear infinite; }
-.hilo-par-chispa { stroke: #fff; stroke-width: calc(9 * var(--g)); stroke-dasharray: 0.1 99.9; animation-duration: 2.4s; filter: drop-shadow(0 0 calc(4 * var(--g)) #fff) drop-shadow(0 0 calc(10 * var(--g)) rgba(237, 230, 224, 0.6)); }
+.hilo-nota-chispa { stroke: #fff; stroke-width: max(calc(3.4 * var(--g)), 3.8px); stroke-dasharray: 0.01 33.32; filter: drop-shadow(0 0 calc(2 * var(--g)) #fff) drop-shadow(0 0 calc(10 * var(--g)) var(--acento)); }
+/* Terminal ↔ terminal working on the same note: bone-white neon dashes, two light packets crossing */
+.hilo-par { fill: none; stroke: #F4EEE8; stroke-width: max(calc(1.6 * var(--g)), 1.8px); stroke-dasharray: max(calc(14 * var(--g)), 14px) max(calc(10 * var(--g)), 10px); stroke-linecap: round; marker-start: url(#puerto-hueso); marker-end: url(#puerto-hueso); pointer-events: none;
+  filter: var(--sombra) drop-shadow(0 0 calc(3 * var(--g)) rgba(237, 230, 224, 0.7)) drop-shadow(0 0 calc(10 * var(--g)) rgba(237, 230, 224, 0.3)); animation: guiones-par 2.4s linear infinite; }
+.hilo-par-chispa { stroke: #fff; stroke-width: max(calc(4 * var(--g)), 4.5px); stroke-dasharray: 0.01 99.99; animation-name: chispa-par; animation-duration: 2.4s; filter: drop-shadow(0 0 calc(3 * var(--g)) #fff) drop-shadow(0 0 calc(12 * var(--g)) rgba(237, 230, 224, 0.7)); }
 .hilo-par-chispa.vuelta { animation-direction: reverse; }
-.hilo-par-chispa { animation-name: chispa-par; }
 @keyframes chispa-par { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
-@keyframes guiones-par { to { stroke-dashoffset: calc(-42px / var(--z, 1)); } }
-html.claro .cable, html.claro .cable.listo { stroke: color-mix(in srgb, var(--acento) 60%, transparent); }
+@keyframes guiones-par { to { stroke-dashoffset: calc(-24px / var(--z, 1)); } }
+html.claro .cable, html.claro .cable.listo, html.claro .cable.trabajando { stroke: var(--acento); }
 html.claro .cable-pulso, html.claro .hilo-nota-chispa { stroke: var(--acento); }
-html.claro .hilo-par { stroke: rgba(40, 40, 46, 0.55); }
+html.claro .hilo-par { stroke: rgba(40, 40, 46, 0.6); }
 body.modo-foco .hilo-nota-chispa, body.modo-foco .hilo-par-chispa { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { .cable, .hilo-par, .hilo-nota-chispa, .hilo-par-chispa, #puerto-ambar .puerto-halo { animation: none; } .hilo-nota-chispa, .hilo-par-chispa { display: none; } }
+/* Plasma strands around every line (drawn by hilos.js): thin hot threads in the core's blackbody colors, braided and crackling */
+.hebras { pointer-events: none; mix-blend-mode: screen; }
+.hebra { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke: #FF6A4A; stroke-width: max(calc(1.1 * var(--g)), 1.2px); stroke-opacity: 0.75;
+  filter: drop-shadow(0 0 calc(2 * var(--g)) var(--acento)) drop-shadow(0 0 calc(6 * var(--g)) color-mix(in srgb, var(--acento) 45%, transparent)); }
+.hebras.h-trabajando .hebra:nth-child(1), .hebras.h-hilo-nota .hebra:nth-child(1) { stroke: #FFC2A8; stroke-opacity: 0.9; }
+.hebras.h-trabajando .hebra:nth-child(2) { stroke: #FF7A3D; }
+.hebras.h-trabajando .hebra:nth-child(3) { stroke: #E5484D; stroke-width: max(calc(0.8 * var(--g)), 1px); }
+.hebras.h-listo .hebra, .hebras:not(.h-trabajando):not(.h-necesita):not(.h-error):not(.h-hilo-nota):not(.h-hilo-par) .hebra { stroke-opacity: 0.4; }
+.hebras.h-necesita .hebra { stroke: #FFC56B; filter: drop-shadow(0 0 calc(4 * var(--g)) var(--ambar)); }
+.hebras.h-error .hebra { stroke: var(--rojo-fuerte); filter: drop-shadow(0 0 calc(4 * var(--g)) var(--rojo-fuerte)); }
+.hebras.h-hilo-par .hebra { stroke: #F4EEE8; stroke-opacity: 0.55; filter: drop-shadow(0 0 calc(4 * var(--g)) rgba(237, 230, 224, 0.6)); }
+html.claro .hebras { mix-blend-mode: normal; }
