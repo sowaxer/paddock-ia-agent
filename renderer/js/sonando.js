@@ -1,6 +1,6 @@
 // "Now playing" card (a board node, tipo 'sonando'): cover, title, artist, progress and previous / play-pause / next for whatever
 // MPRIS player is playing (Spotify, a browser, mpv…). The main process runs `playerctl`; this file only draws and asks once a second
-// while a card is on screen. The same player also lives, small, at the start of the apps dock (montarMini): cover, title and the
+// while a card is on screen. The same player also lives, small, at the right of the top bar (montarMini): cover, title and the
 // three buttons, shown only while a player has something. Pure helpers are exported for the tests.
 import { h } from './dom.js';
 import { S } from './strings.js';
@@ -27,8 +27,8 @@ export function intervaloSonando({ tarjeta = false, mini = false, hay = false, f
 export function crearSonandoUi({ refs, nodos, visible, borrar, avisar = () => {} }) {
   let actual = null, falta = false, reloj = 0, pidiendo = false, tapaUrl = '', tapaData = null, ultimaAccion = 0;
   const montadas = () => nodos().filter((n) => n.tipo === 'sonando');
-  const minis = [];   // the small player of the dock (one; a list keeps it simple)
-  const miniActiva = () => minis.some((r) => r.el.isConnected && !r.el.closest('.bloque-oculto, [hidden]:not(.dock-musica)'));
+  const minis = [];   // the small player of the top bar (one; a list keeps it simple)
+  const miniActiva = () => minis.some((r) => r.el.isConnected && !r.el.closest('.bloque-oculto, [hidden]:not(.barra-musica)'));
 
   function pintar(r) {
     const x = actual, N = S.sonando;
@@ -134,7 +134,7 @@ export function crearSonandoUi({ refs, nodos, visible, borrar, avisar = () => {}
     setTimeout(vigilar, 0);
     return r;
   }
-  // The small player of the dock: cover + title + previous / play-pause / next. A click on the cover or the title shows the big card.
+  // The small player of the top bar: cover + title + previous / play-pause / next. A click on the cover or the title shows the big card.
   function montarMini({ abrir = () => {}, alCambiar = () => {} } = {}) {
     const N = S.sonando;
     const boton = (ic, titulo, que, clase = '') => h('button', { class: 'sn-btn ' + clase, type: 'button', title: titulo, 'aria-label': titulo, on: { click: (e) => { e.stopPropagation(); accion(que); } } }, icono(ic, 14));
@@ -147,7 +147,7 @@ export function crearSonandoUi({ refs, nodos, visible, borrar, avisar = () => {}
     r.ant = boton('anterior', N.anterior, 'previous');
     r.play = boton('play', N.play, 'play-pause', 'sn-play');
     r.sig = boton('siguiente', N.siguiente, 'next');
-    r.el = h('div', { class: 'dock-musica', role: 'group', 'aria-label': N.aria, hidden: true }, r.abrir, h('span', { class: 'sn-ctrl' }, r.ant, r.play, r.sig));
+    r.el = h('div', { class: 'pildora barra-musica', role: 'group', 'aria-label': N.aria, hidden: true }, r.abrir, h('span', { class: 'sn-ctrl' }, r.ant, r.play, r.sig));
     minis.push(r);
     pintarMini(r);
     setTimeout(vigilar, 0);

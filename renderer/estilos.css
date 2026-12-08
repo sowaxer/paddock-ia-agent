@@ -2374,24 +2374,22 @@ body.arrastrando .vista-web, .paneando .vista-web, .nodo.vista.moviendo .vista-w
 /* Pause all only exists while a Paddock console runs or is paused */
 .bandeja .freno[hidden] { display: none; }
 
-/* Now playing, small, at the start of the dock: square cover, title and artist, three square buttons. It stays put while the icons scroll. */
-.dock-musica { position: sticky; left: 0; z-index: 4; flex: none; align-self: stretch; display: flex; align-items: center; gap: 6px; margin: -6px 4px -6px -6px; padding: 0 10px 0 6px;
-  background: var(--panel); border-right: 1px solid var(--borde-2); }
-.dock-musica[hidden] { display: none; }
-.dock-apps:has(.dock-musica:not([hidden]))::before { display: none; }
-.dock-musica .dm-abrir { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
-.dock-musica .dm-tapa { flex: none; width: 34px; height: 34px; display: grid; }
-.dock-musica .sn-tapa { width: 34px; height: 34px; border-radius: 0; box-shadow: 0 0 0 1px var(--borde-2); }
-.dock-musica .dm-textos { display: flex; flex-direction: column; gap: 3px; width: 128px; min-width: 0; }
-.dock-musica .sn-titulo { font-size: 12px; }
-.dock-musica .sn-artista { font-size: 11px; color: var(--tx-3); }
-.dock-musica .dm-abrir:hover .sn-titulo { color: var(--acento-texto, var(--tx)); }
-.dock-musica .dm-abrir:focus-visible { outline: 1.5px solid var(--acento); outline-offset: 2px; }
-.dock-musica .sn-ctrl { gap: 0; }
-.dock-musica .sn-btn { width: 26px; height: 26px; border-radius: 0; }
-.dock-musica .sn-btn.sn-play { width: 28px; height: 28px; color: var(--tx); background: transparent; border: 1px solid var(--borde-3); }
-.dock-musica.sonando-ya .sn-btn.sn-play { color: #fff; background: var(--acento-solido, var(--acento)); border-color: transparent; }
-.dock-musica .sn-btn.sn-play:hover:not(:disabled) { color: #fff; background: var(--acento-solido-hover, var(--acento)); }
+/* Now playing, small, in the top bar (right side): cover, title · artist on one line, three round buttons. Hidden while nothing plays. */
+.barra-musica { gap: 8px; padding: 0 4px 0 4px; }
+.barra-musica[hidden] { display: none; }
+.barra-musica .dm-abrir { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
+.barra-musica .dm-tapa { flex: none; width: 22px; height: 22px; display: grid; }
+.barra-musica .sn-tapa { width: 22px; height: 22px; border-radius: 11px; box-shadow: 0 0 0 1px var(--borde-2); }
+.barra-musica .dm-textos { display: flex; align-items: baseline; gap: 6px; max-width: 220px; min-width: 0; overflow: hidden; }
+.barra-musica .sn-titulo { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 0 1 auto; min-width: 0; }
+.barra-musica .sn-artista { font-size: 11px; color: var(--tx-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 0 1 auto; min-width: 0; }
+.barra-musica .dm-abrir:hover .sn-titulo { color: var(--acento-texto, var(--tx)); }
+.barra-musica .dm-abrir:focus-visible { outline: 1.5px solid var(--acento); outline-offset: 2px; border-radius: 11px; }
+.barra-musica .sn-ctrl { display: flex; align-items: center; gap: 0; }
+.barra-musica .sn-btn { width: 24px; height: 24px; border-radius: 12px; }
+.barra-musica .sn-btn.sn-play { color: var(--tx); background: transparent; }
+.barra-musica.sonando-ya .sn-btn.sn-play { color: #fff; background: var(--acento-solido, var(--acento)); }
+.barra-musica .sn-btn.sn-play:hover:not(:disabled) { color: #fff; background: var(--acento-solido-hover, var(--acento)); }
 
 /* Empty board guide: three big square buttons where they cover least; the board keeps the pointer around them */
 .guia-vacia { position: fixed; left: 50%; top: 50%; z-index: 24; display: flex; gap: 12px; pointer-events: none; }

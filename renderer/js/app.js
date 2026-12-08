@@ -583,7 +583,7 @@ nodos = crearNodos({
     ...(externasUi ? externasUi.paraMapa() : []).filter((i) => todos || i.espacioId === esp).map((i) => ({ id: i.id, nombre: i.nombre, estado: i.estado, cwd: i.carpeta, ir: () => saltarAExterna(i.c) }))],
   carpetaEspacio: (id) => (espacios.lista.find((e) => e.id === id) || espacios.actual()).cwd || estado.ajustes.carpeta || home, avisar: avisoT4, acento: () => estado.ajustes.acento, elegirConsola: (ancla, titulo) => destino.elegir(ancla, titulo),
 });
-dock.ponerInicio(nodos.sonando.montarMini({ abrir: () => nodos.musica() }));   // Now playing, small, at the start of the dock
+document.querySelector('.barra .der').prepend(nodos.sonando.montarMini({ abrir: () => nodos.musica() }));   // Now playing, small, at the right of the top bar
 guia = crearGuiaVacia({ tablero, terminal: () => abrirTerminal(), agente: () => abrirAgente(), vista: () => nodos.vista() });
 diagramas = crearDiagramas({ consolas, nodos, avisar: avisoT4, ver: ensenar });
 // A console printed a local address: "Open preview" on its header (never opens by itself).

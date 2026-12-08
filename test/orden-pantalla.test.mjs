@@ -43,14 +43,14 @@ test('settings: interfazVersion is a small integer, Shortcuts has no saved place
   assert.ok(/'pantalla', 'interfazVersion',/.test(leer('main/index.js')), 'the page may save it');
 });
 
-test('music in the dock: asks every second while something shows, slowly while it waits, never without a place to show it', () => {
+test('music in the top bar: asks every second while something shows, slowly while it waits, never without a place to show it', () => {
   assert.strictEqual(intervaloSonando({ tarjeta: true }), 1000);
   assert.strictEqual(intervaloSonando({ mini: true, hay: true }), 1000);
   assert.strictEqual(intervaloSonando({ mini: true, hay: false }), PASO_ESPERA_MS);
-  assert.strictEqual(intervaloSonando({ mini: true, falta: true }), 0, 'no playerctl: the dock stops asking');
+  assert.strictEqual(intervaloSonando({ mini: true, falta: true }), 0, 'no playerctl: the top bar stops asking');
   assert.strictEqual(intervaloSonando({}), 0);
   const app = leer('renderer/js/app.js'), html = leer('renderer/index.html');
-  assert.ok(app.includes('dock.ponerInicio(nodos.sonando.montarMini('), 'the small player sits at the start of the dock');
+  assert.ok(app.includes("document.querySelector('.barra .der').prepend(nodos.sonando.montarMini(") && !app.includes('dock.ponerInicio(nodos.sonando'), 'the small player sits in the top bar, not in the dock');
   assert.ok(!html.includes('b-musica') && !/S\.riel\.musica/.test(app), 'no Music button on the rail nor in the right-click menu');
   assert.ok(leer('renderer/js/cajon.js').includes("['musica', 'musica', () => agregar('musica'), true]"), 'the big card stays in the Widgets drawer');
 });
