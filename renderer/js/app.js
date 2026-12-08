@@ -31,6 +31,7 @@ import { crearPlan } from './plan.js';
 import { crearUso } from './uso.js';
 import { crearGit } from './git.js';
 import { crearNodos } from './nodos.js';
+import { crearOfertas } from './vista.js';
 import { crearDiagramas } from './diagramas.js';
 import { crearDestino } from './destino.js';
 import { crearMemoria } from './memoria.js';
@@ -90,7 +91,7 @@ let relojGuardar = 0, restaurado = false; // the board is only saved after the p
 let obsidian = null, equipos = null, pestanas = null, mapa = null, presets = null;
 let orq = null, loops = null, reenvio = null, menuCab = null, traspaso = null, api = null;
 let plan = null, usoPanel = null, gitUi = null;
-let nodos = null, diagramas = null, memoria = null, notaBoveda = null, destino = null;
+let nodos = null, diagramas = null, memoria = null, notaBoveda = null, destino = null, ofertasVista = null;
 let externasUi = null; // Outside Claude sessions (cards on the board)
 let avisoNuevas = null, avisosListos = false; // a pill for new cards outside the view (only after the start-up restore)
 const tablero = crearTablero({
@@ -125,11 +126,11 @@ const consolas = crearConsolas({
   alCreada: (c) => { setTimeout(() => { if (gitUi) gitUi.actualizar(c); }, 700); avisarNueva({ tipo: 'consola', c }); },
   alFoco: () => { if (externasUi) externasUi.desenfocar(); },   // One focus for consoles and outside cards
   cajasExtra: (esp) => [...(externasUi ? externasUi.tarjetas() : [])].filter((c) => c.espacio === esp).map((c) => c.caja),
-  alDatos: (c, d) => { if (loops) loops.motor.alDatos(c.id, d); },
+  alDatos: (c, d) => { if (loops) loops.motor.alDatos(c.id, d); if (ofertasVista) ofertasVista.alDatos(c, d); },
   alSeleccion: (c, t) => { if (reenvio) reenvio.cambio(c, t); },
   alMenu: (c, el) => { if (menuCab) menuCab.abrir(c, el); },
   alConectar: (c) => { if (orq) orq.entrar(c); },
-  alCerrada: (c) => { if (orq) orq.alCerrada(c); if (loops) loops.motor.consolaCerrada(c.id); if (reenvio && reenvio.actual && reenvio.actual.c === c) reenvio.ocultar(); },
+  alCerrada: (c) => { if (ofertasVista) ofertasVista.olvidar(c); if (orq) orq.alCerrada(c); if (loops) loops.motor.consolaCerrada(c.id); if (reenvio && reenvio.actual && reenvio.actual.c === c) reenvio.ocultar(); },
   // Pasting several lines: confirm with a preview (unless the user chose "don't ask again").
   alPegar: async (texto, lineas) => {
     if (!estado.ajustes.avisarPegado) return true;
@@ -319,7 +320,7 @@ function pintarRielWidgets() {
   }
   interfaz.aplicar();
 }
-const cajon = crearCajon({ agregar: (c) => { if (c === 'nota' || c === 'lista') nodos.nuevo(c); else if (c === 'musica') nodos.musica(); else nodos.widget(c); }, enRiel, alternarRiel });
+const cajon = crearCajon({ agregar: (c) => { if (c === 'vista') nodos.vista(); else if (c === 'nota' || c === 'lista') nodos.nuevo(c); else if (c === 'musica') nodos.musica(); else nodos.widget(c); }, enRiel, alternarRiel });
 const guardarAj = async (c) => { estado.ajustes = await window.paddock.ajustes.guardar(c); return estado.ajustes; };   // a change by hand leaves the profile
 const interfaz = crearInterfaz({ fijados: () => estado.ajustes.rielWidgets || [], quitarFijado: (c) => alternarRiel(c, false),
   alAbrir: () => cajon.abrir({ editar: true }), alCerrar: () => cajon.cerrar(),
@@ -436,6 +437,8 @@ api = crearApi({
   enviar: (c, t) => consolas.enviar(c, t), dictar: (t) => barraOrden.ponerTexto(t), leer: (c, n) => consolas.leerLineas(c, n),
   alConectar: () => { orq.refrescar(); guardarLuego(); barra(); },
   ahora: () => Date.now(), dormir: (ms) => new Promise((ok) => setTimeout(ok, ms)),
+  // `paddock preview <url>`: a Preview linked to the calling console (its own one is reused)
+  abrirVista: (origen, url) => { const r = nodos.vista(url, { consola: origen }); if (!r) throw new Error('The board has too many items.'); guardarLuego(); return { url: r.n.url, nueva: r.nueva }; },
   crear: async ({ agente, carpeta, nombre, origen }) => {
     const q = agente.toLowerCase();
     const ag = estado.agentes.find((a) => a.id === q || a.nombre.toLowerCase() === q);
@@ -490,7 +493,7 @@ $('#b-rendimiento').addEventListener('click', () => rendimiento.alternar());
 destino = crearDestino({ consolas });
 const ensenar = (n) => tablero.encuadrar([n.caja]);
 nodos = crearNodos({
-  mundo: $('#mundo'), tablero, contenedor: $('#tablero'), consolas, espacioActivo: () => espacios.activo,
+  cables: $('#cables'), mundo: $('#mundo'), tablero, contenedor: $('#tablero'), consolas, espacioActivo: () => espacios.activo,
   alGuardar: () => guardarLuego(), alCaja: () => { if (equipos) equipos.dibujar(); },
   // Agents widget = a small Pit wall: consoles on the board plus agents running in outside terminals.
   agentesTablero: (todos, esp) => [
@@ -499,6 +502,8 @@ nodos = crearNodos({
   carpetaEspacio: (id) => (espacios.lista.find((e) => e.id === id) || espacios.actual()).cwd || estado.ajustes.carpeta || home, avisar: avisoT4, acento: () => estado.ajustes.acento, elegirConsola: (ancla, titulo) => destino.elegir(ancla, titulo),
 });
 diagramas = crearDiagramas({ consolas, nodos, avisar: avisoT4, ver: ensenar });
+// A console printed a local address: "Open preview" on its header (never opens by itself).
+ofertasVista = crearOfertas({ abrir: (c, url) => nodos.vista(url, { consola: c }), yaMostrada: (c, url) => { const n = nodos.vistas.deConsola(c); return !!(n && n.url === url); } });
 notaBoveda = crearNotaBoveda({ elegirConsola: (ancla, titulo) => destino.elegir(ancla, titulo), consolas, avisar: avisoT4, notasApp: () => estado.ajustes.notasApp });
 memoria = crearMemoria({
   consolas, home, carpetaPorDefecto: () => espacios.actual().cwd || estado.ajustes.carpeta || home, elegirConsola: (ancla, titulo) => destino.elegir(ancla, titulo), avisar: avisoT4,
@@ -573,6 +578,7 @@ $('#tablero').addEventListener('contextmenu', (e) => {
   menuApp(cx + 2, cy + 2, [
     { txt: S.riel.agente, sub: S.riel.terminalSub, ic: 'nuevaConsola', fn: () => selector.abrir($('#b-nueva')) },
     { txt: S.riel.app, sub: S.riel.appTitulo, ic: 'apps', fn: () => menuApps(cx + 2, cy + 2) },
+    { txt: S.riel.vista, sub: S.riel.vistaSub, ic: 'globo', fn: () => nodos.vista('', { donde: p }) },
     { txt: S.riel.musica, ic: 'musica', fn: () => nodos.musica() },
     { txt: S.riel.nota, ic: 'nota', fn: crear('nota') },
     { txt: S.riel.lista, ic: 'lista', fn: crear('lista') },

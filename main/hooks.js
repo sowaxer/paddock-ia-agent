@@ -10,7 +10,7 @@ const EVENTOS = ['UserPromptSubmit', 'PreToolUse', 'PostToolUse', 'Notification'
 const CON_MATCHER = new Set(['PreToolUse', 'PostToolUse']);
 // Verbs of the `paddock` CLI (paddock-cli.js ALIAS, Spanish and English): the only commands that may leave Claude's Bash sandbox.
 const VERBOS_CLI = ['list', 'lista', 'ls', 'send', 'enviar', 'read', 'leer', 'create', 'crear', 'wait', 'esperar', 'dictate', 'dictar',
-  'jump', 'saltar', 'back', 'volver', 'outside', 'externas', 'key', 'tecla'];
+  'jump', 'saltar', 'back', 'volver', 'outside', 'externas', 'key', 'tecla', 'preview', 'vista'];
 
 const comillas = (s, plataforma) => plataforma === 'win32' ? `"${String(s).replace(/"/g, '\\"')}"` : `'${String(s).replace(/'/g, `'\\''`)}'`;
 

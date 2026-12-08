@@ -11,7 +11,8 @@ export function crearCajon({ agregar, enRiel = () => false, alternarRiel = () =>
   const C = S.cajon;
   const filas = [
     { sec: C.herramientas, items: [['nota', 'nota', () => agregar('nota')], ['lista', 'lista', () => agregar('lista')], ['musica', 'musica', () => agregar('musica')]] },
-    { sec: C.trabajo, items: ['agentes', 'git', 'foco', 'cuenta'].map((c) => [c, ICONO[c], () => agregar(c)]) },
+    // Preview: added only (it cannot be pinned to the left toolbar, so it is left out of Customize)
+    { sec: C.trabajo, items: [['vista', 'globo', () => agregar('vista'), true], ...['agentes', 'git', 'foco', 'cuenta'].map((c) => [c, ICONO[c], () => agregar(c)])] },
     { sec: C.relojes, items: ['reloj', 'temporizador', 'calendario', 'sistema', 'red'].map((c) => [c, ICONO[c], () => agregar(c)]) },
   ];
   const tab = h('button', { id: 'b-widgets', class: 'cajon-tab', type: 'button', title: C.titulo, 'aria-label': C.titulo, 'aria-expanded': 'false' }, icono('derecha', 16));
@@ -67,7 +68,7 @@ export function crearCajon({ agregar, enRiel = () => false, alternarRiel = () =>
     if (!panel) return;
     const foco = document.activeElement && panel.contains(document.activeElement) ? [...panel.querySelectorAll('button')].indexOf(document.activeElement) : -1;
     panel.replaceChildren(h('div', { class: 'cajon-titulo' }, C.titulo, h('small', {}, editar ? C.ayudaEditar : C.ayuda)),
-      ...filas.flatMap((g) => [h('div', { class: 'titulo-sec' }, g.sec), ...g.items.map(filaDe)]));
+      ...filas.flatMap((g) => [h('div', { class: 'titulo-sec' }, g.sec), ...g.items.filter((i) => !(editar && i[3])).map(filaDe)]));
     if (foco >= 0) { const b = panel.querySelectorAll('button')[foco]; if (b) b.focus({ preventScroll: true }); }
   }
   function abrir(op = {}) {

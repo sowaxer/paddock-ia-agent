@@ -6,9 +6,10 @@ const path = require('path');
 const fs = require('fs');
 const { rutaSocket } = require('./hooks');
 const { NOMBRE_APP } = require('./constantes');
+const { normalizarUrl } = require('./vista');
 
 const ALIAS = { list: 'lista', lista: 'lista', ls: 'lista', send: 'enviar', enviar: 'enviar', read: 'leer', leer: 'leer', create: 'crear', crear: 'crear', wait: 'esperar', esperar: 'esperar', dictate: 'dictar', dictar: 'dictar',
-  jump: 'saltar', saltar: 'saltar', back: 'volver', volver: 'volver', outside: 'externas', externas: 'externas', key: 'tecla', tecla: 'tecla' };
+  jump: 'saltar', saltar: 'saltar', back: 'volver', volver: 'volver', outside: 'externas', externas: 'externas', key: 'tecla', tecla: 'tecla', preview: 'vista', vista: 'vista' };
 // Commands that also work from any terminal (a Hyprland key bind, a voice assistant): no console id needed.
 const SIN_CONSOLA = new Set(['dictar', 'saltar', 'volver', 'externas', 'tecla']);
 const TECLAS = ['focus', 'move', 'close', 'full', 'new', 'jump'];
@@ -25,6 +26,9 @@ Usage:
   paddock read @name [--lines 60]          last lines of that console's screen, as plain text
   paddock create <agent> [--folder X] [--name Y]   open a new console (connected to this one automatically)
   paddock wait @name [--timeout 600]       block until the console is Ready or Needs you
+  paddock preview <url|port>               show a page served on this computer in a Preview card linked to this console
+                                         (http://localhost:5173, 127.0.0.1, [::1]; a bare port means localhost; reuses this
+                                         console's Preview if it has one)
   paddock dictate "text"                   put text in Paddock's order bar without sending it (for voice assistants; works
                                          from any terminal while Paddock is running, not only from a Paddock console)
   paddock dictate --send "text"            send it to the focused card only (safe delivery: it waits if the console needs you)
@@ -46,7 +50,7 @@ Board keys (for Hyprland binds: when Paddock is the focused window the composito
   Exit code: 0 handled · 1 NOT handled (no card there, none focused...: let the compositor do its own action) · 2 Paddock is not running.
 
 Options: --json (machine-readable output)   -h, --help
-Spanish aliases work too: lista, enviar, leer, crear, esperar, dictar, --lineas, --carpeta, --nombre, --enviar.
+Spanish aliases work too: lista, enviar, leer, crear, esperar, dictar, vista, --lineas, --carpeta, --nombre, --enviar.
 Exit codes: 0 ok / Ready · 1 error · 2 Needs you (wait) · 3 timeout (wait) · paddock key: 0 handled / 1 not handled / 2 Paddock not running
 Only consoles connected to this one can be used: press Connect on the orchestrator header.`;
 
@@ -160,6 +164,10 @@ async function ejecutar(argv, { env = process.env, salida = (t) => process.stdou
       if (!Number.isInteger(n) || n < 1 || n > 99) { error('paddock jump: n must be a whole number from 1 (see: paddock outside).'); return 1; }
       args.n = n;
     }
+  } else if (p.cmd === 'vista') {
+    if (p.pos.length !== 1) { error('paddock preview: usage: paddock preview <url|port>   (e.g. paddock preview 5173)'); return 1; }
+    args.url = normalizarUrl(p.pos[0]);
+    if (!args.url) { error('paddock preview: only pages on this computer can be previewed: http(s)://localhost, 127.0.0.1 or [::1], with any port.'); return 1; }
   } else if (p.cmd === 'tecla') {
     const [accion, dir] = p.pos;
     const usa = 'usage: paddock key focus|move <left|right|up|down> · paddock key close|full|new|jump';
@@ -198,6 +206,8 @@ async function ejecutar(argv, { env = process.env, salida = (t) => process.stdou
     salida(`Jumped to #${d.n} ${lim(d.nombre)}${d.ws === null || d.ws === undefined ? '' : ` (workspace ${d.ws})`}`);
   } else if (p.cmd === 'volver') {
     salida('Back to Paddock.');
+  } else if (p.cmd === 'vista') {
+    salida(`${d.nueva ? 'Preview opened' : 'Preview updated'}: ${lim(d.url)} (linked to this console)`);
   } else if (p.cmd === 'tecla') {
     return 0;
   } else if (p.cmd === 'esperar') {

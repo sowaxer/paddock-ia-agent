@@ -34,6 +34,7 @@ No trae IA propia: cada agente usa el CLI que ya tenés instalado y con sesión 
 - **Bloques en el tablero:** una app puede vivir en el tablero como un bloque, al lado de tus agentes, con una imagen en vivo de su ventana (necesita `grim` 1.5+). Clic y la app viene a vos. Se activa en cualquier app con "Board block" en Settings (App icons). Mientras está abierta, una app bloque no sale en el dock.
 - **Sonando ahora:** el botón de la nota musical en el riel izquierdo pone una tarjeta con tapa, tema, artista, avance y anterior / pausa / siguiente de lo que esté sonando (Spotify, un navegador, mpv: cualquier reproductor MPRIS, vía `playerctl`).
 - Cuando aparece una tarjeta nueva fuera de la vista (un agente, una terminal, un bloque de app), una pastilla chica en el borde apunta hacia ella; un clic te lleva.
+- **Preview:** una tarjeta en vivo de una página servida en esta compu (`localhost`, `127.0.0.1` o `[::1]`, cualquier puerto), con campo de dirección, Back, Reload, abrir en el navegador y el inspector (DevTools). Cuando una consola imprime una dirección local (`Local: http://localhost:5173/`), su encabezado ofrece "Preview :5173" (nada se abre solo); un agente puede abrir una con `paddock preview 5173`. Una preview abierta desde una consola queda unida a ella con un hilo rojo. Se agrega desde el menú del clic derecho o el cajón de widgets. Otras direcciones se rechazan; los links a internet se abren en tu navegador.
 
 **Widgets y tu propia pantalla**
 - Un cajón en el borde derecho pone widgets en el tablero: Agents (quién te necesita, quién trabaja; un clic salta), Git (rama, cambios, últimos commits), Focus (tu única cosa de hoy), Countdown, Clock (cualquier zona horaria, 12/24 h), Timer, Calendar, System y Network. Cada uno tiene sus opciones (el botón ⋯ o clic derecho) y crece con su tarjeta.
@@ -161,7 +162,7 @@ bind = SUPER, left, exec, sh -c '/ruta/a/paddock key focus left || hyprctl dispa
 
 ## Línea de comandos
 
-`paddock` habla con la app en ejecución. `send`, `read`, `create`, `wait` y `list` se corren desde una consola del tablero (la app define `PADDOCK_SOCKET`); el resto funciona desde cualquier terminal mientras la app esté abierta.
+`paddock` habla con la app en ejecución. `send`, `read`, `create`, `wait`, `preview` y `list` se corren desde una consola del tablero (la app define `PADDOCK_SOCKET`); el resto funciona desde cualquier terminal mientras la app esté abierta.
 
 ```
 paddock list                                   consolas conectadas a esta
@@ -169,6 +170,7 @@ paddock send @nombre|@equipo "texto"           escribe una orden y aprieta Enter
 paddock read @nombre [--lines 60]              últimas líneas de una consola como texto plano (1-500)
 paddock create <agente> [--folder X] [--name Y] abre una consola nueva, conectada a vos
 paddock wait @nombre [--timeout 600]           espera hasta Ready o Needs you (1-3600 s)
+paddock preview <url|puerto>                   muestra una página local (5173, localhost:3000/app…) en una Preview unida a vos
 paddock dictate "texto"                        pone el texto en la barra de órdenes sin enviarlo
 paddock dictate --send "texto"                 lo envía solo a la tarjeta enfocada
 paddock dictate --send @nombre|@equipo "texto" lo envía a esa consola o equipo
@@ -204,6 +206,7 @@ No hay servidor, ni cuenta, ni analíticas, ni actualizaciones automáticas. Pad
 **Red, y solo en estos casos:**
 - **Dictado**, si lo configurás con una API (compatible con OpenAI). El audio va a la URL que escribiste. Un comando local no usa red.
 - **Sonando ahora** descarga la tapa que informa tu reproductor (por ejemplo, del servidor de imágenes de Spotify). Sin `playerctl`, o sin nada sonando, no se descarga nada.
+- Las **tarjetas Preview** cargan solo páginas servidas en esta compu (`localhost`, `127.0.0.1`, `[::1]`). Corren en su propia sesión en memoria (se borra al cerrar la app), sin Node, sin preload, con sandbox, y con todos los permisos (cámara, micrófono, ubicación, notificaciones) negados; nunca descargan archivos. Si la página navega o abre una ventana hacia otra dirección, no se carga en la tarjeta: los links http(s) van a tu navegador y el resto se descarta. Lo que la página misma carga (scripts, fuentes) depende de la página, como en tu navegador.
 - Los links que tocás se abren en tu propio navegador.
 
 **Claves:** la clave de la API de dictado se cifra con el llavero del sistema (Electron `safeStorage`) en `~/.config/paddock-terminal-dashboard/voice-key.bin`, se queda en el proceso principal y nunca se vuelve a mostrar. Las CLIs de agentes guardan sus propios logins; Paddock no los ve.
