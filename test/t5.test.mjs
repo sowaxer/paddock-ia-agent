@@ -81,7 +81,7 @@ test('tokens: stacked bars by console / model, the smallest series fall into "ot
 
 test('git chip: branch, +N −M, files; no repo = no chip', () => {
   assert.strictEqual(datosChip(null), null);
-  assert.deepStrictEqual(datosChip({ rama: 'main', mas: 12, menos: 3, cambiados: 4 }), { rama: 'main', corta: 'main', mas: 12, menos: 3, lineas: true, archivos: 4, sinLineas: false });
+  assert.deepStrictEqual(datosChip({ rama: 'main', mas: 12, menos: 3, cambiados: 4 }), { rama: 'main', corta: 'main', mas: 12, menos: 3, lineas: true, archivos: 4, sinLineas: false, worktree: false, base: '' });
   assert.strictEqual(datosChip({ rama: 'feature/a-very-long-branch-name', mas: 0, menos: 0, cambiados: 1 }).corta, 'feature/a-very-…');
   assert.strictEqual(datosChip({ rama: 'x', mas: 0, menos: 0, cambiados: 2 }).sinLineas, true, 'only untracked files: show the count instead of +0 −0');
   assert.strictEqual(datosChip({ rama: 'x', mas: 0, menos: 0, cambiados: 0 }).lineas, false);

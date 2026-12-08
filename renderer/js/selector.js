@@ -12,6 +12,7 @@ export const INSTALAR = Object.freeze({ claude: 'npm i -g @anthropic-ai/claude-c
 export function crearSelector({ agentes, ajustes, home, alCrear, defecto = () => '', perfiles = () => [], alAgregarAgente = () => {}, catalogo = null, agregarCatalogo = null, alEditarAgente = () => {}, recargarAgentes = null, copiar = () => {} }) {
   let el = null, carpeta = '', sel = 0, filas = [], destino = alCrear, orquestador = false, dentro = false, cuantas = 3, memoria = false;
   let abierta = '', vigia = 0, contAgentes = null, filaDentroEl = null;
+  let worktree = false, campoRama = null, ayudaRama = null;   // "New worktree": its own branch and folder (campoRama: the branch name, '' = automatic)
   let contCatalogo = null, cat = null, catAbierta = '', vigiaCat = 0;   // "Add agent…": the catalog (Cursor, Aider…) opens under it   // abierta: id of the not-installed agent whose install tip is open
 
   function cerrar() {
@@ -24,6 +25,7 @@ export function crearSelector({ agentes, ajustes, home, alCrear, defecto = () =>
   const afuera = (e) => { if (el && !el.contains(e.target) && !e.target.closest('[data-abre-selector]')) cerrar(); };
   function tecla(e) {
     if (!el) return;
+    if (e.key !== 'Escape' && document.activeElement && document.activeElement.closest('.wt-rama')) return;   // typing a branch name
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cerrar(); }
     else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); mover(e.key === 'ArrowDown' ? 1 : -1); }
     else if (e.key === 'Enter' && filas[sel] && document.activeElement && !document.activeElement.closest('.carpetas, .orq-opcion, .instalar, .agregar-agente, .catalogo')) { e.preventDefault(); elegir(filas[sel].ag, filas[sel].perfil); }
@@ -39,11 +41,23 @@ export function crearSelector({ agentes, ajustes, home, alCrear, defecto = () =>
     // "Inside Paddock" only matters for Claude Code (other agents always open on the board): greyed out for them.
     if (filaDentroEl) { const solo = !!(filas[sel] && filas[sel].ag.id !== 'claude'); filaDentroEl.classList.toggle('deshabilitada', solo); filaDentroEl.setAttribute('aria-disabled', String(solo));
       filaDentroEl.querySelector('small').textContent = solo ? S.selector.dentroOtro : S.selector.dentroAyuda; }
+    sugerirRama();
+  }
+  // The automatic branch name for the chosen agent and folder, as the placeholder (main makes it free: "claude-code-2"…).
+  async function sugerirRama() {
+    if (!worktree || !campoRama || !filas[sel]) return;
+    const pedido = `${carpeta}\0${filas[sel].ag.nombre}`;
+    campoRama.dataset.pedido = pedido;
+    const r = await window.paddock.worktree.sugerir(carpeta, filas[sel].ag.nombre).catch(() => null);
+    if (!campoRama || campoRama.dataset.pedido !== pedido) return;
+    campoRama.placeholder = r && r.ok ? S.selector.ramaPh(r.rama) : S.selector.noRepo;
+    ayudaRama.textContent = r && r.ok ? S.selector.ramaAyuda : S.selector.noRepoAyuda;
   }
   function elegir(ag, perfil = '') {
     if (!ag.instalado) { alternarInstalar(ag); return; }
     try { localStorage.setItem(CLAVE_ULTIMO, ag.id); } catch {}
-    cerrar(); destino(ag, carpeta, { orquestador, perfil, dentro, cantidad: cuantas, memoria });
+    const rama = worktree && campoRama ? campoRama.value.trim() : '';
+    cerrar(); destino(ag, carpeta, { orquestador, perfil, dentro, cantidad: cuantas, memoria, worktree, rama });
   }
   // Not installed: a tip under the row (the install command with Copy, or where to fix the command). While it is open the PATH is
   // checked every few seconds, so the agent lights up by itself once it is installed.
@@ -123,10 +137,10 @@ export function crearSelector({ agentes, ajustes, home, alCrear, defecto = () =>
     const opciones = [...new Set([carpeta, ...aj.recientes, aj.carpeta, home].filter(Boolean))].slice(0, 5);
     cont.replaceChildren(...opciones.map((c) => h('button', {
       class: 'fila carpeta' + (c === carpeta ? ' activa' : ''), title: c,
-      on: { click: () => { carpeta = c; armarCarpetas(cont); } },
+      on: { click: () => { carpeta = c; armarCarpetas(cont); sugerirRama(); } },
     }, icono('carpeta', 14), h('span', { class: 'txt' }, h('b', {}, c === home ? S.selector.casa : base(c) || '/'), h('small', {}, corta(c, home))), c === carpeta ? icono('check', 14, 'ok') : '')),
     h('button', { class: 'fila carpeta otra', on: { click: async () => {
-      const c = await window.paddock.elegirCarpeta(S.selector.dialogoCarpeta); if (c) { carpeta = c; } armarCarpetas(cont); if (filas[sel]) filas[sel].el.focus();
+      const c = await window.paddock.elegirCarpeta(S.selector.dialogoCarpeta); if (c) { carpeta = c; } armarCarpetas(cont); sugerirRama(); if (filas[sel]) filas[sel].el.focus();
     } } }, icono('mas', 14), h('span', { class: 'txt' }, h('b', {}, S.selector.otraCarpeta))));
   }
 
@@ -135,6 +149,22 @@ export function crearSelector({ agentes, ajustes, home, alCrear, defecto = () =>
     const f = h('button', { class: 'fila orq-opcion memoria-opcion' + (memoria ? ' on' : ''), role: 'switch', 'aria-checked': String(memoria), on: { click: () => { memoria = !memoria; f.setAttribute('aria-checked', String(memoria)); f.classList.toggle('on', memoria); } } },
       icono('cerebro', 14), h('span', { class: 'txt' }, h('b', {}, S.selector.memoria), h('small', {}, S.selector.memoriaAyuda)), h('span', { class: 'interruptor' }, h('i')));
     return f;
+  }
+
+  // "New worktree" switch: git worktree add -b <branch> in a folder next to the repo; the console opens there. A single console gets an
+  // editable branch name; a group ("Each in its own worktree") gets one automatic name per terminal.
+  function filaWorktree(grupo) {
+    let bloque = null;
+    const f = h('button', { class: 'fila orq-opcion wt-opcion', role: 'switch', 'aria-checked': 'false', on: { click: () => {
+      worktree = !worktree; f.setAttribute('aria-checked', String(worktree)); f.classList.toggle('on', worktree);
+      if (bloque) { bloque.hidden = !worktree; if (worktree) { sugerirRama(); campoRama.focus(); } colocar(); }
+    } } }, icono('rama', 14), h('span', { class: 'txt' }, h('b', {}, grupo ? S.selector.worktreeGrupo : S.selector.worktree), h('small', {}, grupo ? S.selector.worktreeGrupoAyuda : S.selector.worktreeAyuda)), h('span', { class: 'interruptor' }, h('i')));
+    if (grupo) { campoRama = null; return f; }
+    campoRama = h('input', { class: 'campo-t4', maxlength: '100', spellcheck: 'false', 'aria-label': S.selector.rama });
+    campoRama.addEventListener('keydown', (e) => { if (e.key === 'Enter' && filas[sel]) { e.preventDefault(); elegir(filas[sel].ag, filas[sel].perfil); } });
+    ayudaRama = h('small', { class: 'ayuda' }, S.selector.ramaAyuda);
+    bloque = h('label', { class: 'wt-rama', hidden: true }, h('span', {}, S.selector.rama), campoRama, ayudaRama);
+    return [f, bloque];
   }
 
   // "Orchestrator" switch: the next console is created as an orchestrator (briefed on the paddock commands).
@@ -198,7 +228,7 @@ export function crearSelector({ agentes, ajustes, home, alCrear, defecto = () =>
   function abrir(ancla, op = {}) {
     if (el) { cerrar(); return; }
     const aj = ajustes();
-    destino = op.alElegir || alCrear; contCatalogo = null; cat = null; catAbierta = ''; orquestador = false; dentro = aj.abrirAgentes === 'dentro'; memoria = !!aj.memoriaAuto; abierta = ''; filaDentroEl = null;
+    destino = op.alElegir || alCrear; worktree = false; campoRama = null; ayudaRama = null; contCatalogo = null; cat = null; catAbierta = ''; orquestador = false; dentro = aj.abrirAgentes === 'dentro'; memoria = !!aj.memoriaAuto; abierta = ''; filaDentroEl = null;
     carpeta = defecto() || aj.recientes[0] || aj.carpeta || home;
     let ultimo = null; try { ultimo = localStorage.getItem(CLAVE_ULTIMO); } catch {}
     contAgentes = h('div', { class: 'agentes' });
@@ -219,6 +249,7 @@ export function crearSelector({ agentes, ajustes, home, alCrear, defecto = () =>
       carpetas,
       op.sinOrquestador && op.alElegir ? '' : h('div', { class: 'titulo-sec' }, S.selector.opciones),
       op.sinOrquestador ? '' : filaOrq(),
+      op.alElegir && !op.cantidad ? '' : filaWorktree(!!op.cantidad),
       op.alElegir || !aj.boveda ? '' : filaMemoria(),
       op.alElegir ? '' : (filaDentroEl = filaDentro()),
       h('div', { class: 'pie' }, h('kbd', {}, '↑'), h('kbd', {}, '↓'), S.selector.elegir, h('kbd', {}, 'Enter'), S.selector.abrir, h('kbd', {}, 'Esc'), S.selector.cerrar));

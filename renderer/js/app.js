@@ -163,6 +163,12 @@ const selector = crearSelector({
   copiar: (t) => window.paddock.portapapeles.escribir(t),
   alCrear: async (ag, cwd, op) => {
     const memoria = op && typeof op.memoria === 'boolean' ? op.memoria : undefined;
+    if (op && op.worktree) {   // "New worktree": the console opens in the new worktree's folder
+      const w = await nuevoWorktree(cwd, op.rama, ag.nombre); if (!w) return;
+      if (alAfuera(ag, op) && await abrirAfuera(ag, w.carpeta, memoria)) return;
+      consolas.crear(ag, w.carpeta, null, { orq: !!op.orquestador, perfil: op.perfil || '', memoria, preparar: w.preparar });
+      return;
+    }
     if (alAfuera(ag, op) && await abrirAfuera(ag, cwd, memoria)) return;
     consolas.crear(ag, cwd, null, { orq: !!(op && op.orquestador), perfil: (op && op.perfil) || '', memoria });
     if (cwd) estado.ajustes.recientes = [cwd, ...estado.ajustes.recientes.filter((r) => r !== cwd)].slice(0, 6);
@@ -382,6 +388,14 @@ function saltarSiguiente() {
 }
 // New agents open in a REAL external terminal by default (Hyprland + paddock-run); the session then shows up as an outside card.
 // "Inside Paddock" (setting or the picker switch), or no Hyprland / no terminal, opens the in-app console.
+// git worktree add (main process) for a new console: → { carpeta, rama, preparar, copiados } or null (the error is shown).
+async function nuevoWorktree(cwd, rama, nombre) {
+  avisoT4(S.worktree.creando(rama || ''));
+  const r = await window.paddock.worktree.crear(cwd, rama || '', nombre).catch((e) => ({ ok: false, error: String((e && e.message) || e) }));
+  if (!r || !r.ok) { avisoT4(S.worktree.error((r && r.error) || ''), 'mal', 7000); return null; }
+  avisoT4(S.worktree.creado(r.rama, (r.copiados || []).length));
+  return r;
+}
 async function abrirAfuera(ag, cwd, memoria) {
   const r = await window.paddock.abrirFuera(ag.id, cwd, memoria).catch((e) => ({ ok: false, error: String((e && e.message) || e) }));
   if (r && r.ok) { avisoT4(S.externas.abiertaFuera(r.ws), '', 3500); return true; }
@@ -474,7 +488,7 @@ mapa = crearMapa({ consolas, espacios, equipos, home, alIr: (c) => (externasUi.t
 // ---------- plan meter, usage panel, git panel ----------
 plan = crearPlan({ contenedor: $('#plan'), consolas, perfiles: () => estado.perfiles || [], avisar: (t, tipo) => avisoT4(t, tipo, 5000), notificar: (t, x) => window.paddock.avisar(t, x) });
 window.paddock.plan.alUso(({ consola, uso }) => { const c = consolas.porId(consola); if (!c) return; consolas.ponerUso(c, uso); plan.alUso(c, uso); });
-gitUi = crearGit({ consolas, home, intervalo: new URLSearchParams(location.search).get('prueba') === '1' ? 1500 : 30000 }); // 30 s (1.5 s in the automatic test)
+gitUi = crearGit({ consolas, home, avisar: (t, tipo) => avisoT4(t, tipo), intervalo: new URLSearchParams(location.search).get('prueba') === '1' ? 1500 : 30000 }); // 30 s (1.5 s in the automatic test)
 usoPanel = crearUso({ consolas, home, alAbrir: () => { mapa.cerrar(); panel.cerrar(); memoria.cerrar(); } });
 // Right rail › Performance: CPU and memory of every terminal (inside and outside) and app block, measured from /proc while open.
 const rendimiento = crearRendimiento({
@@ -531,7 +545,12 @@ const voz = crearVoz({ barra: barraOrden, ajustes: () => estado.ajustes, avisar:
 $('#b-uso').addEventListener('click', () => { rendimiento.cerrar(); usoPanel.alternar(); });
 $('#b-memoria').addEventListener('click', () => { rendimiento.cerrar(); memoria.alternar(); });
 $('#b-nueva').addEventListener('click', (e) => selector.abrir(e.currentTarget));
-$('#b-grupo').addEventListener('click', (e) => selector.abrir(e.currentTarget, { titulo: S.grupo.selector, explica: S.grupo.explica, cantidad: true, sinOrquestador: true, alElegir: (ag, cwd, op) => presets.aplicarGrupo(op.cantidad, ag, cwd) }));
+$('#b-grupo').addEventListener('click', (e) => selector.abrir(e.currentTarget, { titulo: S.grupo.selector, explica: S.grupo.explica, cantidad: true, sinOrquestador: true, alElegir: async (ag, cwd, op) => {
+  if (!op.worktree) return presets.aplicarGrupo(op.cantidad, ag, cwd);
+  const cada = [];   // "Each in its own worktree": one automatic branch per terminal (claude-code, claude-code-2…)
+  for (let i = 0; i < op.cantidad; i++) { const w = await nuevoWorktree(cwd, '', ag.nombre); if (!w) break; cada.push({ cwd: w.carpeta, preparar: w.preparar }); }
+  if (cada.length) presets.aplicarGrupo(cada.length, ag, cwd, cada);
+} }));
 for (const b of $$('[data-abre-presets]')) b.addEventListener('click', (e) => presets.abrir(e.currentTarget));
 $('#b-ajustes').addEventListener('click', alternarAjustes);
 $('#activas').addEventListener('click', alternarMapa);   // the "N active" pill opens the Pit wall

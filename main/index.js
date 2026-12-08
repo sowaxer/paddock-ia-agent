@@ -21,6 +21,7 @@ const { crearTraspasos } = require('./traspaso');
 const { correrObjetivo } = require('./objetivo');
 const PF = require('./perfiles');
 const GIT = require('./git');
+const WT = require('./worktrees');
 const TK = require('./tokens');
 const MEM = require('./memoria');
 const IMG = require('./imagenes');
@@ -274,6 +275,43 @@ function registrarIpc() {
   // git push: a native confirmation first (out of the page's reach). Test mode skips the dialog.
   const confirmarPush = async ({ mensaje, detalle }) => PADDOCK_PRUEBA || (await dialog.showMessageBox(ventana, { type: 'question', buttons: ['Push', 'Cancel'], defaultId: 1, cancelId: 1, title: 'Git', message: mensaje, detail: detalle, noLink: true })).response === 0;
   manejar('git:accion', (cwd, accion, mensaje) => GIT.accionGit(cwd, String(accion), mensaje, { env: { ...process.env, PATH: pathTexto }, confirmar: confirmarPush }));
+  // Worktrees per agent (see worktrees.js): the page sends a folder, a branch name and choices; merge, push and remove ask natively.
+  const opcGit = () => ({ env: { ...process.env, PATH: pathTexto } });
+  const preguntar = async ({ mensaje, detalle, si }) => PADDOCK_PRUEBA || (await dialog.showMessageBox(ventana, { type: 'question', buttons: [si || 'OK', 'Cancel'], defaultId: 1, cancelId: 1, title: 'Git', message: mensaje, detail: detalle, noLink: true })).response === 0;
+  manejar('worktree:sugerir', (cwd, nombre) => WT.sugerir(cwd, String(nombre).slice(0, 100), opcGit()));
+  manejar('worktree:crear', async (cwd, rama, nombre) => {
+    if (!carpetaValida(cwd)) return { ok: false, error: 'The folder does not exist.' };
+    return WT.crearWorktree(cwd, String(rama).slice(0, 200), String(nombre).slice(0, 100), A.leerAjustes(datos()).worktrees, opcGit());
+  });
+  manejar('worktree:ajustes', (cwd) => WT.ajustesDeCarpeta(cwd, A.leerAjustes(datos()).worktrees, opcGit()));
+  // The setup command is a program Paddock will run in new worktree consoles: a new one needs a native confirmation.
+  manejar('worktree:ajustesGuardar', async (cwd, cambios) => {
+    const aj = A.leerAjustes(datos());
+    const actual = await WT.ajustesDeCarpeta(cwd, aj.worktrees, opcGit());
+    if (!actual) throw new Error('This folder is not in a git repository.');
+    const nuevo = WT.limpiarAjusteRepo(cambios);
+    if (nuevo.preparar && nuevo.preparar !== actual.preparar && !PADDOCK_PRUEBA) {
+      const r = await dialog.showMessageBox(ventana, { type: 'question', buttons: ['Use this command', 'Cancel'], defaultId: 1, cancelId: 1, title: 'Worktrees',
+        message: 'Run this command first in every new worktree of this repository?', detail: `${nuevo.preparar}\n\n${actual.repo}` });
+      if (r.response !== 0) nuevo.preparar = actual.preparar;
+    }
+    A.guardarAjustes(datos(), { worktrees: { ...aj.worktrees, [actual.repo]: nuevo } });
+    return { repo: actual.repo, ...nuevo };
+  });
+  manejar('worktree:revisarFusion', (cwd) => WT.revisarFusion(cwd, opcGit()));
+  manejar('worktree:fusionar', (cwd) => WT.fusionar(cwd, { ...opcGit(), confirmar: preguntar }));
+  // Open PR: the same native push confirmation as the git panel; then only a github.com https URL is opened.
+  manejar('worktree:pr', async (cwd) => {
+    const r = await WT.prepararPR(cwd, { ...opcGit(), confirmar: confirmarPush });
+    if (r.ok && r.url && /^https:\/\/github\.com\//.test(r.url) && !PADDOCK_PRUEBA) await shell.openExternal(r.url);
+    return r;
+  });
+  manejar('worktree:quitar', (cwd) => WT.quitarWorktree(cwd, { ...opcGit(), confirmar: async (x) => {
+    if (PADDOCK_PRUEBA) return { ok: true, borrarRama: x.borrarRama };
+    const r = await dialog.showMessageBox(ventana, { type: x.avisos.length ? 'warning' : 'question', buttons: ['Remove', 'Cancel'], defaultId: 1, cancelId: 1, title: 'Worktree',
+      message: x.mensaje, detail: x.detalle + '\n\nThe console in it closes.', checkboxLabel: x.rama ? `Also delete the branch ${x.rama}` : undefined, checkboxChecked: x.borrarRama, noLink: true });
+    return { ok: r.response === 0, borrarRama: !!r.checkboxChecked };
+  } }));
   manejar('uso:leer', async (sesiones, otras) => {
     const limpias = {};
     if (sesiones && typeof sesiones === 'object') for (const [k, v] of Object.entries(sesiones).slice(0, 200)) if (/^[A-Za-z0-9_-]{1,100}$/.test(k) && typeof v === 'string') limpias[k] = v.slice(0, 40);
@@ -440,7 +478,7 @@ function registrarIpc() {
     fs.writeFileSync(ruta, datosArchivo);
     return { ruta };
   });
-  manejar('pty:crear', ({ agenteId, cwd, cols, rows, consolaId, retomar, orq, perfil, memoria } = {}) => {
+  manejar('pty:crear', async ({ agenteId, cwd, cols, rows, consolaId, retomar, orq, perfil, memoria, preparar } = {}) => {
     const ag = G.leerAgentes(datos()).find((a) => a.id === agenteId);
     if (!ag) throw new Error('That agent does not exist.');
     const archivo = G.buscarComando(ag.comando, pathTexto);
@@ -480,7 +518,14 @@ function registrarIpc() {
       if (!conId || id) args.push(...ag.resume.map((x) => x.replace('{id}', id)));
       else if (conId) retomado = false;
     }
-    const r = gestor.crear({ archivo, args, cwd: carpeta, cols, rows, env });
+    // A new worktree console: the repo's setup command (Settings of that repo, confirmed natively when saved) runs first, visibly,
+    // then the agent replaces the shell. The command comes from the settings, never from the page (it only says "first start").
+    let lanzar = { archivo, args };
+    if (preparar === true && !retomar && process.platform !== 'win32') {
+      const cmd = await WT.preparacionDe(carpeta, aj.worktrees, { env: { ...process.env, PATH: pathTexto } });
+      if (cmd) { env.PADDOCK_PREPARAR = cmd; lanzar = { archivo: '/bin/sh', args: ['-c', 'printf "\\033[2m$ %s\\033[0m\\n" "$PADDOCK_PREPARAR"; eval "$PADDOCK_PREPARAR" || printf "\\033[31mSetup command failed.\\033[0m\\n"; unset PADDOCK_PREPARAR; exec "$0" "$@"', archivo, ...args] }; }
+    }
+    const r = gestor.crear({ archivo: lanzar.archivo, args: lanzar.args, cwd: carpeta, cols, rows, env });
     try { A.sumarReciente(datos(), carpeta); } catch {} // a settings write error must not leave a running pty without an id
     return { ...r, cwd: carpeta, agenteId: ag.id, briefing, retomado, perfil: perfilUsado ? perfilUsado.id : '', primeraVez };
   });

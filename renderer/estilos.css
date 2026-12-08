@@ -2267,3 +2267,16 @@ details.mem-config[open] > summary svg { transform: none; }
 /* Agent button of the left rail: how many agents need you */
 .riel .riel-badge { position: absolute; top: 3px; right: 10px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; display: grid; place-items: center; font: 600 10px/1 var(--sans); font-variant-numeric: tabular-nums; color: #1B1405; background: var(--ambar); box-shadow: 0 0 0 2px var(--fondo); pointer-events: none; }
 .riel .riel-badge[hidden] { display: none; }
+
+/* Worktrees: a console in its own worktree has a red, square chip with "worktree" and its branch; the picker's branch field; the panel's actions */
+.git-chip.worktree { border-radius: 2px; max-width: 230px; color: var(--acento-texto); background: var(--acento-suave); border-color: color-mix(in srgb, var(--acento) 55%, transparent); }
+.git-chip.worktree:hover { color: var(--tx); border-color: var(--acento); }
+.git-wt { flex: none; padding-right: 5px; border-right: 1px solid color-mix(in srgb, var(--acento) 45%, transparent); font-weight: 700; color: var(--acento-icono, var(--acento)); }
+.selector .wt-rama { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 2px 34px; }
+.selector .wt-rama[hidden] { display: none; }
+.selector .wt-rama > span { font-size: 11px; color: var(--tx-3); }
+.selector .wt-rama .campo-t4 { font-family: var(--mono); border-radius: 2px; }
+.selector .wt-rama .ayuda { font-size: 11px; color: var(--tx-3); }
+.git-wt-acciones { margin-top: 2px; flex-wrap: wrap; }
+.git-wt-acciones .boton { flex: 1 1 auto; border-radius: 2px; }
+.git-wt-ajustes { display: block; margin: 10px 0 0 auto; }
