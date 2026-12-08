@@ -18,25 +18,27 @@ function mensajeDe(c) {
   return '';
 }
 
-export function crearMapa({ consolas, espacios, equipos, home, alIr, loops = null, externas = null }) {
+export function crearMapa({ consolas, espacios, equipos, home, alIr, loops = null, externas = null, alOrdenar = null }) {
   let abierto = false, reloj = 0, filtro = '';
   const campo = h('input', { class: 'mapa-filtro', type: 'search', placeholder: S.mapa.filtro, spellcheck: 'false', autocomplete: 'off', 'aria-label': S.mapa.filtroAria });
   const total = h('span', { class: 'guardado ver mapa-total' });
   const cuerpo = h('div', { class: 'mapa-cuerpo' });
   const el = h('aside', { class: 'mapa', role: 'dialog', 'aria-label': S.mapa.titulo, hidden: true },
     h('header', {}, h('b', {}, S.mapa.titulo), total, h('span', { class: 'hueco' }),
+      alOrdenar ? h('button', { class: 'boton chico mapa-ordenar', title: S.mapa.ordenarTitulo, on: { click: () => alOrdenar() } }, icono('presets', 13), S.mapa.ordenar) : '',
       h('button', { class: 'b-icono', title: S.mapa.cerrar, 'aria-label': S.mapa.cerrar, on: { click: () => cerrar() } }, icono('cerrar', 15))),
     h('div', { class: 'mapa-buscar' }, campo), cuerpo);
   document.body.append(el);
 
-  // Items for the core grouping function (also used by the tests through __paddock).
-  function items() {
+  // Items for the core grouping function (also used by the tests through __paddock). The "needs you" strip reads the same
+  // list every second, without the last message (`mensajes: false`), which is the only costly part.
+  function items({ mensajes = true } = {}) {
     const eqPorId = new Map(espacios.todosLosEquipos().map((q) => [q.id, q]));
     const fuera = externas ? externas.paraMapa().map((i) => ({ ...i, espacio: (espacios.porId(i.espacioId) || { nombre: '' }).nombre, externa: true })) : [];
     return [...consolas.ordenadas().map((c) => ({
       id: c.id, nombre: c.nombre, agente: c.agente.nombre, carpeta: c.cwd || '', rol: c.rol || '',
       equipo: c.equipo && eqPorId.get(c.equipo) ? eqPorId.get(c.equipo).nombre : '', equipoColor: c.equipo && eqPorId.get(c.equipo) ? eqPorId.get(c.equipo).color : -1,
-      espacio: (espacios.porId(c.espacio) || { nombre: '' }).nombre, estado: c.estado, desde: c.desde, mensaje: mensajeDe(c), c,
+      espacio: (espacios.porId(c.espacio) || { nombre: '' }).nombre, estado: c.estado, desde: c.desde, mensaje: mensajes ? mensajeDe(c) : '', c,
     })), ...fuera];
   }
   const grupos = () => agruparMapa(items(), filtro);

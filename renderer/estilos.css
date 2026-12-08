@@ -2344,3 +2344,25 @@ body.arrastrando .vista-web, .paneando .vista-web, .nodo.vista.moviendo .vista-w
 .mencion[data-estado=pausada] i, [data-estado=pausada] > .mini-estado i { background: var(--rojo-fuerte); }
 .wg-stats.con-pausa { grid-template-columns: repeat(4, 1fr); }
 .wg-stat.pau b { color: var(--rojo-fuerte); }
+
+/* "Needs you" strip: under the top bar, the agents waiting for you, longest first. Square, black and red; below the order bar. */
+.cola-espera { position: fixed; top: 58px; left: 50%; transform: translateX(-50%); z-index: 29; display: flex; align-items: stretch; height: 30px; max-width: calc(100vw - 300px);
+  background: #000; border: 1px solid color-mix(in srgb, var(--acento) 60%, transparent); border-radius: 0; font: 500 12px/1 var(--sans); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); }
+.cola-espera[hidden] { display: none; }
+.ce-titulo { flex: none; display: flex; align-items: center; gap: 7px; padding: 0 11px; color: var(--acento-texto); font-weight: 600; border-right: 1px solid color-mix(in srgb, var(--acento) 60%, transparent); white-space: nowrap; }
+.ce-punto { width: 6px; height: 6px; background: var(--acento); }
+.ce-lista { display: flex; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.ce-chip { flex: none; display: flex; align-items: center; gap: 7px; padding: 0 11px 0 8px; border: 0; border-right: 1px solid var(--borde-2); border-radius: 0; background: transparent; color: var(--tx); font: inherit; white-space: nowrap; cursor: pointer; }
+.ce-chip:last-child { border-right: 0; }
+.ce-chip:hover, .ce-chip:focus-visible { background: color-mix(in srgb, var(--acento) 16%, transparent); outline: none; }
+.ce-chip b { font-weight: 600; max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
+.ce-chip time { color: var(--tx-3); font: 500 11px/1 var(--mono); font-variant-numeric: tabular-nums; }
+.ce-chip:first-child time { color: var(--acento-texto); }
+.ce-chip .ficha { flex: none; }
+.ce-mas { color: var(--tx-2); padding: 0 11px; }
+html.claro .cola-espera { background: var(--panel); }
+body.modo-foco .cola-espera { visibility: hidden; pointer-events: none; }
+body.hay-espera .banner-retomar { top: 96px; }
+/* Calm cards: done or idle for a while → dimmed, header without color; full again on hover, focus or a new state. */
+.consola.calma:not(:hover):not(:focus-within):not(.foco) { opacity: 0.6; }
+.consola.calma:not(:hover):not(:focus-within):not(.foco) > .cab { filter: grayscale(1); }

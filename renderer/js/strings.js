@@ -269,7 +269,7 @@ export const S = {
         ['Ctrl Shift 1…9  ·  Ctrl 1…9', 'Focus card number 1…9 of this space, consoles first and then outside cards (the number is on its header). Without Shift only outside a terminal'],
         ['Ctrl Shift ← ↑ ↓ →  ·  Ctrl Shift H J K L', 'Focus the nearest console or outside card in that direction (the camera follows, at about 100 %)'],
         ['Ctrl Shift F', 'Focus mode: the console (or the live view of an outside card) fills the whole window; same keys or Esc (outside a terminal) to leave'],
-        ['N  ·  Ctrl Shift N', 'Go to the next console or outside card that needs you (one at a time, in order)'],
+        ['N  ·  Ctrl Shift N', 'Go to the next console or outside card that needs you, the one waiting longest first (the same order as the strip on top)'],
         ['Shift F', 'Enlarge / restore the focused card (also double-click a console header). Plain F is focus mode now'],
         ['Ctrl Shift P', 'Pause all / Resume all: freeze every console in Paddock and its running laps (works inside a terminal too). Outside terminals are not paused'],
       ]],
@@ -289,6 +289,7 @@ export const S = {
         ['Enter', 'Outside card: jump to its real terminal and maximize it. Console: put the keyboard in its terminal'],
         ['T', 'Open the Terminal panel: Shell, Claude Code, Codex, Gemini (Ctrl T still opens a new Claude Code right away)'],
         ['A', 'Open the Agent panel: the agents you added and the catalog'],
+        ['S', 'Sort the cards of this space by state: needs you, error, working, then done. Teams move as one block. Undo in the notice'],
         ['Shift T', 'New plain shell in the same folder (a real terminal; it shows up as a Shell card)'],
         ['1…9', 'Focus card number n'],
         ['Tab  ·  Shift Tab', 'Next / previous card'],
@@ -479,6 +480,7 @@ export const S = {
     pegado: 'Warn before pasting several lines', pegadoAyuda: 'Asks for confirmation before pasting more than one line.',
     acento: 'Accent color', otroColor: 'Another color', tema: 'Theme', temaAyuda: 'Dark is easier on the eyes at night. Terminals stay dark.', oscuro: 'Dark', claro: 'Light',
     vidrio: 'Glass effect', vidrioAyuda: 'Blur behind bars, menus and panels. Turn it off if the board feels slow (integrated graphics).',
+    atenuar: 'Dim idle cards', atenuarAyuda: 'Cards that have been done or idle for 2 minutes fade a little, so the ones that need you stand out. Hover or focus one to see it at full strength.',
     acentos: ['Red', 'Raspberry', 'Orange', 'Amber', 'Green', 'Blue', 'Violet'],
     instalado: 'installed', editar: 'Edit', borrar: 'Delete', borrarTitulo: (n) => `Delete ${n}?`, borrarTexto: 'Consoles already using it stay open.',
     agregarAgente: 'Add agent', restaurar: 'Restore factory agents', restaurarTitulo: 'Restore the factory agents?',
@@ -524,6 +526,25 @@ export const S = {
     vacio: 'No consoles yet. Press Ctrl+T to open one.', sinResultados: 'No console matches the filter.',
     total: (n, e) => `${n} ${plural(n, 'console', 'consoles')} · ${e} ${plural(e, 'space', 'spaces')}`,
     sinMensaje: 'No message yet', ir: (n) => `Go to ${n}`,
+    ordenar: 'Sort', ordenarTitulo: 'Sort the cards of this space by state (S)',
+  },
+
+  // ---- what is urgent first: the "needs you" strip, Sort, calm cards
+  prioridad: {
+    cola: 'Waiting for you', colaAria: 'Agents waiting for you, longest first',
+    // "now" / "3 min" / "1 h 5 min" / "2 d"
+    tiempo: (ms) => {
+      const m = Math.floor(Math.max(0, ms) / 60000);
+      if (m < 1) return 'now';
+      if (m < 60) return `${m} min`;
+      const h = Math.floor(m / 60);
+      if (h < 24) return m % 60 ? `${h} h ${m % 60} min` : `${h} h`;
+      return `${Math.floor(h / 24)} d`;
+    },
+    ir: (n, t) => `Go to ${n} (waiting ${t})`,
+    mas: (n) => `+${n}`, masTitulo: 'Open the Pit wall to see them all',
+    ordenar: 'Sort by state', ordenarSub: 'Needs you, error, working, then done (S)',
+    ordenadas: (n) => `Sorted ${plural(n, '1 card', `${n} cards`)} by state`, nada: 'Nothing to sort in this space', deshacer: 'Undo',
   },
 
   // ---- orchestrator, header menu, relay, forward, loops
