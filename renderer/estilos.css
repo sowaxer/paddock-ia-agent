@@ -2308,3 +2308,8 @@ body.arrastrando .vista-web, .paneando .vista-web, .nodo.vista.moviendo .vista-w
 .vista-oferta .ib-abrir { display: inline-flex; align-items: center; gap: 4px; height: 18px; padding: 0 4px 0 6px; color: inherit; font: inherit; }
 .vista-oferta .ib-abrir:hover { color: var(--tx); }
 .vista-oferta .ib-x { border-radius: 2px; }
+
+/* Picker: "Terminal" and "Agents" sections */
+.selector .sel-grupo { padding: 12px 8px 6px; border-top: 1px solid var(--borde, rgba(255,255,255,.08)); margin-top: 4px; }
+.selector .agentes > .sel-grupo:first-child { border-top: 0; margin-top: 0; padding-top: 4px; }
+.selector .sel-vacio { display: block; padding: 2px 8px 6px; font-size: 11px; color: var(--tx-3); }

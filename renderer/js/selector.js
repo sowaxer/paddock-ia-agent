@@ -10,6 +10,9 @@ const MUCHOS_CAT = 8;   // more catalog entries than this → search field on to
 export const INSTALAR = Object.freeze({ claude: 'npm i -g @anthropic-ai/claude-code', codex: 'npm i -g @openai/codex', gemini: 'npm i -g @google/gemini-cli' });
 
 // defecto(): default folder of the active workspace. abrir(ancla, { titulo, alElegir }) lets other features (presets) reuse the picker.
+// The built-in command-line tools, in the "Terminal" section and in this order; any other agent goes under "Agents".
+const TERMINAL = ['shell', 'claude', 'codex', 'gemini'];
+
 export function crearSelector({ agentes, ajustes, home, alCrear, defecto = () => '', perfiles = () => [], alAgregarAgente = () => {}, catalogo = null, agregarCatalogo = null, alEditarAgente = () => {}, recargarAgentes = null, copiar = () => {} }) {
   let el = null, carpeta = '', sel = 0, filas = [], destino = alCrear, orquestador = false, dentro = false, cuantas = 3, memoria = false;
   let abierta = '', vigia = 0, contAgentes = null, filaDentroEl = null;
@@ -206,7 +209,10 @@ export function crearSelector({ agentes, ajustes, home, alCrear, defecto = () =>
   function armarFilas(ultimo) {
     if (ultimo === undefined) { try { ultimo = localStorage.getItem(CLAVE_ULTIMO); } catch {} }
     const elegida = filas[sel] ? filas[sel].ag.id : '';
-    filas = agentes().flatMap((ag) => [null, ...(ag.instalado ? perfiles().filter((p) => p.agente === ag.id) : [])].map((p) => {
+    // Two sections: "Terminal" (the built-in command lines: Shell, Claude Code, Codex, Gemini) and "Agents" (every other AI the person added).
+    const todos = agentes(), base = (ag) => TERMINAL.includes(ag.id);
+    const orden = [...TERMINAL.map((id) => todos.find((a) => a.id === id)).filter(Boolean), ...todos.filter((a) => !base(a))];
+    filas = orden.flatMap((ag) => [null, ...(ag.instalado ? perfiles().filter((p) => p.agente === ag.id) : [])].map((p) => {
       const f = h('button', { class: 'fila agente' + (p ? ' con-perfil' : '') + (ag.instalado ? '' : ' apagada') + (abierta === ag.id && !p ? ' abierta' : ''), title: ag.instalado ? `${ag.comando} ${ag.args.join(' ')}`.trim() : S.selector.noEnPath(ag.comando),
         ...(ag.instalado ? {} : { 'aria-expanded': String(abierta === ag.id) }) },
         fichaAgente(ag, 22), h('span', { class: 'txt' }, h('b', {}, ag.nombre),
@@ -219,7 +225,12 @@ export function crearSelector({ agentes, ajustes, home, alCrear, defecto = () =>
       return fila;
     }));
     if (elegida) { const i = filas.findIndex((f) => f.ag.id === elegida && f.ag.instalado); if (i >= 0) sel = i; }
-    if (contAgentes) contAgentes.replaceChildren(...filas.flatMap((f) => [f.el, !f.perfil && abierta === f.ag.id && !f.ag.instalado ? tipInstalar(f.ag) : '']).filter(Boolean));
+    const pintar = (lista) => lista.flatMap((f) => [f.el, !f.perfil && abierta === f.ag.id && !f.ag.instalado ? tipInstalar(f.ag) : '']).filter(Boolean);
+    const deTerminal = filas.filter((f) => base(f.ag)), deAgentes = filas.filter((f) => !base(f.ag));
+    if (contAgentes) contAgentes.replaceChildren(
+      h('div', { class: 'titulo-sec sel-grupo' }, S.selector.secTerminal), ...pintar(deTerminal),
+      h('div', { class: 'titulo-sec sel-grupo' }, S.selector.secAgentes), ...pintar(deAgentes),
+      deAgentes.length ? '' : h('small', { class: 'sel-vacio' }, S.selector.secAgentesVacio));
     if (el) { marcar(); colocar(); }
   }
 

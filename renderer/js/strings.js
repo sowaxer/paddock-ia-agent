@@ -202,11 +202,12 @@ export const S = {
   // ---- selector (new console)
   selector: {
     titulo: 'New console', carpeta: 'Works in', carpetaExplica: 'The AI can read and change the files in this folder.', opciones: 'Options',
-    explica: 'Pick the AI that will do the work.', casa: 'Home folder', otraCarpeta: 'Other folder…', dialogoCarpeta: 'Working folder',
+    explica: 'Pick a terminal or an AI agent.', casa: 'Home folder', otraCarpeta: 'Other folder…', dialogoCarpeta: 'Working folder',
     noInstalado: 'not installed', noEnPath: (c) => `"${c}" is not in the PATH`, shellDeInicio: 'login shell',
     dentro: 'Inside Paddock', dentroAyuda: 'A console on the board instead of a real terminal (Claude Code only)',
     dentroOtro: 'This agent always opens on the board; only Claude Code can open in a real terminal',
     memoria: 'Give memory', memoriaAyuda: 'Starts knowing your Global memory and this folder’s memory',
+    secTerminal: 'Terminal', secAgentes: 'Agents', secAgentesVacio: 'None yet. Add any AI that runs in a terminal below.',
     agregarAgente: 'Add agent…', agregarAyuda: 'Copilot, Aider, OpenCode, Amp, Qwen… or your own command',
     catInstalado: (c) => `installed · ${c}`, catAgregar: 'Add', catSeEnciende: 'It lights up here once it is installed.', catWeb: (n) => `${n} website`,
     catBuscar: 'Search agents…', catSinResultados: 'No agent matches. Add it as your own command below.',
