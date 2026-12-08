@@ -414,6 +414,7 @@ export function crearPanel({ estado, home, alGuardarAjustes, alGuardarAgentes, a
         fila(S.ajustes.tema, S.ajustes.temaAyuda, h('div', { class: 'segmentado', role: 'group', 'aria-label': S.ajustes.tema },
           [['oscuro', S.ajustes.oscuro], ['claro', S.ajustes.claro]].map(([v, t]) => h('button', { class: (a.tema || 'oscuro') === v ? 'on' : '', 'data-tema': v, 'aria-pressed': String((a.tema || 'oscuro') === v), on: { click: () => guardar({ tema: v }) } }, t)))),
         fila(S.ajustes.vidrio, S.ajustes.vidrioAyuda, interruptor(a.vidrio !== false, (v) => guardar({ vidrio: v }), S.ajustes.vidrio)),
+        fila(S.ajustes.atenuar, S.ajustes.atenuarAyuda, interruptor(a.atenuar !== false, (v) => guardar({ atenuar: v }), S.ajustes.atenuar)),
         fila(S.ajustes.acento, null,
           h('div', { class: 'muestras' }, ACENTOS.map(([c, nom]) => h('button', {
             class: 'muestra' + (c === a.acento ? ' activa' : ''), title: nom, 'aria-label': nom, style: { '--m': c }, on: { click: () => guardar({ acento: c }) },

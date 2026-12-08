@@ -19,6 +19,7 @@ import { crearPestanas } from './workspaces.js';
 import { crearEquipos } from './teams.js';
 import { crearPresets } from './presets.js';
 import { crearMapa } from './missionmap.js';
+import { crearPrioridad } from './prioridad.js';
 import { crearOrquestador } from './orquestador.js';
 import { crearMenuCab } from './menucab.js';
 import { crearTraspaso } from './traspaso.js';
@@ -98,6 +99,7 @@ let plan = null, usoPanel = null, gitUi = null;
 let nodos = null, diagramas = null, memoria = null, notaBoveda = null, destino = null, ofertasVista = null;
 let aplicarInterfaz = null, guia = null;   // Customize's aplicar, once it exists (the top bar is drawn before it)
 let externasUi = null; // Outside Claude sessions (cards on the board)
+let prioridad = null; // the "needs you" strip, Sort and calm cards (prioridad.js)
 let avisoNuevas = null, avisosListos = false; // a pill for new cards outside the view (only after the start-up restore)
 const tablero = crearTablero({
   tablero: $('#tablero'), mundo: $('#mundo'), pct: $('#z-pct'),
@@ -289,6 +291,7 @@ function barra() {
   if (equipos) equipos.refrescar();
   if (orq) orq.refrescar();
   if (mapa) mapa.refrescar();
+  if (prioridad) prioridad.refrescar();
   if (memoria) memoria.alCambiarFoco();
 }
 // Empty board guide: no terminal, no agent card and no Preview in this space (app blocks and widgets do not count).
@@ -404,17 +407,11 @@ function avisarNueva(x) {
   const vive = () => (x.tipo === 'consola' ? consolas.porId(x.c.id) === x.c && consolas.visible(x.c) : externasUi.tarjetas().includes(x.c) && externasUi.visible(x.c));
   avisoNuevas.nueva(() => (vive() ? x.c.caja : null), x.c.nombre, () => { if (vive()) saltarAItem(x); });
 }
-let ultimoSalto = 0;
-// N: next one that needs you, Paddock consoles first (by id), then outside cards (by number); one at a time, wrapping around.
+// N: next one that needs you, in the order of the "needs you" strip (the one waiting longest first); one at a time, wrapping around.
 // An outside card is reached ON THE BOARD (Enter on it jumps to the real window).
-function saltarSiguiente() {
-  const cands = [...consolas.ordenadas().filter((c) => c.estado === 'necesita').map((c) => ({ tipo: 'consola', id: c.id, orden: c.id })), ...candidatasExternas(externasUi.lista())];
-  const c = siguienteNecesita(cands, ultimoSalto);
-  if (!c) return false;
-  ultimoSalto = c.orden;
-  if (c.tipo === 'consola') saltarAItem({ tipo: 'consola', c: consolas.porId(c.id) }); else { const t = externasUi.porId(c.id); if (t) saltarAExterna(t); }
-  return true;
-}
+const saltarSiguiente = () => (prioridad ? prioridad.siguiente() : false);
+// A card of the Pit wall list (console or outside card), wherever it is: switches space and keeps focus mode like the other jumps.
+const irACarta = (c) => (externasUi.tarjetas().includes(c) ? saltarAExterna(c) : saltarAItem({ tipo: 'consola', c }));
 // New agents open in a REAL external terminal by default (Hyprland + paddock-run); the session then shows up as an outside card.
 // "Inside Paddock" (setting or the picker switch), or no Hyprland / no terminal, opens the in-app console.
 // git worktree add (main process) for a new console: → { carpeta, rama, preparar, copiados } or null (the error is shown).
@@ -551,7 +548,14 @@ function encuadreDeArranque() {
   setTimeout(fin, 6000);
 }
 presets = crearPresets({ consolas, espacios, tablero, selector, equipos, encuadrar: () => encuadrarTodo() });
-mapa = crearMapa({ consolas, espacios, equipos, home, alIr: (c) => (externasUi.tarjetas().includes(c) ? saltarAExterna(c) : consolas.irA(c)), loops, externas: externasUi });
+mapa = crearMapa({ consolas, espacios, equipos, home, alIr: (c) => (externasUi.tarjetas().includes(c) ? saltarAExterna(c) : consolas.irA(c)), loops, externas: externasUi, alOrdenar: () => ordenarTablero() });
+prioridad = crearPrioridad({
+  items: () => mapa.items({ mensajes: false }), alIr: irACarta, consolas, externas: externasUi, equipos, tablero, contenedor: $('#tablero'),
+  nodosActivos: () => (nodos ? nodos.lista().filter((n) => n.espacio === espacios.activo) : []),
+  ajustes: () => estado.ajustes, avisar: avisoT4, alGuardar: () => guardarLuego(), antesDeOrdenar: () => salirDeFoco(),
+  alMas: () => { if (!mapa.abierto) alternarMapa(); }, sinMovimiento,
+});
+function ordenarTablero() { return prioridad.ordenar(); }
 // ---------- plan meter, usage panel, git panel ----------
 plan = crearPlan({ contenedor: $('#plan'), consolas, perfiles: () => estado.perfiles || [], avisar: (t, tipo) => avisoT4(t, tipo, 5000), notificar: (t, x) => window.paddock.avisar(t, x) });
 window.paddock.plan.alUso(({ consola, uso }) => { const c = consolas.porId(consola); if (!c) return; consolas.ponerUso(c, uso); plan.alUso(c, uso); });
@@ -666,6 +670,7 @@ $('#tablero').addEventListener('contextmenu', (e) => {
     { txt: S.riel.lista, ic: 'lista', fn: crear('lista') },
     { txt: S.riel.dibujar, ic: 'lapiz', fn: () => nodos.usar('lapiz') },
     { txt: S.riel.imagen, ic: 'imagen', fn: () => pedirImagen(p) },
+    { txt: S.prioridad.ordenar, sub: S.prioridad.ordenarSub, ic: 'presets', fn: () => ordenarTablero() },
   ], { haciaAbajo: true });
 });
 $('#z-mas').addEventListener('click', () => tablero.zoomPaso(1.25));
@@ -780,6 +785,7 @@ function teclaTablero(e) {
   if (r.accion === 'panelTerminal') { e.preventDefault(); abrirTerminal(); return true; }
   if (r.accion === 'panelAgente') { e.preventDefault(); abrirAgente(); return true; }
   if (r.accion === 'panelGrupo') { e.preventDefault(); abrirGrupo(); return true; }
+  if (r.accion === 'ordenar') { e.preventDefault(); ordenarTablero(); return true; }
   if (r.accion === 'close') {   // after the confirmation the keyboard stays on the BOARD, on the next card (never in an xterm)
     e.preventDefault(); if (!x) return true;
     Promise.resolve(x.tipo === 'consola' ? consolas.cerrarEnfocada() : externasUi.cerrarVentana(x.c)).catch(() => {}).then(() => { enfocarAlgo(); alTablero(); });
@@ -974,6 +980,11 @@ if (new URLSearchParams(location.search).get('prueba') === '1') {
     abrirPresets: () => presets.abrir($('#b-presets')),
     cerrarPresets: () => presets.cerrar(),
     nube: () => ({ x: CENTRO.x, y: CENTRO.y, w: CENTRO.w, h: CENTRO.h }),
+    // What is urgent first: the strip (in order, with the time text), Sort and its Undo, calm cards.
+    cola: () => [...document.querySelectorAll('.cola-espera:not([hidden]) .ce-chip:not(.ce-mas)')].map((b) => ({ clave: b.dataset.clave, nombre: b.querySelector('b').textContent, tiempo: b.querySelector('time').textContent })),
+    clicCola: (k) => { const b = document.querySelectorAll('.cola-espera .ce-chip:not(.ce-mas)')[k]; if (b) b.click(); return !!b; },
+    ordenar: () => ordenarTablero(), deshacerOrden: () => prioridad.deshacer(),
+    calmas: () => [...document.querySelectorAll('#mundo .consola.calma')].map((e) => e.dataset.id),
     mapaAbrir: () => mapa.abrir(), mapaCerrar: () => mapa.cerrar(), mapaAbierto: () => mapa.abierto,
     mapaGrupos: () => mapa.grupos().map((g) => ({ clave: g.clave, titulo: g.titulo, items: g.items.map((i) => i.nombre) })),
     mapaFilas: () => $$('.mapa-fila').map((f) => ({ id: Number(f.dataset.id), texto: f.textContent })),

@@ -239,6 +239,9 @@ export function crearEquipos({ externas = () => null, nodos = () => null, mundo,
 
   return {
     asignarExt, asignarNodo, marcar, limpiar, seleccionar, iniciarLazo, agrupar, desagrupar: desagruparEquipo, renombrar, colorear, moverBloque, lista, dibujar, refrescar,
+    // Sort (prioridad.js): the teams of the active space with every member that moves with them, and the move of one member.
+    bloquesActivo: () => actual().equipos.map((t) => ({ id: t.id, miembros: [...miembros(t), ...miembrosExt(t), ...miembrosNodo(t)] })).filter((b) => b.miembros.length),
+    moverMiembro: mover,
     get seleccion() { return [...sel]; }, get hayMenu() { return !!menu; }, cerrarMenu, buscar,
     marco: (id) => { const m = marcos.get(id); return m ? m.el.getBoundingClientRect() : null; },
     etiqueta: (id) => { const m = marcos.get(id); return m ? m.etq : null; },

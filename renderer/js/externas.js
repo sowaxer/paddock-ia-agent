@@ -9,6 +9,7 @@ import { icono, fichaAgente } from './iconos.js';
 import { monograma } from './apps-core.js';
 import { S, duracion } from './strings.js';
 import { confirmar } from './dialogo.js';
+import { desdeEstado } from './prioridad-core.js';
 import { cableNube, nombreLibre, MIN } from './geometria.js';
 import { etiquetaEstado, nuevasQueNecesitan, reconciliar, cajaParaTarjeta, estadoTarjeta, numeroTarjeta, elegirAlias, puedeRecibir, esClic, saltaAlSoltar, idEfimero, renombrarPendientes, esAgente, GRACIA_MS } from './externas-core.js';
 
@@ -256,7 +257,7 @@ export function crearExternasTarjetas({ mundo, cables, tablero, home, ajustes, a
     const tipo = x.tipo || '';
     const ag = tipo === 'shell' ? { nombre: 'Shell', color: '#8C8279' } : tipo === 'app' ? { nombre: x.nombre || 'App', color: '#6E8FB8' } : (agentes() || []).find((a) => a.id === 'claude') || { nombre: 'Claude Code', color: '#D97757' };
     const nombre = tipo === 'shell' ? (x.titulo || 'Shell') : tipo === 'app' ? (x.nombre || 'App') : tipo ? 'Claude' : elegirAlias(guardada && guardada.nombre, [...usados(), ...tarjetas.filter((t) => !t.tipo).map((t) => t.nombre)]);
-    const c = { id: x.id, n: x.n, tipo, titulo: x.titulo || '', proyecto, nombre, tarea: x.tarea || '', puedeOrdenes: !!x.puedeOrdenes, carpeta: x.carpeta, estado: x.estado, necesita: x.necesita, desde: x.desde, ventana: x.ventana, espera: x.espera || '',
+    const c = { id: x.id, n: x.n, tipo, titulo: x.titulo || '', proyecto, nombre, tarea: x.tarea || '', puedeOrdenes: !!x.puedeOrdenes, carpeta: x.carpeta, estado: x.estado, necesita: x.necesita, desde: tipo ? x.desde : desdeEstado(null, x), ventana: x.ventana, espera: x.espera || '',
       fin: null, fijada: !!(guardada && guardada.fija && tipo), caja, espacio, antes: null, vistaAntes: null, total: false, vista: null, pegado: true, agente: ag, yendo: false };
     c.equipo = (guardada && guardada.equipo) || null;   // team (group) this card belongs to, saved with the board
     c.numEl = h('span', { class: 'num-cab', hidden: true });
@@ -354,7 +355,7 @@ export function crearExternasTarjetas({ mundo, cables, tablero, home, ajustes, a
       const c = porId(x.id);
       if (!c) continue;
       if (c.fin) { c.fin = null; c.el.classList.remove('terminada'); }   // the same session came back
-      Object.assign(c, { n: x.n, titulo: x.titulo || '', proyecto: x.proyecto || x.carpeta || c.proyecto, tarea: x.tarea || '', puedeOrdenes: !!x.puedeOrdenes, carpeta: x.carpeta, estado: x.estado, necesita: x.necesita, desde: x.desde, ventana: x.ventana, espera: x.espera || '' });
+      Object.assign(c, { n: x.n, titulo: x.titulo || '', proyecto: x.proyecto || x.carpeta || c.proyecto, tarea: x.tarea || '', puedeOrdenes: !!x.puedeOrdenes, carpeta: x.carpeta, estado: x.estado, necesita: x.necesita, desde: x.tipo ? x.desde : desdeEstado(c, x), ventana: x.ventana, espera: x.espera || '' });
       pintarEstado(c); if (c.tipo) pintarShell(c); else if (c.vista) { c.vista.pedido = c.vista.pedido && x.estado === 'necesita' ? c.vista.pedido : null; pintarVista(c); }
     }
     for (const x of r.nuevas) crear(x);

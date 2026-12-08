@@ -38,6 +38,7 @@ export function resolver(e, ctx) {
   if (l === 't') return { accion: 'panelTerminal' };                          // T: the Terminal panel (Shell, Claude Code, Codex, Gemini)
   if (l === 'a') return { accion: 'panelAgente' };                            // A: the Agent panel (added agents and the catalog)
   if (l === 'g') return { accion: 'panelGrupo' };                             // G: the Group panel (several terminals at once)
+  if (l === 's') return { accion: 'ordenar' };                                // S: sort the cards of this space by state
   if (item && item.tipo === 'externa') {
     const m = { PageUp: 'pgup', PageDown: 'pgdn', Home: 'home', End: 'end' }[k];
     if (m) return { accion: 'scroll', como: m };

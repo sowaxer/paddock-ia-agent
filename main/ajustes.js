@@ -13,6 +13,7 @@ const DEFECTO = Object.freeze({
   acento: ACENTO_DEFECTO,
   tema: 'oscuro',      // 'oscuro' (default, the author's) or 'claro' (light mode for whoever likes it); the terminals stay dark
   vidrio: true,        // frosted glass (blur) behind bars, menus and panels; false = solid surfaces, for a slow or integrated GPU
+  atenuar: true,       // calm cards: consoles and outside cards done or idle for 2 minutes are drawn slightly dimmed (never needs you / error)
   notificaciones: true, // system notice when a console switches to "Te necesita" (needs you) and the window has no focus
   avisarPegado: true,  // ask for confirmation when pasting more than one line into a terminal
   pizarra: false,      // show the whiteboard tools (note, tasks, kanban, text, pen) in the left toolbar
@@ -81,6 +82,7 @@ function limpiar(o) {
   if (esColor(o.acento)) a.acento = o.acento.toUpperCase();
   if (o.tema === 'oscuro' || o.tema === 'claro') a.tema = o.tema;
   if (typeof o.vidrio === 'boolean') a.vidrio = o.vidrio;
+  if (typeof o.atenuar === 'boolean') a.atenuar = o.atenuar;
   if (typeof o.notificaciones === 'boolean') a.notificaciones = o.notificaciones;
   if (typeof o.avisarPegado === 'boolean') a.avisarPegado = o.avisarPegado;
   if (typeof o.pizarra === 'boolean') a.pizarra = o.pizarra;
