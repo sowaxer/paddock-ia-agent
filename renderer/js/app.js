@@ -52,7 +52,7 @@ import { crearCajon } from './cajon.js';
 import { esIdTarjetaApp } from './apps-core.js';
 import { crearTeclas, desplazar } from './teclas-hypr.js';
 import { contexto as contextoTeclado, resolver as resolverTecla, ciclo as cicloItems } from './teclas-tablero.js';
-import { candidatasExternas, siguienteNecesita, itemsTablero, vecinoItem } from './externas-core.js';
+import { itemsTablero, vecinoItem } from './externas-core.js';
 import { crearPaleta } from './paleta.js';
 import { accionesPaleta } from './paleta-acciones.js';
 
