@@ -54,11 +54,12 @@ test('the session groups come from /proc: leader first on stop, last on resume',
 
 test('a real sleep in its own session is stopped and continued, with its child job', { skip: !linux }, async () => {
   // detached = setsid, like node-pty. `set -m` puts the background sleep in a process group of its own.
-  const p = spawn('/bin/sh', ['-c', 'set -m; sleep 30 & wait'], { detached: true, stdio: 'ignore' });
+  // bash, not /bin/sh: on some systems /bin/sh is dash, whose `set -m` does not make job groups without a terminal.
+  const p = spawn('/bin/bash', ['-c', 'set -m; sleep 30 & wait'], { detached: true, stdio: 'ignore' });
   try {
     assert.ok(await hasta(() => hijos(p.pid).length === 1), 'the job started');
     const [job] = hijos(p.pid);
-    assert.ok(gruposDeSesion(p.pid).includes(job), 'the job has its own group in the session');
+    assert.ok(await hasta(() => gruposDeSesion(p.pid).includes(job)), 'the job has its own group in the session');   // setpgid can land a moment after the fork
     assert.ok(senalar(p.pid, 'SIGSTOP') >= 2);
     assert.ok(await hasta(() => estado(p.pid) === 'T' && estado(job) === 'T'), 'both stopped');
     senalar(p.pid, 'SIGCONT');
@@ -69,7 +70,7 @@ test('a real sleep in its own session is stopped and continued, with its child j
 test('gestor: pause / resume a real console; closing a paused one resumes it first so it can exit', { skip: !linux, timeout: 10000 }, async () => {
   const salidas = [];
   const g = crearGestor({ enviar: (canal, id, d) => { if (canal === 'pty:salida') salidas.push(id); }, nombreApp: 'test' });
-  const { id, pid } = g.crear({ archivo: '/bin/sh', args: ['-c', 'set -m; sleep 31 & sleep 32'], cwd: '/', cols: 80, rows: 24, env: process.env });
+  const { id, pid } = g.crear({ archivo: '/bin/bash', args: ['-c', 'set -m; sleep 31 & sleep 32'], cwd: '/', cols: 80, rows: 24, env: process.env });
   assert.ok(await hasta(() => hijos(pid).length === 2), 'two jobs');
   const jobs = hijos(pid);
   assert.strictEqual(g.congelar(id), true);
