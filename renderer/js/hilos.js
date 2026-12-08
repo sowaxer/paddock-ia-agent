@@ -94,7 +94,7 @@ function puertos(svg) {
   const defs = document.createElementNS(NS, 'defs');
   for (const id of ['puerto', 'puerto-ambar', 'puerto-rojo', 'puerto-gris', 'puerto-hueso']) {
     const m = document.createElementNS(NS, 'marker');
-    for (const [k, v] of [['id', id], ['viewBox', '-8 -8 16 16'], ['markerWidth', '16'], ['markerHeight', '16'], ['refX', '0'], ['refY', '0'], ['markerUnits', 'userSpaceOnUse'], ['orient', 'auto']]) m.setAttribute(k, v);
+    for (const [k, v] of [['id', id], ['viewBox', '-8 -8 16 16'], ['markerWidth', '3.4'], ['markerHeight', '3.4'], ['refX', '0'], ['refY', '0'], ['markerUnits', 'strokeWidth'], ['orient', 'auto']]) m.setAttribute(k, v);
     const halo = document.createElementNS(NS, 'circle'); halo.setAttribute('r', '7.5'); halo.setAttribute('class', 'puerto-halo');
     const punto = document.createElementNS(NS, 'circle'); punto.setAttribute('r', '4.5'); punto.setAttribute('class', 'puerto-punto');
     const brillo = document.createElementNS(NS, 'circle'); brillo.setAttribute('r', '1.6'); brillo.setAttribute('cx', '-1.1'); brillo.setAttribute('cy', '-1.1'); brillo.setAttribute('class', 'puerto-brillo');
