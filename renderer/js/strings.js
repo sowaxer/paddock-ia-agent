@@ -2,7 +2,7 @@
 const plural = (n, uno, varios) => (n === 1 ? uno : varios);
 
 export const S = {
-  estados: { trabajando: 'Working', necesita: 'Needs you', listo: 'Ready', error: 'Error', detenida: 'Stopped' },
+  estados: { trabajando: 'Working', necesita: 'Needs you', listo: 'Ready', error: 'Error', detenida: 'Stopped', pausada: 'Paused' },
 
   // ---- window and top bar
   // Rails: left = add things to the board, right = see and arrange. Short names under each icon.
@@ -13,7 +13,7 @@ export const S = {
     nombrePerfil: 'Profile name', nombrePerfilEj: 'e.g. Code, Study, Present', quitar: (n) => `Remove ${n}`, volver: (n) => `Bring back ${n}`, mostrarTodo: 'Show everything',
     grupos: { izq: 'Tools on the left', arriba: 'Top bar', abajo: 'Bottom' },
     nombres: { nueva: 'Agent', grupo: 'Group', app: 'App', musica: 'Music', nota: 'Note', lista: 'Checklist', lapiz: 'Draw', imagen: 'Image', borrar: 'Delete', presets: 'Layouts', widgets: 'Widgets drawer',
-      carpeta: 'Folder', memoria: 'Memory', espacios: 'Spaces', sistema: 'System', uso: 'Usage', activas: 'Active count', dock: 'App dock', orden: 'Order bar', zoom: 'Zoom', atajos: 'Shortcuts' },
+      carpeta: 'Folder', memoria: 'Memory', espacios: 'Spaces', sistema: 'System', uso: 'Usage', activas: 'Active count', pausa: 'Pause all', dock: 'App dock', orden: 'Order bar', zoom: 'Zoom', atajos: 'Shortcuts' },
     boton: 'Customize the screen', riel: 'Customize',
   },
   cajon: {
@@ -261,6 +261,7 @@ export const S = {
         ['Ctrl Shift F', 'Focus mode: the console (or the live view of an outside card) fills the whole window; same keys or Esc (outside a terminal) to leave'],
         ['N  ·  Ctrl Shift N', 'Go to the next console or outside card that needs you (one at a time, in order)'],
         ['Shift F', 'Enlarge / restore the focused card (also double-click a console header). Plain F is focus mode now'],
+        ['Ctrl Shift P', 'Pause all / Resume all: freeze every console in Paddock and its running laps (works inside a terminal too). Outside terminals are not paused'],
       ]],
       ['Outside sessions', [
         ['Outside cards', 'Claude sessions in other terminals show up on the board as cards (header with "WS n" and an outside icon, live read-only view of what they do). Move, resize, number and navigate them like consoles'],
@@ -508,7 +509,7 @@ export const S = {
   // ---- pit wall
   mapa: {
     titulo: 'Pit wall', boton: 'Pit wall (M)', cerrar: 'Close (Esc)', filtro: 'Filter by name, agent, folder, team…', filtroAria: 'Filter consoles',
-    grupos: { necesita: 'Needs you', trabajando: 'Working', listo: 'Ready', detenida: 'Stopped' },
+    grupos: { necesita: 'Needs you', trabajando: 'Working', pausada: 'Paused', listo: 'Ready', detenida: 'Stopped' },
     vacio: 'No consoles yet. Press Ctrl+T to open one.', sinResultados: 'No console matches the filter.',
     total: (n, e) => `${n} ${plural(n, 'console', 'consoles')} · ${e} ${plural(e, 'space', 'spaces')}`,
     sinMensaje: 'No message yet', ir: (n) => `Go to ${n}`,
@@ -534,6 +535,19 @@ export const S = {
     listo: (de, a) => `Relay done: ${a} received the summary of ${de}`,
     colaTexto: (a) => `${a} needs you: the summary will wait there`,
     esperando: (a) => `Waiting for ${a} to finish the summary…`,
+  },
+  // Pause all / Resume all: the emergency brake in the top bar.
+  pausa: {
+    pausar: 'Pause all', reanudar: 'Resume all',
+    pausarTitulo: 'Pause all (Ctrl Shift P): freeze every console in Paddock (the program and its child processes) and pause running laps. Agents in outside terminals are not paused.',
+    reanudarTitulo: 'Resume all (Ctrl Shift P): continue every paused console and the laps Pause all paused. Laps you had paused yourself stay paused.',
+    noWindows: 'Pause all is not available on Windows: it needs POSIX signals (SIGSTOP / SIGCONT).',
+    pausadas: (n, l) => `Paused ${n} ${plural(n, 'console', 'consoles')}${l ? ` and ${l} ${plural(l, 'lap run', 'lap runs')}` : ''}. Outside terminals keep running.`,
+    reanudadas: (n, l) => `Resumed ${n} ${plural(n, 'console', 'consoles')}${l ? ` and ${l} ${plural(l, 'lap run', 'lap runs')}` : ''}`,
+    nada: 'Nothing to pause: no console is running in Paddock. Outside terminals are never paused.',
+    insignia: 'Paused', insigniaTitulo: 'Paused by Pause all: the process and its children are frozen (SIGSTOP). Nothing you type reaches it.',
+    reanudarUna: 'Resume this console only', reanudarCorto: 'Resume',
+    escribiendo: (n) => `${n} is paused: what you type does not reach it. Press Resume on its card, or Ctrl Shift P to resume all.`,
   },
   reenvio: { boton: 'Forward to @…', titulo: 'Send the selected text as an order to another console', ninguna: 'No other console to forward to', enviado: (a) => `Forwarded to ${a}`, equipo: 'Team' },
   loops: {
@@ -670,7 +684,7 @@ export const S = {
     h24: '24-hour clock', h12: '12-hour clock (AM/PM)', conSeg: 'Show seconds', sinSeg: 'Hide seconds', zona: 'Time zone…', zonaLocal: 'Back to local time',
     zonaPedir: 'Time zone (e.g. Europe/Madrid, America/New_York, Asia/Tokyo)', zonaMal: 'That time zone does not exist', etiquetaPedir: 'Name of this clock (empty = the city)',
     renombrar: 'Rename…', minutos: 'Custom length…', minutosPedir: 'Minutes (1 to 600)',
-    necesitan: 'Needs you', trabajando: 'Working', listas: 'Ready', sinAgentes: 'No terminals yet', sinAgentesSub: 'Open one from the left rail',
+    necesitan: 'Needs you', trabajando: 'Working', listas: 'Ready', pausadas: 'Paused', sinAgentes: 'No terminals yet', sinAgentesSub: 'Open one from the left rail',
     soloEspacio: 'Only this space', todosEspacios: 'Every space', irA: (n) => `Go to ${n}`,
     gitCarpeta: 'Choose folder…', gitEspacio: 'Follow the space folder', gitNoRepo: 'Not a git repository', gitLimpio: 'Clean, nothing to commit', gitCambios: (n) => (n === 1 ? '1 changed file' : `${n} changed files`),
     gitAdelante: (n) => `${n} to push`, gitAtras: (n) => `${n} to pull`, gitSinCommits: 'No commits yet', gitCargando: 'Reading…', gitDialogo: 'Folder for the Git widget',

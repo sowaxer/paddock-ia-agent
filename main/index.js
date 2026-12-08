@@ -70,6 +70,8 @@ function enviar(canal, ...args) {
   if (ventana && !ventana.isDestroyed() && !ventana.webContents.isDestroyed()) ventana.webContents.send(canal, ...args);
 }
 const gestor = crearGestor({ enviar, nombreApp: NOMBRE_APP });
+// Pause all: whatever happens (quit, crash), consoles paused by Paddock are resumed before the process goes away.
+process.on('exit', () => { try { gestor.descongelarTodas(); } catch {} });
 // `paddock` CLI requests are answered by the page (it owns the board): this bridge carries them there and back.
 const puente = crearPuente({
   enviarAPagina: (canal, id, req) => { if (ventana && !ventana.isDestroyed() && !ventana.webContents.isDestroyed()) { ventana.webContents.send(canal, id, req); return true; } return false; },
@@ -553,6 +555,8 @@ function registrarIpc() {
   escuchar('pty:dibujado', (id, n) => { if (Number.isInteger(id) && Number.isInteger(n)) gestor.dibujado(id, n); });
   escuchar('pty:tamano', (id, c, f) => { if (Number.isInteger(id)) gestor.tamano(id, c, f); });
   escuchar('pty:cerrar', (id) => { if (Number.isInteger(id)) gestor.cerrar(id); });
+  // Pause all / Resume all: only ids of consoles this process started (gestor ignores any other id). → the ids that changed.
+  manejar('pty:congelar', (ids, si) => (Array.isArray(ids) ? ids.filter(Number.isInteger).slice(0, 64).filter((id) => (si === true ? gestor.congelar(id) : gestor.descongelar(id))) : []));
   escuchar('paddock:respuesta', (id, r) => { if (Number.isInteger(id)) puente.responder(id, r); });
   // Handoff: temporary summary file (only paths issued here can be used).
   manejar('traspaso:archivo', () => traspasos.nuevo());
@@ -763,7 +767,7 @@ else {
   app.on('before-quit', (ev) => {
     // Quit is held ~300 ms so consoles that ignored SIGHUP get SIGKILL before the process goes away (the timer in pty.cerrar would not run).
     if (!saliendo && gestor.vivas() > 0) { saliendo = true; ev.preventDefault(); gestor.matarAlSalir(300, () => app.quit()); return; }
-    gestor.cerrarTodas(); traspasos.borrarTodo(); exportador.borrarTodo(); motorLocal.parar(); modeloLocal.cancelar(); });
+    gestor.descongelarTodas(); gestor.cerrarTodas(); traspasos.borrarTodo(); exportador.borrarTodo(); motorLocal.parar(); modeloLocal.cancelar(); });
 }
 
 module.exports = { ponerHypr: (h) => { hyprActual = h; }, ponerMusica: (m) => { musica = m; }, externas, zoom, apps: appsMain };

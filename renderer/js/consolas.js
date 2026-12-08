@@ -42,6 +42,7 @@ export function crearConsolas({ mundo, cables, tablero, ajustes, agentes, home, 
   window.paddock.pty.alSalir((id, { codigo, senal }) => {
     const c = porPty.get(id); if (!c) return;
     porPty.delete(id); c.pty = null; clearTimeout(c.reloj);
+    if (c.congelada) soltarPausa(c);   // main already sent SIGCONT to whatever was left of it
     c.codigo = codigo; c.cola.vaciar();
     ponerEstado(c, estadoAlSalir({ codigo, senal }));
     c.t.escribir(`\r\n\x1b[2m${S.consola.terminado(codigo, senal)}\x1b[0m\r\n`);
@@ -85,6 +86,8 @@ export function crearConsolas({ mundo, cables, tablero, ajustes, agentes, home, 
     alCaja(c);
   }
   function ponerEstado(c, e, mensaje = '') {
+    // Paused (Pause all): the card stays "Paused"; a change that arrives meanwhile (a late hook, the silence timer) is kept for the resume.
+    if (c.congelada && e !== 'pausada' && e !== 'detenida' && e !== 'error') { c.congelada = { estado: e, mensaje }; return; }
     const antes = c.estado;
     if (e !== antes) c.desde = Date.now(); // when the console entered this state (mission map)
     c.estado = e; c.mensaje = e === 'necesita' ? mensaje : ''; c.el.dataset.estado = e;
@@ -97,6 +100,57 @@ export function crearConsolas({ mundo, cables, tablero, ajustes, agentes, home, 
     if (e === 'listo' && c.briefing && vivo(c)) { const b = c.briefing; c.briefing = ''; setTimeout(() => { if (vivo(c)) enviar(c, b); }, 300); }
     alCambiar();
     if (e !== antes) alEstado(c, e, antes);
+  }
+
+  // ---------- Pause all / Resume all (SIGSTOP / SIGCONT in the main process) ----------
+  // The card shows a "Paused" badge with its own Resume; typing into it shows a hint instead of piling up input.
+  function pintarPausa(c) {
+    if (!c.congelada) { if (c.pausaEl) { c.pausaEl.remove(); c.pausaEl = null; } c.el.classList.remove('congelada'); return; }
+    c.el.classList.add('congelada');
+    if (c.pausaEl) return;
+    c.pausaEl = h('span', { class: 'insignia-pausa', title: S.pausa.insigniaTitulo, role: 'status' }, icono('pausa', 11), h('span', {}, S.pausa.insignia),
+      h('button', { class: 'ip-b', title: S.pausa.reanudarUna, 'aria-label': S.pausa.reanudarUna, on: { pointerdown: (e) => e.stopPropagation(), click: (e) => { e.stopPropagation(); descongelar([c]); } } }, icono('play', 11), h('span', {}, S.pausa.reanudarCorto)));
+    c.chip.before(c.pausaEl);
+  }
+  function soltarPausa(c) {
+    const previo = c.congelada; c.congelada = null; pintarPausa(c);
+    return previo;
+  }
+  // → how many were paused. Only consoles with a live process of their own (never outside terminals).
+  async function congelar(cs) {
+    const objetivo = cs.filter((c) => vivo(c) && !c.congelada && c.estado !== 'detenida' && c.estado !== 'error');
+    if (!objetivo.length) return 0;
+    const hechas = new Set(await window.paddock.pty.congelar(objetivo.map((c) => c.pty), true));
+    let n = 0;
+    for (const c of objetivo) {
+      if (!vivo(c) || !hechas.has(c.pty)) continue;
+      clearTimeout(c.reloj);
+      c.congelada = { estado: c.estado, mensaje: c.mensaje };
+      ponerEstado(c, 'pausada'); pintarPausa(c); n++;
+    }
+    return n;
+  }
+  async function descongelar(cs) {
+    const objetivo = cs.filter((c) => c.congelada && vivo(c));
+    if (!objetivo.length) return 0;
+    await window.paddock.pty.congelar(objetivo.map((c) => c.pty), false);
+    for (const c of objetivo) {
+      if (!c.congelada) continue;
+      const previo = soltarPausa(c);
+      ponerEstado(c, previo.estado === 'pausada' ? 'listo' : previo.estado, previo.mensaje);
+      // Agents without hooks: Working again only while output arrives (the silence timer was stopped with the process).
+      if (c.agente.estado !== 'hooks-claude' && !c.limite) {
+        clearTimeout(c.reloj);
+        c.reloj = setTimeout(() => { if (vivo(c) && !c.limite) ponerEstado(c, estadoPorSalida({ ultimaSalida: c.ultimaSalida, ahora: performance.now(), vivo: true })); }, SILENCIO_MS + 50);
+      }
+    }
+    return objetivo.length;
+  }
+  // Typing into a paused console: nothing reaches the program; a hint says how to resume (at most every few seconds).
+  function avisarPausada(c) {
+    const t = Date.now(); if (t - (c.avisoPausa || 0) < 4000) return; c.avisoPausa = t;
+    alAviso(S.pausa.escribiendo(c.nombre));
+    if (c.pausaEl) { c.pausaEl.classList.remove('late'); void c.pausaEl.offsetWidth; c.pausaEl.classList.add('late'); }
   }
 
   // ---------- profile badge in the header ----------
@@ -154,6 +208,7 @@ export function crearConsolas({ mundo, cables, tablero, ajustes, agentes, home, 
   }
   // → 'enviada' (sent) | 'en cola' (queued) | 'rechazada' (rejected)
   function enviar(c, texto, { deEquipo = false } = {}) {
+    if (c.congelada && vivo(c)) { c.cola.encolar(texto); marcarCola(c); return 'en cola'; }   // paused: it goes out after Resume
     const r = decidirEntrega({ vivo: vivo(c), estado: c.estado, deEquipo, texto });
     if (r === 'enviar') { escribirOrden(c, texto); return 'enviada'; }
     if (r === 'responder') {   // It asks you something: the text is the answer (one key for 1-9 / y / n, otherwise text + Enter)
@@ -261,7 +316,8 @@ export function crearConsolas({ mundo, cables, tablero, ajustes, agentes, home, 
     if (vivo(c) && !(await confirmar({ titulo: S.consola.reiniciarTitulo(c.nombre), texto: S.consola.reiniciarTexto, si: S.consola.reiniciarSi }))) return;
     if (porId.get(c.id) !== c) return;   // closed while the question was open
     const ag = agentes().find((a) => a.id === c.agente.id); if (ag) c.agente = ag;
-    if (vivo(c)) { porPty.delete(c.pty); window.paddock.pty.cerrar(c.pty); c.pty = null; }
+    if (vivo(c)) { porPty.delete(c.pty); window.paddock.pty.cerrar(c.pty); c.pty = null; }   // main resumes a paused one before closing it
+    if (c.congelada) soltarPausa(c);
     clearTimeout(c.reloj); c.cola.vaciar(); marcarCola(c);
     c.t.limpiar(); c.codigo = 0;
     arrancar(c);
@@ -413,7 +469,7 @@ export function crearConsolas({ mundo, cables, tablero, ajustes, agentes, home, 
     c.t = crearTerminal(c.xt, {
       letra: aj.letra, acento: aj.acento,
       alPegar: (texto, lineas) => alPegar(texto, lineas, c),
-      alEscribir: (d) => { if (vivo(c)) { if (c.limite && d.includes('\r')) limpiarLimite(c); window.paddock.pty.escribir(c.pty, d); } },
+      alEscribir: (d) => { if (c.congelada) { avisarPausada(c); return; } if (vivo(c)) { if (c.limite && d.includes('\r')) limpiarLimite(c); window.paddock.pty.escribir(c.pty, d); } },
       alTamano: (cols, rows) => { if (vivo(c)) window.paddock.pty.tamano(c.pty, cols, rows); },
       alSeleccion: (texto) => alSeleccion(c, texto),
     });
@@ -456,6 +512,7 @@ export function crearConsolas({ mundo, cables, tablero, ajustes, agentes, home, 
     cerrarEspacio: (id) => lista.filter((c) => c.espacio === id).forEach((c) => cerrar(c, true)),
     activas: () => lista.filter(vivo).length,
     necesitan: () => lista.filter((c) => c.estado === 'necesita').length,
+    congelar, descongelar, pausadas: () => lista.filter((c) => c.congelada && vivo(c)),
     contar: (e) => lista.filter((c) => c.estado === e).length,
     ordenadas: () => [...lista].sort((a, b) => a.id - b.id),
     ordenadasActivo: () => delActivo().sort((a, b) => a.id - b.id),

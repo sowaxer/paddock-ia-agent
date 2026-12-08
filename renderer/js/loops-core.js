@@ -194,7 +194,7 @@ export function crearMotor({ io, ahora = Date.now, alCambiar = () => {}, alEvent
     }
   }
 
-  function pausar(id) { const l = porId(id); if (!l || l.estado !== 'activo') return false; l.estado = 'pausado'; l.pendiente = false; l.motivoPausa = 'Paused'; alCambiar(); return true; }
+  function pausar(id, motivo = 'Paused') { const l = porId(id); if (!l || l.estado !== 'activo') return false; l.estado = 'pausado'; l.pendiente = false; l.motivoPausa = motivo; alCambiar(); return true; }
   function reanudar(id) {
     const l = porId(id); if (!l || l.estado !== 'pausado') return false;
     if (l.vueltas >= l.tope) { terminar(l, 'tope'); return false; }
