@@ -1,7 +1,7 @@
 // Board nodes: notes, checklists, kanban boards, big texts, images, pencil strokes and diagrams.
 // They live in tablero.json next to the consoles. Everything is validated here, on read and on save: the page is not trusted.
 const { esTexto } = require('./ajustes');
-const { urlLocal } = require('./vista');
+const { urlVista } = require('./vista');
 
 const MAX_NODOS = 600;
 const MAX_TRAZOS = 3000;
@@ -92,8 +92,8 @@ function limpiarNodos(lista, ids) {
       }
       case 'kanban': r = { ...base, tipo: 'kanban', caja: caja(n.caja, { x: 0, y: 0, w: 760, h: 380 }, { w: 300, h: 200 }), titulo: txt(n.titulo, 60, true), columnas: limpiarKanban(n) }; break;
       case 'texto': r = { ...base, tipo: 'texto', caja: caja(n.caja, { x: 0, y: 0, w: 360, h: 56 }, { w: 60, h: 30 }), texto: txt(n.texto, 200, true) }; break;
-      case 'vista': {   // preview of a local page: only a localhost URL is kept; the console it is linked to, by id
-        const url = urlLocal(n.url);
+      case 'vista': {   // preview of a local page: only a localhost URL or a local .html file URL is kept; the console it is linked to, by id
+        const url = urlVista(n.url);
         if (!url) break;
         r = { ...base, tipo: 'vista', caja: caja(n.caja, { x: 0, y: 0, w: 720, h: 480 }, { w: 280, h: 180 }), url };
         if (idv(n.consola)) r.consola = idv(n.consola);

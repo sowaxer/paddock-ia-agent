@@ -8,7 +8,7 @@
 // abrirVista(c, url) → { url, nueva }: a Preview card of a local page, linked to console c (its own one is reused).
 // c: { id, nombre, estado, cwd, agente: { id, nombre }, rol, equipo (name), orq, conectadas: Set<id>, mensaje }
 
-import { normalizarUrl } from './vista-core.js';
+import { normalizarUrl, urlArchivo } from './vista-core.js';
 
 export class ErrorLex extends Error {}
 const fallo = (m) => { throw new ErrorLex(m); };
@@ -113,10 +113,11 @@ export function crearApi(tab) {
       tab.alConectar && tab.alConectar(origen);
       return { nombre: c.nombre, agente: c.agente.nombre, carpeta: c.cwd, estado: c.estado };
     },
-    // `paddock preview <url>`: any console may show a local page next to itself (no Connect needed: it only touches its own preview).
+    // `paddock preview <url|file>`: any console may show a local page or .html file next to itself (no Connect needed: it only
+    // touches its own preview). The CLI already turned a file path into a file:// URL; the card asks main whether it exists.
     vista(origen, { url }) {
-      const u = normalizarUrl(url);
-      if (!u) fallo('A preview only shows pages on this computer: http://localhost, 127.0.0.1 or [::1].');
+      const u = normalizarUrl(url) || urlArchivo(url);
+      if (!u) fallo('A preview only shows pages on this computer: http://localhost, 127.0.0.1 or [::1], or a local .html file.');
       if (!tab.abrirVista) fallo('Previews are not available.');
       return tab.abrirVista(origen, u);
     },

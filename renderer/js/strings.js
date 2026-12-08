@@ -23,7 +23,7 @@ export const S = {
     verWidget: (n) => `${n}: show it on the board`, herramientas: 'Cards', relojes: 'Time and system',
     trabajo: 'Work',
     nombres: { vista: 'Preview', nota: 'Note', lista: 'Checklist', musica: 'Now playing', reloj: 'Clock', sistema: 'System', red: 'Network', temporizador: 'Timer', calendario: 'Calendar', agentes: 'Agents', git: 'Git', foco: 'Focus', cuenta: 'Countdown' },
-    desc: { vista: 'A localhost page, live, with the inspector', nota: 'Big sticky note you can read from afar', lista: 'Tasks you tick off', musica: 'What is playing, with controls', reloj: 'Time and date, any time zone', sistema: 'CPU, memory and disk', red: 'Download and upload speed', temporizador: 'Any length, with a notice', calendario: 'This month',
+    desc: { vista: 'A localhost page or .html file, live, with the inspector', nota: 'Big sticky note you can read from afar', lista: 'Tasks you tick off', musica: 'What is playing, with controls', reloj: 'Time and date, any time zone', sistema: 'CPU, memory and disk', red: 'Download and upload speed', temporizador: 'Any length, with a notice', calendario: 'This month',
       agentes: 'Who needs you, who is working', git: 'Branch, changes and last commits', foco: 'The one thing for today, in big', cuenta: 'Days left to a date' },
   },
   riel: {
@@ -36,7 +36,7 @@ export const S = {
     appsTitulo: 'Show on the board', appsAjustes: 'App icons…',
     appYaEsta: 'Already on the board', appCerrada: 'Not open: opens it',
     terminalSub: 'Shell, Claude Code, Codex or Gemini', agenteSub: 'Copilot, Aider… or add one',
-    menuTablero: 'Add here', vista: 'Preview', vistaSub: 'A page served on this computer',
+    menuTablero: 'Add here', vista: 'Preview', vistaSub: 'A page served on this computer or an .html file',
   },
   barra: {
     necesitanTitulo: 'Jump to the next console that needs you, in Paddock or outside (N)',
@@ -677,10 +677,12 @@ export const S = {
   },
   // ---- Preview cards: a page served on this computer (a dev server), linked to a console
   vista: {
-    nombre: 'Preview', direccion: 'Address of a page on this computer', ph: 'localhost:5173',
+    nombre: 'Preview', direccion: 'Address of a page on this computer, or an .html file', ph: 'localhost:5173 or ~/site/index.html',
     atras: 'Back', recargar: 'Reload', fuera: 'Open in the browser', inspector: 'Inspector (DevTools)', opciones: 'Options',
-    vacia: 'Type a local address above', vaciaSub: 'Only pages served on this computer: localhost, 127.0.0.1 or [::1], any port.',
-    soloLocal: 'A preview only shows pages on this computer (localhost, 127.0.0.1 or [::1]).',
+    vacia: 'Type a localhost address or open an .html file', vaciaSub: 'Pages served on this computer (localhost, 127.0.0.1 or [::1], any port) or local .html files.',
+    soloLocal: 'A preview only shows pages on this computer (localhost, 127.0.0.1 or [::1]) or local .html files.',
+    abrirArchivo: 'Open file…', elegirTitulo: 'Open an HTML file', vivo: 'live', vivoTitulo: 'Live: reloads when a file in this folder changes',
+    noExiste: 'File not found', noHtml: 'Only .html or .htm files can be previewed.', carpetaRaiz: 'Put the page in its own folder: a preview may read everything next to it, so not the whole disk or home folder.',
     falla: 'Nothing answered at this address', fallaSub: (u) => `${u} · is the dev server running? Then press Reload.`,
     enlazar: 'Link to a console…', enlazarTitulo: 'Link this preview to', desenlazar: (n) => `Unlink from ${n}`, irConsola: (n) => `Go to ${n}`,
     enlazada: (n) => `Linked to ${n}`, abrirDe: (u) => `Open a preview of ${u}`, descartar: 'Dismiss',
