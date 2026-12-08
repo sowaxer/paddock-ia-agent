@@ -134,7 +134,8 @@ With the keyboard on the board (not in a terminal, input, dialog or the order ba
 | D · F | Focus mode (card fills the window) · back to the board. Shift F enlarges a card |
 | 1...9 | Focus card number n. Tab and Shift Tab: next and previous card |
 | N · O | Next card that needs you · next outside card that needs you |
-| / · Ctrl K · Ctrl Shift B | Order bar |
+| Ctrl K · Ctrl Shift E | Search everything (command palette; Ctrl Shift E also inside a terminal) |
+| / · Ctrl Shift B | Order bar |
 | M | Pit wall |
 | 0 · + · - | Fit everything · zoom |
 | Ctrl G | Group selected consoles into a team |

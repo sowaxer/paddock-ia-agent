@@ -233,6 +233,7 @@ export const S = {
     titulo: 'Keyboard shortcuts', cerrar: 'Close', pestanaAtajos: 'Shortcuts', pestanaGuia: 'Guide',
     guia: [
       ['Board', [
+        ['Search everything', 'Press Ctrl K (Ctrl Shift E inside a terminal) and type a few letters: any action, console, space, note or agent, without remembering where its icon lives. Enter runs it.'],
         ['Terminal vs Agent', 'Two buttons on the left. Terminal opens a plain shell or one of the built-in coding agents: Claude Code, Codex or Gemini. Agent opens any other AI you added, like GitHub Copilot CLI or Aider; Add agent… adds more in one click.'],
         ['Group', 'Opens 2 to 8 terminals at once, already grouped. Drag the group label to move them all together.'],
         ['App dock', 'Click an icon to open the app and get its block on the board. Right-click it to just open it. Right-click a group label to add an app to that group.'],
@@ -323,13 +324,14 @@ export const S = {
         ['Select text in a terminal', 'A floating button forwards it as an order to another console'],
       ]],
       ['Order bar', [
-        ['Ctrl K  ·  /  ·  Ctrl Shift B', 'Go to the order bar (Ctrl Shift B also works inside a terminal). “@Kira text” also reaches outside cards marked “orders” (started with paddock-run); “read-only” ones cannot take orders'],
+        ['/  ·  Ctrl Shift B', 'Go to the order bar (Ctrl Shift B also works inside a terminal). “@Kira text” also reaches outside cards marked “orders” (started with paddock-run); “read-only” ones cannot take orders'],
         ['@', 'Pick a console or team (↑ ↓ and Enter; you can mention several)'],
         ['↑ ↓', 'Order history'],
         ['Esc', 'Leave the bar'],
         ['Space', 'Hold it (outside a terminal) to dictate: the text goes into the bar, you press Enter'],
       ]],
       ['Board', [
+        ['Ctrl K  ·  Ctrl Shift E', 'Search everything: every action, console, outside session, space, note and agent to add, with its shortcut. Ctrl Shift E also works inside a terminal (there Ctrl K is the program’s “kill line”)'],
         ['0', 'Fit everything'],
         ['+  −', 'Zoom in / out'],
         ['Ctrl ,', 'Settings'],
@@ -343,7 +345,7 @@ export const S = {
         ['Drop or paste an image', 'Puts it on the board; draw over it with the pencil'],
       ]],
       ['Inside a terminal', [
-        ['Ctrl Shift W / B / N / G / M / F / O / 1…9', 'Same as Ctrl W, Ctrl K, N, Ctrl G, M, F, O and Ctrl 1…9 (without Shift those keys belong to the program: readline, vim…). Ctrl Shift K is “up”, not the order bar'],
+        ['Ctrl Shift W / B / N / G / M / F / O / 1…9', 'Same as Ctrl W, the order bar, N, Ctrl G, M, F, O and Ctrl 1…9 (without Shift those keys belong to the program: readline, vim…). Ctrl Shift K is “up”; Ctrl Shift E is the search (Ctrl K)'],
         ['Ctrl Shift C  ·  Ctrl V', 'Copy · paste (Ctrl C copies when text is selected)'],
       ]],
     ],
@@ -707,8 +709,23 @@ export const S = {
     cpu: 'CPU', pesado: 'Using most', encendida: 'On for', memoria: 'Memory', disco: 'Disk', bateria: 'Battery', cargando: 'charging', bajada: 'Download', subida: 'Upload',
     empezar: 'Start', pausa: 'Pause', seguir: 'Resume', reiniciar: 'Reset', terminado: 'Timer finished',
   },
+  // ---- command palette (Ctrl K on the board, Ctrl Shift E anywhere)
+  paleta: {
+    titulo: 'Search everything', buscar: 'Search actions, consoles, spaces, notes, agents…', nada: 'Nothing matches',
+    elegir: 'choose', abrir: 'open', cerrar: 'close',
+    grupos: { recientes: 'Recent', acciones: 'Actions', consolas: 'Consoles and outside sessions', espacios: 'Spaces', notas: 'Notes', catalogo: 'Agents to add' },
+    nuevaClaude: 'New Claude Code', nuevaShell: 'New plain shell', grupoSub: '2 to 8 terminals at once, grouped',
+    notaSub: 'A sticky note in the middle of the view', listaSub: 'A checklist in the middle of the view', dibujarSub: 'Pencil on the board',
+    musicaSub: 'What is playing on this computer', widget: 'Widget', pausaSub: 'Freeze or thaw every console in Paddock',
+    siguiente: 'Go to the next that needs you', ordenar: 'Sort', layoutsSub: 'Ready-made arrangements of terminals',
+    encuadrar: 'Fit everything', barraOrden: 'Order bar', espacioNuevo: 'New space',
+    mapaSub: 'Every console, by state', memoriaSub: 'What each project remembers', usoSub: 'Tokens and limits per account',
+    sistemaSub: 'CPU and memory of every terminal', personalizarSub: 'Hide, move and restyle the blocks', guia: 'Guide',
+    consola: 'Console', afuera: 'Outside session', espacio: 'Space', espacioActual: 'Current space',
+    nota: (carpeta) => (carpeta ? `Note · ${carpeta}` : 'Note'), agregar: (n) => `Add ${n}…`, noInstalado: 'Not installed yet · opens the Agent panel',
+  },
   agregarApp: {
-    boton: 'Add an app to the dock', titulo: 'Add to the dock', sub: 'Any app on this computer, a command or a website',
+    boton:'Add an app to the dock', titulo: 'Add to the dock', sub: 'Any app on this computer, a command or a website',
     tituloTablero: 'Show an app on the board', subTablero: 'It opens as a live block, like an agent',
     buscar: 'Search apps', cargando: 'Looking for apps…', nada: 'No app with that name',
     comando: 'Command', web: 'Website', nombre: 'Name', comandoEj: 'e.g. obsidian or flatpak run org.gimp.GIMP', agregar: 'Add',

@@ -2344,3 +2344,26 @@ body.arrastrando .vista-web, .paneando .vista-web, .nodo.vista.moviendo .vista-w
 .mencion[data-estado=pausada] i, [data-estado=pausada] > .mini-estado i { background: var(--rojo-fuerte); }
 .wg-stats.con-pausa { grid-template-columns: repeat(4, 1fr); }
 .wg-stat.pau b { color: var(--rojo-fuerte); }
+
+/* Command palette (Ctrl K): a centered square panel, black and red, square corners. */
+.velo-paleta { place-items: start center; padding-top: 12vh; }
+.flotante.paleta { position: relative; width: min(600px, calc(100vw - 48px)); height: min(600px, 76vh); padding: 0; border-radius: 0; display: flex; flex-direction: column; overflow: hidden; animation: none; }
+.paleta .pal-cab { flex: none; display: flex; align-items: center; gap: 10px; padding: 0 12px; height: 48px; border-bottom: 1px solid var(--borde-2); color: var(--tx-3); }
+.paleta .pal-cab:focus-within { border-bottom-color: var(--rojo-fuerte); }
+.paleta .pal-campo { flex: 1; min-width: 0; height: 100%; border: 0; background: none; color: var(--tx); font: 500 15px/1 var(--sans); outline: none; }
+.paleta .pal-campo::placeholder { color: var(--tx-3); }
+.paleta kbd { border-radius: 0; }
+.paleta .pal-lista { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 6px 8px; }
+.paleta .pal-grupo .titulo-sec { padding: 10px 8px 4px; }
+.paleta .pal-fila { border-radius: 0; cursor: default; border-left: 2px solid transparent; }
+.paleta .pal-fila > svg { flex: none; color: var(--tx-3); }
+.paleta .pal-fila.sel { background: var(--hover-2); border-left-color: var(--rojo-fuerte); }
+.paleta .pal-fila.sel > svg { color: var(--rojo-fuerte); }
+.paleta .pal-atajo { flex: none; display: inline-flex; gap: 2px; color: var(--tx-3); font-size: 11px; }
+.paleta .pal-punto { flex: none; width: 8px; height: 8px; margin: 0 3px; background: var(--tx-3); }
+.paleta .pal-punto[data-estado=trabajando] { background: var(--acento); }
+.paleta .pal-punto[data-estado=necesita] { background: var(--ambar); }
+.paleta .pal-punto[data-estado=listo] { background: var(--verde, #9FCB8B); }
+.paleta .pal-punto[data-estado=error], .paleta .pal-punto[data-estado=pausada] { background: var(--rojo-fuerte); }
+.paleta .pal-vacio { padding: 24px 12px; color: var(--tx-3); font-size: 13px; }
+.paleta .pal-pie { flex: none; display: flex; align-items: center; gap: 4px; padding: 8px 12px; border-top: 1px solid var(--borde); color: var(--tx-3); font-size: 11px; }

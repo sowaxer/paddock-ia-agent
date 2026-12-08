@@ -51,6 +51,8 @@ import { esIdTarjetaApp } from './apps-core.js';
 import { crearTeclas, desplazar } from './teclas-hypr.js';
 import { contexto as contextoTeclado, resolver as resolverTecla, ciclo as cicloItems } from './teclas-tablero.js';
 import { candidatasExternas, siguienteNecesita, itemsTablero, vecinoItem } from './externas-core.js';
+import { crearPaleta } from './paleta.js';
+import { accionesPaleta } from './paleta-acciones.js';
 
 const info = await window.paddock.info();
 document.title = info.nombre;
@@ -664,6 +666,33 @@ if (info.plataforma !== 'darwin') {
   $('.barra').addEventListener('dblclick', (e) => { if (!e.target.closest('button, .pildora')) window.paddock.ventana.accion('maximizar'); });
 } else $('#controles').remove();
 
+// ---------- command palette (Ctrl K on the board, Ctrl Shift E anywhere): every action, console, space, note and catalog agent ----------
+const ctxPaleta = {
+  abrirTerminal, abrirAgente, nuevaPorDefecto, nuevaShell, abrirGrupo: () => $('#b-grupo').click(),
+  nodo: (t) => nodos.nuevo(t), dibujar: () => nodos.usar('lapiz'), imagen: () => pedirImagen(), vista: () => nodos.vista(''), musica: () => nodos.musica(), widget: (w) => nodos.widget(w),
+  app: () => menuApps(innerWidth / 2 - 140, innerHeight / 3), hayPausa: () => document.body.classList.contains('hay-pausa'), alternarPausa, saltarSiguiente,
+  layouts: () => presets.abrir($('#b-presets')), encuadrar: () => encuadrarTodo(), barraOrden: () => barraOrden.enfocar(), nuevoEspacio,
+  mapa: () => { if (!mapa.abierto) alternarMapa(); }, memoria: () => { rendimiento.cerrar(); memoria.abrir(); }, uso: () => { rendimiento.cerrar(); usoPanel.abrir(); }, sistema: () => rendimiento.abrir(),
+  personalizar: () => interfaz.abrir(), ajustes: (tab) => { if (!tab) { if (!panel.abierto) alternarAjustes(); return; } mapa.cerrar(); usoPanel.cerrar(); memoria.cerrar(); rendimiento.cerrar(); panel.abrirEn(tab); },
+  ayuda: (p) => ayuda.abrir(p), recorrido: () => recorrido.abrir(),
+};
+const paleta = crearPaleta({
+  items: () => [
+    ...accionesPaleta(ctxPaleta),
+    ...consolas.ordenadas().map((c) => ({ id: 'consola:' + c.id, grupo: 'consolas', txt: c.nombre, estado: c.estado, claves: `${(c.agente && c.agente.nombre) || ''} ${c.cwd || ''}`,
+      sub: [S.estados[c.estado] || '', (c.agente && c.agente.nombre) || S.paleta.consola, (espacios.porId(c.espacio) || {}).nombre || ''].filter(Boolean).join(' · '), fn: () => consolas.irA(c) })),
+    ...externasUi.tarjetas().map((c) => ({ id: 'externa:' + c.id, grupo: 'consolas', txt: c.nombre, estado: c.estado, claves: `${c.carpeta || ''} ${c.tipo || 'claude'}`,
+      sub: [S.estados[c.estado] || '', c.tipo === 'app' ? S.riel.app : S.paleta.afuera, (espacios.porId(c.espacio) || {}).nombre || ''].filter(Boolean).join(' · '), fn: () => saltarAExterna(c) })),
+    ...espacios.lista.map((e) => ({ id: 'espacio:' + e.id, grupo: 'espacios', txt: e.nombre, ic: 'carpeta', sub: e.id === espacios.activo ? S.paleta.espacioActual : S.paleta.espacio, claves: e.cwd || '', fn: () => cambiarEspacio(e.id) })),
+    ...Array.from({ length: obsidian.notas }, (_, i) => obsidian.nota(i)).filter(Boolean).map((n) => ({ id: 'nota:' + n.r, grupo: 'notas', txt: n.t, ic: 'nube', sub: S.paleta.nota(n.c), claves: n.r,
+      fn: () => window.paddock.boveda.abrir(n.r).catch((e) => avisoT4(String((e && e.message) || e), 'mal')) })),
+  ],
+  // Agents of the catalog not added yet: "Add Copilot…" adds it (when installed) and opens the Agent panel.
+  extra: async () => (await window.paddock.ajustes.catalogo().catch(() => [])).filter((a) => !a.agregado).map((a) => ({ id: 'catalogo:' + a.id, grupo: 'catalogo', txt: S.paleta.agregar(a.nombre), ic: 'chispa',
+    sub: a.instalado ? a.comando : S.paleta.noInstalado, claves: `${a.nombre} ${a.comando} agent`,
+    fn: async () => { if (a.instalado) { const l = await window.paddock.ajustes.agregarCatalogo(a.id).catch(() => null); if (l) estado.agentes = l; } abrirAgente(); } })),
+});
+
 // ---------- keyboard ----------
 // Inside a terminal only Ctrl+Shift shortcuts work (plus Ctrl+T, Ctrl+, and Ctrl+Tab); outside, plain Ctrl and single-key ones work too.
 // Ctrl+Shift: F focus mode · arrows / H J K L nearest console · 1…9 console n · T picker · O outside list · B order bar · N next that needs you.
@@ -767,6 +796,7 @@ addEventListener('keydown', (e) => {
   if (mod && k === 't') { e.preventDefault(); if (e.shiftKey) abrirTerminal(); else { selector.cerrar(); nuevaPorDefecto(); } return; }
   if (mod && e.shiftKey && k === 'a') { e.preventDefault(); abrirAgente(); return; }
   if (mod && e.key === ',') { e.preventDefault(); alternarAjustes(); return; }
+  if (mod && e.shiftKey && k === 'e') { e.preventDefault(); paleta.alternar(); return; }   // command palette, from anywhere (also inside a terminal)
   const enTerminal = !!(document.activeElement && document.activeElement.closest('.xterm'));
   const escribiendo = !enTerminal && document.activeElement && document.activeElement.closest('input, textarea, .flotante, .panel, .dialogo, .velo-dialogo');
   if (escribiendo) return;
@@ -775,7 +805,7 @@ addEventListener('keydown', (e) => {
   if (mod && (e.shiftKey || !enTerminal)) {
     if (e.shiftKey && e.key === 'Escape') { e.preventDefault(); alTablero(); return; }   // Keyboard from an xterm back to the board
     if (k === 'w') { e.preventDefault(); if (consolas.enfocada) consolas.cerrarEnfocada(); return; }
-    if (k === 'k' && !e.shiftKey) { e.preventDefault(); barraOrden.enfocar(); return; }   // Ctrl+K (without Shift) focuses the order bar; the bar is Ctrl+Shift+B
+    if (k === 'k' && !e.shiftKey) { e.preventDefault(); paleta.abrir(); return; }   // Ctrl+K (outside a terminal, where it is readline's kill-line): the command palette
     if (e.shiftKey && k === 'b') { e.preventDefault(); barraOrden.enfocar(); return; }
     if (e.shiftKey && (DIRECCION[e.key] || DIRECCION[k])) { e.preventDefault(); saltarAItem(vecinaUnificada(DIRECCION[e.key] || DIRECCION[k])); return; }
     if (e.shiftKey && k === 'f') { e.preventDefault(); alternarFoco(); return; }

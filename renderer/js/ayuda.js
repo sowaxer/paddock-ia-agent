@@ -12,7 +12,8 @@ export function crearAyuda({ alTour = null } = {}) {
   const cambiar = (p) => { if (pestana === p) return; pestana = p; const e = el; el = null; if (e) e.remove(); removeEventListener('keydown', tecla, true); abrir(); };
   const cerrar = () => { if (!el) return; const e = el; el = null; removeEventListener('keydown', tecla, true); e.classList.add('saliendo'); setTimeout(() => e.remove(), 140); };
   const tecla = (e) => { if (e.key === 'Escape' || e.key === '?') { e.preventDefault(); e.stopPropagation(); cerrar(); } };
-  function abrir() {
+  function abrir(p) {
+    if (p === 'atajos' || p === 'guia') { if (el && pestana !== p) { cambiar(p); return; } pestana = p; }
     if (el) return;
     el = h('div', { class: 'velo-dialogo', on: { pointerdown: (e) => { if (e.target === el) cerrar(); } } },
       h('div', { class: 'dialogo ayuda', role: 'dialog', 'aria-modal': 'true', 'aria-label': S.ayuda.titulo },

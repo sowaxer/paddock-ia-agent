@@ -128,7 +128,8 @@ Con el teclado en el tablero (no escribiendo en una terminal, campo, diálogo o 
 | D · F | Modo foco (la tarjeta llena la ventana) · volver al tablero. Shift F agranda una tarjeta |
 | 1...9 | Enfocar la tarjeta número n. Tab y Shift Tab: siguiente y anterior |
 | N · O | Próxima tarjeta que te necesita · próxima tarjeta de afuera que te necesita |
-| / · Ctrl K · Ctrl Shift B | Barra de órdenes |
+| Ctrl K · Ctrl Shift E | Buscar todo (paleta de comandos; Ctrl Shift E también dentro de una terminal) |
+| / · Ctrl Shift B | Barra de órdenes |
 | M | Muro de boxes (Pit wall) |
 | 0 · + · - | Encuadrar todo · zoom |
 | Ctrl G | Agrupar las consolas seleccionadas en un equipo |
