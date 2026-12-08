@@ -176,6 +176,9 @@ const selector = crearSelector({
     if (cwd) estado.ajustes.recientes = [cwd, ...estado.ajustes.recientes.filter((r) => r !== cwd)].slice(0, 6);
   },
 });
+// Two rail buttons, two panels: Terminal (Shell, Claude Code, Codex, Gemini) and Agent (every other AI the person added, and the catalog).
+const abrirTerminal = () => selector.abrir($('#b-terminal'), { modo: 'terminal' });
+const abrirAgente = () => selector.abrir($('#b-nueva'), { modo: 'agentes' });
 
 // ---------- settings ----------
 const panel = crearPanel({
@@ -263,9 +266,9 @@ function barra() {
   pintarFreno();
   const nec = consolas.necesitan(), necTodas = nec + (externasUi ? externasUi.necesitan() : 0);   // Paddock consoles + outside sessions
   $('#necesitan').hidden = !necTodas; $('#necesitan-n').textContent = necTodas; $('#necesitan-txt').textContent = S.barra.necesitan(necTodas);
-  // The same count on the Agent button of the left rail.
-  $('#b-nueva-n').hidden = !necTodas; $('#b-nueva-n').textContent = necTodas > 99 ? '99+' : necTodas;
-  $('#b-nueva').setAttribute('aria-label', necTodas ? `${S.barra.nuevaConsola} (${necTodas} ${S.barra.necesitan(necTodas)})` : S.barra.nuevaConsola);
+  // The same count on the Terminal button of the left rail (where Claude Code lives; one badge, not split per button).
+  $('#b-terminal-n').hidden = !necTodas; $('#b-terminal-n').textContent = necTodas > 99 ? '99+' : necTodas;
+  $('#b-terminal').setAttribute('aria-label', necTodas ? `${S.barra.nuevaConsola} (${necTodas} ${S.barra.necesitan(necTodas)})` : S.barra.nuevaConsola);
   const pend = consolas.pendientesRetomar();
   $('#banner-retomar').hidden = pend < 2; $('#retomar-txt').textContent = S.barra.retomarBanner(pend);
   document.body.classList.toggle('hay-necesita', necTodas > 0);
@@ -410,7 +413,7 @@ const alAfuera = (ag, op = {}) => ag.id === 'claude' && !op.dentro && !op.orques
 // board when new agents open inside or there is no Hyprland.
 async function nuevaShell() {
   const ag = estado.agentes.find((a) => a.id === 'shell' && a.instalado) || null;
-  if (!ag) { selector.abrir($('#b-nueva')); return null; }
+  if (!ag) { abrirTerminal(); return null; }
   const f = consolas.enfocada && consolas.visible(consolas.enfocada) ? consolas.enfocada : null;
   const cwd = (f && f.cwd) || espacios.actual().cwd || estado.ajustes.recientes[0] || estado.ajustes.carpeta || home;
   if (estado.ajustes.abrirAgentes !== 'dentro' && await abrirAfuera(ag, cwd)) return null;
@@ -422,7 +425,7 @@ async function nuevaShell() {
 // Ctrl+T: Claude Code in the folder of the focused console (or the folder of this space), no picker, and the keyboard goes to it.
 async function nuevaPorDefecto() {
   const ag = estado.agentes.find((a) => a.id === 'claude' && a.instalado) || null;
-  if (!ag) { avisoT4(S.teclado.sinAgente, 'mal', 4000); selector.abrir($('#b-nueva')); return null; }
+  if (!ag) { avisoT4(S.teclado.sinAgente, 'mal', 4000); abrirTerminal(); return null; }
   const f = consolas.enfocada && consolas.visible(consolas.enfocada) ? consolas.enfocada : null;
   const cwd = (f && f.cwd) || espacios.actual().cwd || estado.ajustes.recientes[0] || estado.ajustes.carpeta || home;
   if (alAfuera(ag) && await abrirAfuera(ag, cwd)) return null;
@@ -568,7 +571,7 @@ const recorrido = crearRecorrido();
 let ocultoAntes = null;   // the screen before the welcome's "Make it yours" preview, to put back on Skip
 const bienvenida = crearBienvenida({
   estado: () => estado, home, notas: () => obsidian.notas, elegirBoveda, guardarAjustes: async (c) => { estado.ajustes = await window.paddock.ajustes.guardar(c); panel.refrescar(); },
-  abrirSelector: () => selector.abrir($('#b-nueva')),
+  abrirSelector: () => abrirTerminal(),
   // "Make it yours": Everything / Clean / Minimal hide nothing, a few or most blocks (previewed live; Customize undoes any of it).
   ponerPantalla: async (id) => { if (ocultoAntes === null) ocultoAntes = estado.ajustes.oculto || []; await guardarAj({ oculto: PANTALLAS_INICIO[id] || [], pantalla: '' }); interfaz.aplicar(); },
   alTerminar: async ({ widgets = [], tour = false, saltada = false } = {}) => {
@@ -584,7 +587,8 @@ const bienvenida = crearBienvenida({
 const voz = crearVoz({ barra: barraOrden, ajustes: () => estado.ajustes, avisar: (t, tipo, ms, acc) => barraOrden.mostrarAviso(t, tipo, ms, acc), abrirAjustes: () => { if (!panel.abierto) alternarAjustes(); panel.abrirEn('voz'); } });
 $('#b-uso').addEventListener('click', () => { rendimiento.cerrar(); usoPanel.alternar(); });
 $('#b-memoria').addEventListener('click', () => { rendimiento.cerrar(); memoria.alternar(); });
-$('#b-nueva').addEventListener('click', (e) => selector.abrir(e.currentTarget));
+$('#b-terminal').addEventListener('click', () => abrirTerminal());
+$('#b-nueva').addEventListener('click', () => abrirAgente());
 $('#b-grupo').addEventListener('click', (e) => selector.abrir(e.currentTarget, { titulo: S.grupo.selector, explica: S.grupo.explica, cantidad: true, sinOrquestador: true, alElegir: async (ag, cwd, op) => {
   if (!op.worktree) return presets.aplicarGrupo(op.cantidad, ag, cwd);
   const cada = [];   // "Each in its own worktree": one automatic branch per terminal (claude-code, claude-code-2…)
@@ -631,7 +635,8 @@ $('#tablero').addEventListener('contextmenu', (e) => {
   const cx = e.clientX, cy = e.clientY, p = tablero.aMundo(cx, cy);
   const crear = (herr) => () => { nodos.usar(herr); $('#tablero').dispatchEvent(new PointerEvent('pointerdown', { button: 0, clientX: cx, clientY: cy, bubbles: true, cancelable: true })); };
   menuApp(cx + 2, cy + 2, [
-    { txt: S.riel.agente, sub: S.riel.terminalSub, ic: 'nuevaConsola', fn: () => selector.abrir($('#b-nueva')) },
+    { txt: S.riel.terminal, sub: S.riel.terminalSub, ic: 'nuevaConsola', fn: () => abrirTerminal() },
+    { txt: S.riel.agente, sub: S.riel.agenteSub, ic: 'chispa', fn: () => abrirAgente() },
     { txt: S.riel.app, sub: S.riel.appTitulo, ic: 'apps', fn: () => menuApps(cx + 2, cy + 2) },
     { txt: S.riel.vista, sub: S.riel.vistaSub, ic: 'globo', fn: () => nodos.vista('', { donde: p }) },
     { txt: S.riel.musica, ic: 'musica', fn: () => nodos.musica() },
@@ -755,8 +760,9 @@ addEventListener('keydown', (e) => {
   if (e.defaultPrevented) return;
   const mod = (e.ctrlKey || e.metaKey) && !e.altKey, k = e.key.toLowerCase();
   if (document.querySelector('.velo-dialogo')) return; // with a dialog open, shortcuts do nothing (Ctrl+T must not open a console behind it)
-  // Ctrl+T: Claude Code right away; Ctrl+Shift+T: the picker (agent and folder).
-  if (mod && k === 't') { e.preventDefault(); if (e.shiftKey) selector.abrir($('#b-nueva')); else { selector.cerrar(); nuevaPorDefecto(); } return; }
+  // Ctrl+T: Claude Code right away; Ctrl+Shift+T: the Terminal panel; Ctrl+Shift+A: the Agent panel.
+  if (mod && k === 't') { e.preventDefault(); if (e.shiftKey) abrirTerminal(); else { selector.cerrar(); nuevaPorDefecto(); } return; }
+  if (mod && e.shiftKey && k === 'a') { e.preventDefault(); abrirAgente(); return; }
   if (mod && e.key === ',') { e.preventDefault(); alternarAjustes(); return; }
   const enTerminal = !!(document.activeElement && document.activeElement.closest('.xterm'));
   const escribiendo = !enTerminal && document.activeElement && document.activeElement.closest('input, textarea, .flotante, .panel, .dialogo, .velo-dialogo');
@@ -876,7 +882,9 @@ if (new URLSearchParams(location.search).get('prueba') === '1') {
     solapadas: () => consolas.solapadas(),
     encuadrar: () => encuadrarTodo(false),
     enfocar: (i) => consolas.enfocar(creadas[i] || null),
-    abrirSelector: () => selector.abrir($('#b-nueva')),
+    abrirSelector: () => abrirTerminal(),
+    abrirAgente: () => abrirAgente(),
+    selectorModo: () => selector.modo,
     abrirAjustes: () => panel.abrir(),
     // Workspaces, teams, presets, mission map
     espacios: () => espacios.lista.map((e) => ({ id: e.id, nombre: e.nombre, cwd: e.cwd, n: consolas.delEspacio(e.id).length, vivas: consolas.delEspacio(e.id).filter((c) => c.pty != null).length, activo: e.id === espacios.activo })),

@@ -54,7 +54,7 @@ async function t9({ win, js, datos, RAIZ, guardar, hasta: hastaBase, espera, tmp
   fs.writeFileSync(agPath, JSON.stringify(agentes)); await js('__paddock.recargarAjustes()');
 
   // ================= rails: every tool visible, each with its name =================
-  const visibles = async () => js(`['b-seleccionar','b-nueva','b-app','b-musica','b-nota','b-lista','b-lapiz','b-imagen','b-sistema','b-mapa','b-rendimiento','b-uso','b-memoria','b-presets','b-ajustes'].filter((id) => { const e = document.getElementById(id), r = e.getBoundingClientRect(); return getComputedStyle(e).display !== 'none' && r.width > 0; })`);
+  const visibles = async () => js(`['b-seleccionar','b-terminal','b-nueva','b-app','b-musica','b-nota','b-lista','b-lapiz','b-imagen','b-sistema','b-mapa','b-rendimiento','b-uso','b-memoria','b-presets','b-ajustes'].filter((id) => { const e = document.getElementById(id), r = e.getBoundingClientRect(); return getComputedStyle(e).display !== 'none' && r.width > 0; })`);
   comprobar((await visibles()).length === 15, 'both rails show every tool');
   comprobar(await js(`[...document.querySelectorAll('.riel-nom')].every((n) => n.textContent.trim() && n.scrollWidth <= n.clientWidth + 1)`), 'every rail tool has a readable name that fits');
 

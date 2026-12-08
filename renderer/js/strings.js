@@ -12,7 +12,7 @@ export const S = {
     guardarPerfil: 'Save as profile…', guardarPerfilPrimero: 'Save this screen as a profile…', guardarPerfilAyuda: 'Keeps what is hidden, the order and the places, so you can switch back in one click',
     nombrePerfil: 'Profile name', nombrePerfilEj: 'e.g. Code, Study, Present', quitar: (n) => `Remove ${n}`, volver: (n) => `Bring back ${n}`, mostrarTodo: 'Show everything',
     grupos: { izq: 'Tools on the left', arriba: 'Top bar', abajo: 'Bottom' },
-    nombres: { nueva: 'Agent', grupo: 'Group', app: 'App', musica: 'Music', nota: 'Note', lista: 'Checklist', lapiz: 'Draw', imagen: 'Image', borrar: 'Delete', presets: 'Layouts', widgets: 'Widgets drawer',
+    nombres: { terminal: 'Terminal', nueva: 'Agent', grupo: 'Group', app: 'App', musica: 'Music', nota: 'Note', lista: 'Checklist', lapiz: 'Draw', imagen: 'Image', borrar: 'Delete', presets: 'Layouts', widgets: 'Widgets drawer',
       carpeta: 'Folder', memoria: 'Memory', espacios: 'Spaces', sistema: 'System', uso: 'Usage', activas: 'Active count', pausa: 'Pause all', dock: 'App dock', orden: 'Order bar', zoom: 'Zoom', atajos: 'Shortcuts' },
     boton: 'Customize the screen', riel: 'Customize',
   },
@@ -28,21 +28,21 @@ export const S = {
   },
   riel: {
     agregarAria: 'Add to the board', verAria: 'See and arrange',
-    elegir: 'Select', agente: 'Agent', grupo: 'Group', app: 'App', musica: 'Music', nota: 'Note', lista: 'Checklist', kanban: 'Kanban', texto: 'Text', dibujar: 'Draw', imagen: 'Image',
+    elegir: 'Select', terminal: 'Terminal', agente: 'Agent', grupo: 'Group', app: 'App', musica: 'Music', nota: 'Note', lista: 'Checklist', kanban: 'Kanban', texto: 'Text', dibujar: 'Draw', imagen: 'Image',
     reloj: 'Clock', sistema: 'System', red: 'Network', temporizador: 'Timer', calendario: 'Calendar',
     mapa: 'Pit wall', rendimiento: 'System', uso: 'Usage', memoria: 'Memory', ordenar: 'Layouts', ajustes: 'Settings',
     appTitulo: 'Show an app on the board', imagenTitulo: 'Add an image from a file', borrar: 'Delete', borrarTitulo: 'Delete the selected card (or press Del)',
     rendimientoTitulo: 'Performance: CPU and memory of every terminal and app',
     appsTitulo: 'Show on the board', appsAjustes: 'App icons…',
     appYaEsta: 'Already on the board', appCerrada: 'Not open: opens it',
-    terminalSub: 'Claude, Shell or another agent',
+    terminalSub: 'Shell, Claude Code, Codex or Gemini', agenteSub: 'Copilot, Aider… or add one',
     menuTablero: 'Add here', vista: 'Preview', vistaSub: 'A page served on this computer',
   },
   barra: {
     necesitanTitulo: 'Jump to the next console that needs you, in Paddock or outside (N)',
     necesitan: (n) => plural(n, 'needs you', 'need you'),
     activas: 'active',
-    atajosNombre: 'Shortcuts', nuevaConsola: 'New console (Ctrl+T opens Claude Code in a real terminal; Ctrl+Shift+T lets you pick)', seleccionar: 'Select (Esc)', ajustes: 'Settings (Ctrl+,)',
+    atajosNombre: 'Shortcuts', nuevaConsola: 'New terminal: Shell, Claude Code, Codex or Gemini (Ctrl+T opens Claude Code right away; Ctrl+Shift+T lets you pick)', nuevoAgente: 'New agent: any other AI you added, or add one (Ctrl+Shift+A)', seleccionar: 'Select (Esc)', ajustes: 'Settings (Ctrl+,)',
     atajos: 'Shortcuts (?)', alejar: 'Zoom out (−)', acercar: 'Zoom in (+)', encuadrar: 'Fit everything (0)',
     minimizar: 'Minimize', maximizar: 'Maximize', restaurar: 'Restore', cerrar: 'Close',
     zoom: 'Zoom', herramientas: 'Tools', tablero: 'Board',
@@ -202,7 +202,10 @@ export const S = {
   // ---- selector (new console)
   selector: {
     titulo: 'New console', carpeta: 'Works in', carpetaExplica: 'The AI can read and change the files in this folder.', opciones: 'Options',
-    explica: 'Pick a terminal or an AI agent.', casa: 'Home folder', otraCarpeta: 'Other folder…', dialogoCarpeta: 'Working folder',
+    explica: 'Pick a terminal or an AI agent.',
+    tituloTerminal: 'New terminal', explicaTerminal: 'A plain shell or one of the built-in coding agents.',
+    tituloAgente: 'New agent', explicaAgente: 'Any other AI that runs in a terminal: the ones you added, or add one.',
+    agentesVacio: 'No agents added yet. Pick one below: if it is installed, one click adds it.', casa: 'Home folder', otraCarpeta: 'Other folder…', dialogoCarpeta: 'Working folder',
     noInstalado: 'not installed', noEnPath: (c) => `"${c}" is not in the PATH`, shellDeInicio: 'login shell',
     dentro: 'Inside Paddock', dentroAyuda: 'A console on the board instead of a real terminal (Claude Code only)',
     dentroOtro: 'This agent always opens on the board; only Claude Code can open in a real terminal',
@@ -230,9 +233,11 @@ export const S = {
     titulo: 'Keyboard shortcuts', cerrar: 'Close', pestanaAtajos: 'Shortcuts', pestanaGuia: 'Guide',
     guia: [
       ['Board', [
-        ['Agent', 'Opens a real terminal with the agent you pick (Claude Code, Codex, Gemini or a shell). Add agent… adds GitHub Copilot CLI, Aider, Amp, Qwen Code and other terminal agents in one click.'],
+        ['Terminal vs Agent', 'Two buttons on the left. Terminal opens a plain shell or one of the built-in coding agents: Claude Code, Codex or Gemini. Agent opens any other AI you added, like GitHub Copilot CLI or Aider; Add agent… adds more in one click.'],
         ['Group', 'Opens 2 to 8 terminals at once, already grouped. Drag the group label to move them all together.'],
         ['App dock', 'Click an icon to open the app and get its block on the board. Right-click it to just open it. Right-click a group label to add an app to that group.'],
+        ['Preview', 'Shows a page on this computer, a localhost address or an .html file, live on the board. Right-click the board › Preview, click "Open preview" on a console that prints a localhost address, or type paddock preview <url> in a terminal.'],
+        ['Pause all / Resume all', 'Freezes every console in Paddock at once, and their laps, so nothing keeps running while you are away. Press Ctrl Shift P (or the pause button on top); paused cards show a "Paused" badge. Same keys to resume.'],
         ['Obsidian cloud', 'Each dot is a note of your vault. Red dots are notes a terminal is using, joined to it by a thread.'],
       ]],
       ['Panels', [
@@ -241,6 +246,10 @@ export const S = {
         ['Laps', 'Repeats an order until its goal is met, then stops by itself.'],
         ['Layouts', 'Ready-made arrangements of terminals around the cloud, and the ones you save.'],
         ['Monitor · Usage · Memory', 'Machine load, tokens and limits per account, and what each project remembers.'],
+      ]],
+      ['Code and git', [
+        ['New worktree', 'An option when you open a console: the agent gets its own copy of the project on its own branch, so it never touches the other agents’ files. When it is done, use Merge, Open PR or Remove on its card.'],
+        ['Commit & push', 'Saves your changes to git and sends them to GitHub in one step. Open the Git panel, click Commit…, write what changed and click Commit & push.'],
       ]],
       ['Lines and colors', [
         ['Solid thin line', 'Connection: a terminal is linked to the cloud or to a note.'],
@@ -254,7 +263,8 @@ export const S = {
     grupos: [
       ['Consoles', [
         ['Ctrl T', 'New Claude Code in the current folder, no questions asked (also inside a terminal). By default it opens in a REAL terminal (Hyprland + paddock-run) and appears here as an outside card; Settings › Open new agents = Inside Paddock makes it a console on the board'],
-        ['Ctrl Shift T', 'New agent, choosing the agent and folder (switch “Inside Paddock” for a console on the board)'],
+        ['Ctrl Shift A', 'New agent: the Agent panel (Copilot, Aider… the ones you added, or add one), with the folder'],
+        ['Ctrl Shift T', 'New terminal: the Terminal panel (Shell, Claude Code, Codex, Gemini), choosing the folder (switch “Inside Paddock” for a console on the board)'],
         ['Ctrl W', 'Close the focused console (asks first)'],
         ['Ctrl Shift 1…9  ·  Ctrl 1…9', 'Focus card number 1…9 of this space, consoles first and then outside cards (the number is on its header). Without Shift only outside a terminal'],
         ['Ctrl Shift ← ↑ ↓ →  ·  Ctrl Shift H J K L', 'Focus the nearest console or outside card in that direction (the camera follows, at about 100 %)'],

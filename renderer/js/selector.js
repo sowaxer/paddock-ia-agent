@@ -1,4 +1,6 @@
 // Small picker to create a console: choose an agent (from Settings) and a working folder (recent or from a dialog).
+// Two panels from two rail buttons: modo 'terminal' (Shell, Claude Code, Codex, Gemini) and modo 'agentes' (every other AI the
+// person added, plus "Add agent…" with the catalog). Without a modo (Group, layouts) every agent is listed, in both sections.
 // A click on an agent opens the console. Keyboard: ↑ ↓ to move, Enter to open, Esc to close.
 import { h, corta, base } from './dom.js';
 import { icono, fichaAgente } from './iconos.js';
@@ -15,7 +17,7 @@ const TERMINAL = ['shell', 'claude', 'codex', 'gemini'];
 
 export function crearSelector({ agentes, ajustes, home, alCrear, defecto = () => '', perfiles = () => [], alAgregarAgente = () => {}, catalogo = null, agregarCatalogo = null, alEditarAgente = () => {}, recargarAgentes = null, copiar = () => {} }) {
   let el = null, carpeta = '', sel = 0, filas = [], destino = alCrear, orquestador = false, dentro = false, cuantas = 3, memoria = false;
-  let abierta = '', vigia = 0, contAgentes = null, filaDentroEl = null;
+  let abierta = '', vigia = 0, contAgentes = null, filaDentroEl = null, modo = '';
   let worktree = false, campoRama = null, ayudaRama = null;   // "New worktree": its own branch and folder (campoRama: the branch name, '' = automatic)
   let contCatalogo = null, cat = null, catAbierta = '', vigiaCat = 0, buscaCat = null;   // "Add agent…": the catalog (Copilot, Aider…) opens under it; buscaCat: its search field   // abierta: id of the not-installed agent whose install tip is open
 
@@ -90,11 +92,12 @@ export function crearSelector({ agentes, ajustes, home, alCrear, defecto = () =>
 
   // ---- Catalog: known agents not added yet. Installed → one click adds it and selects it. Not installed → how to install it
   // (command with Copy, official page); while that tip is open the PATH is checked every few seconds and the row lights up by itself.
-  async function alternarCatalogo() {
+  // auto: opened by itself (Agent panel with no agents yet); then never jumps to the form when nothing is left to add.
+  async function alternarCatalogo(auto = false) {
     if (cat) { cat = null; catAbierta = ''; clearInterval(vigiaCat); vigiaCat = 0; pintarCatalogo(); return; }
     cat = catalogo ? await catalogo().catch(() => []) : [];
     if (!el) return;
-    if (!cat.some((c) => !c.agregado)) { cat = null; cerrar(); alAgregarAgente(); return; }   // nothing left to add: straight to the form
+    if (!cat.some((c) => !c.agregado)) { cat = null; if (!auto) { cerrar(); alAgregarAgente(); } return; }   // nothing left to add: straight to the form
     buscaCat = h('input', { class: 'cat-buscar', type: 'search', placeholder: S.selector.catBuscar, 'aria-label': S.selector.catBuscar, spellcheck: 'false', autocomplete: 'off',
       on: { input: () => pintarCatalogo() } });
     pintarCatalogo();
@@ -211,7 +214,7 @@ export function crearSelector({ agentes, ajustes, home, alCrear, defecto = () =>
     const elegida = filas[sel] ? filas[sel].ag.id : '';
     // Two sections: "Terminal" (the built-in command lines: Shell, Claude Code, Codex, Gemini) and "Agents" (every other AI the person added).
     const todos = agentes(), base = (ag) => TERMINAL.includes(ag.id);
-    const orden = [...TERMINAL.map((id) => todos.find((a) => a.id === id)).filter(Boolean), ...todos.filter((a) => !base(a))];
+    const orden = [...(modo === 'agentes' ? [] : TERMINAL.map((id) => todos.find((a) => a.id === id)).filter(Boolean)), ...(modo === 'terminal' ? [] : todos.filter((a) => !base(a)))];
     filas = orden.flatMap((ag) => [null, ...(ag.instalado ? perfiles().filter((p) => p.agente === ag.id) : [])].map((p) => {
       const f = h('button', { class: 'fila agente' + (p ? ' con-perfil' : '') + (ag.instalado ? '' : ' apagada') + (abierta === ag.id && !p ? ' abierta' : ''), title: ag.instalado ? `${ag.comando} ${ag.args.join(' ')}`.trim() : S.selector.noEnPath(ag.comando),
         ...(ag.instalado ? {} : { 'aria-expanded': String(abierta === ag.id) }) },
@@ -227,10 +230,12 @@ export function crearSelector({ agentes, ajustes, home, alCrear, defecto = () =>
     if (elegida) { const i = filas.findIndex((f) => f.ag.id === elegida && f.ag.instalado); if (i >= 0) sel = i; }
     const pintar = (lista) => lista.flatMap((f) => [f.el, !f.perfil && abierta === f.ag.id && !f.ag.instalado ? tipInstalar(f.ag) : '']).filter(Boolean);
     const deTerminal = filas.filter((f) => base(f.ag)), deAgentes = filas.filter((f) => !base(f.ag));
-    if (contAgentes) contAgentes.replaceChildren(
-      h('div', { class: 'titulo-sec sel-grupo' }, S.selector.secTerminal), ...pintar(deTerminal),
-      h('div', { class: 'titulo-sec sel-grupo' }, S.selector.secAgentes), ...pintar(deAgentes),
-      deAgentes.length ? '' : h('small', { class: 'sel-vacio' }, S.selector.secAgentesVacio));
+    // Each panel shows only its own rows (its title already names them); the shared list keeps both section titles.
+    if (contAgentes) contAgentes.replaceChildren(...(modo === 'terminal' ? pintar(deTerminal)
+      : modo === 'agentes' ? [...pintar(deAgentes), deAgentes.length ? '' : h('small', { class: 'sel-vacio' }, S.selector.agentesVacio)]
+      : [h('div', { class: 'titulo-sec sel-grupo' }, S.selector.secTerminal), ...pintar(deTerminal),
+        h('div', { class: 'titulo-sec sel-grupo' }, S.selector.secAgentes), ...pintar(deAgentes),
+        deAgentes.length ? '' : h('small', { class: 'sel-vacio' }, S.selector.secAgentesVacio)]));
     if (el) { marcar(); colocar(); }
   }
 
@@ -247,10 +252,15 @@ export function crearSelector({ agentes, ajustes, home, alCrear, defecto = () =>
     el.style.left = x + 'px'; el.style.top = y + 'px';
   }
 
-  // ancla: the element that opened it (the picker appears next to it).
+  // ancla: the element that opened it (the picker appears next to it). op.modo: 'terminal' | 'agentes' | '' (all agents).
+  // The same button again closes it; another button switches to its own panel.
   function abrir(ancla, op = {}) {
-    if (el) { cerrar(); return; }
+    if (el) { const mismo = anclaActual === ancla; cerrar(); if (mismo) return; }
     const aj = ajustes();
+    modo = op.alElegir ? '' : op.modo || '';
+    const T = modo === 'terminal' ? { titulo: S.selector.tituloTerminal, explica: S.selector.explicaTerminal }
+      : modo === 'agentes' ? { titulo: S.selector.tituloAgente, explica: S.selector.explicaAgente } : { titulo: S.selector.titulo, explica: S.selector.explica };
+    const titulo = op.titulo || T.titulo, conCatalogo = !op.alElegir && modo !== 'terminal';
     destino = op.alElegir || alCrear; worktree = false; campoRama = null; ayudaRama = null; contCatalogo = null; cat = null; catAbierta = ''; orquestador = false; dentro = aj.abrirAgentes === 'dentro'; memoria = !!aj.memoriaAuto; abierta = ''; filaDentroEl = null;
     carpeta = defecto() || aj.recientes[0] || aj.carpeta || home;
     let ultimo = null; try { ultimo = localStorage.getItem(CLAVE_ULTIMO); } catch {}
@@ -260,13 +270,13 @@ export function crearSelector({ agentes, ajustes, home, alCrear, defecto = () =>
     if (!filas[sel] || !filas[sel].ag.instalado) sel = Math.max(0, filas.findIndex((f) => f.ag.instalado));
     const carpetas = h('div', { class: 'carpetas' });
     armarCarpetas(carpetas);
-    el = h('div', { class: 'flotante selector', role: 'dialog', 'aria-label': op.titulo || S.selector.titulo },
-      h('div', { class: 'titulo-sec' }, op.titulo || S.selector.titulo),
-      h('p', { class: 'sel-explica' }, op.explica || S.selector.explica),
+    el = h('div', { class: 'flotante selector' + (modo ? ' sel-' + modo : ''), role: 'dialog', 'aria-label': titulo },
+      h('div', { class: 'titulo-sec' }, titulo),
+      h('p', { class: 'sel-explica' }, op.explica || T.explica),
       op.cantidad ? filaCantidad() : '',
       contAgentes,
-      op.alElegir ? '' : h('button', { class: 'fila agregar-agente', type: 'button', on: { click: () => alternarCatalogo() } }, icono('mas', 14), h('span', { class: 'txt' }, h('b', {}, S.selector.agregarAgente), h('small', {}, S.selector.agregarAyuda))),
-      op.alElegir ? '' : (contCatalogo = h('div', { class: 'catalogo', hidden: true })),
+      conCatalogo ? h('button', { class: 'fila agregar-agente', type: 'button', on: { click: () => alternarCatalogo() } }, icono('mas', 14), h('span', { class: 'txt' }, h('b', {}, S.selector.agregarAgente), h('small', {}, S.selector.agregarAyuda))) : '',
+      conCatalogo ? (contCatalogo = h('div', { class: 'catalogo', hidden: true })) : '',
       h('div', { class: 'titulo-sec' }, S.selector.carpeta),
       h('p', { class: 'sel-explica' }, S.selector.carpetaExplica),
       carpetas,
@@ -274,13 +284,14 @@ export function crearSelector({ agentes, ajustes, home, alCrear, defecto = () =>
       op.sinOrquestador ? '' : filaOrq(),
       op.alElegir && !op.cantidad ? '' : filaWorktree(!!op.cantidad),
       op.alElegir || !aj.boveda ? '' : filaMemoria(),
-      op.alElegir ? '' : (filaDentroEl = filaDentro()),
+      op.alElegir || modo === 'agentes' ? '' : (filaDentroEl = filaDentro()),   // only Claude Code can open outside: not in the Agent panel
       h('div', { class: 'pie' }, h('kbd', {}, '↑'), h('kbd', {}, '↓'), S.selector.elegir, h('kbd', {}, 'Enter'), S.selector.abrir, h('kbd', {}, 'Esc'), S.selector.cerrar));
     document.body.append(el);
     anclaActual = ancla; colocar();
     marcar();
     if (filas[sel]) filas[sel].el.focus();
     addEventListener('pointerdown', afuera, true); addEventListener('keydown', tecla, true);
+    if (modo === 'agentes' && !filas.length && catalogo) alternarCatalogo(true);   // no agents added yet: the catalog is shown open
   }
-  return { abrir, cerrar, get abierto() { return !!el; } };
+  return { abrir, cerrar, get abierto() { return !!el; }, get modo() { return el ? modo : ''; } };
 }

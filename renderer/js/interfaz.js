@@ -8,7 +8,7 @@ import { pedir, confirmar } from './dialogo.js';
 
 // grupo: where the block lives (names come from strings.js). `sel` can match several elements.
 export const BLOQUES = [
-  { id: 'nueva', grupo: 'izq', sel: '#b-nueva' }, { id: 'grupo', grupo: 'izq', sel: '#b-grupo' },
+  { id: 'terminal', grupo: 'izq', sel: '#b-terminal' }, { id: 'nueva', grupo: 'izq', sel: '#b-nueva' }, { id: 'grupo', grupo: 'izq', sel: '#b-grupo' },
   { id: 'musica', grupo: 'izq', sel: '#b-musica' }, { id: 'nota', grupo: 'izq', sel: '#b-nota' }, { id: 'lista', grupo: 'izq', sel: '#b-lista' },
   { id: 'lapiz', grupo: 'izq', sel: '#b-lapiz' }, { id: 'imagen', grupo: 'izq', sel: '#b-imagen' }, { id: 'borrar', grupo: 'izq', sel: '#b-borrar' }, { id: 'presets', grupo: 'izq', sel: '#b-presets' },
   { id: 'carpeta', grupo: 'arriba', sel: '#proyecto' }, { id: 'memoria', grupo: 'arriba', sel: '#b-memoria' }, { id: 'espacios', grupo: 'arriba', sel: '#espacios' },
