@@ -1,14 +1,14 @@
 #!/bin/sh
 # `npm run instalar`: builds the app (dist/linux-unpacked) and installs it for the current user, without sudo:
-#   ~/.local/share/paddock/app        the app (fully replaced on every install)
-#   ~/.local/bin/paddock              opens the app, or brings it to the front if it is already open
+#   ~/.local/share/paddock-terminal-dashboard/app  the app (fully replaced on every install)
+#   ~/.local/bin/paddock-terminal-dashboard  opens the app, or brings it to the front if it is already open
 #   ~/.local/bin/paddock-run          stable path to the agent launcher (for shell aliases)
 #   ~/.local/bin/paddock-tecla        called by Hyprland for the Super keys (paddock key ...)
-#   ~/.local/share/applications/paddock.desktop + icons hicolor/*/apps/paddock.png
+#   ~/.local/share/applications/paddock-terminal-dashboard.desktop + icons hicolor/*/apps/paddock-terminal-dashboard.png
 # To uninstall, delete those paths.
 set -e
 RAIZ=$(cd "$(dirname "$0")/.." && pwd)
-NOMBRE=paddock
+NOMBRE=paddock-terminal-dashboard
 DEST="$HOME/.local/share/$NOMBRE"
 BIN="$HOME/.local/bin"
 [ "$1" = "--sin-armar" ] || (cd "$RAIZ" && node prueba/dist.js --dir)

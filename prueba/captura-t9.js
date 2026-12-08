@@ -64,7 +64,7 @@ async function t9({ win, js, datos, RAIZ, guardar, hasta: hastaBase, espera, tmp
   const nombres = ['api-server', 'docs-site', ''], carpetas = ['/srv/work/api-server', '/srv/work/docs-site', '/srv/work/billing'];
   const clientes = [
     ...pids.map((p, i) => ({ address: `0x5500${i + 1}a`, pid: p, class: 'Alacritty', initialClass: 'Alacritty', workspace: { id: 1, name: '1' }, fullscreen: 0 })),
-    { address: '0x77700b', pid: process.pid, class: 'paddock', initialClass: 'paddock', workspace: { id: 2, name: '2' }, fullscreen: 0 },
+    { address: '0x77700b', pid: process.pid, class: 'paddock-terminal-dashboard', initialClass: 'paddock-terminal-dashboard', workspace: { id: 2, name: '2' }, fullscreen: 0 },
   ];
   const hypr = hyprFalso(clientes); hypr.activa = '0x77700b';
   main.ponerHypr(hypr);

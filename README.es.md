@@ -78,7 +78,7 @@ npx electron-rebuild -f -w node-pty
 npm start
 ```
 
-Empaquetado: `npm run dist` deja `dist/paddock-<versión>-x86_64.AppImage` (`npm run dist:deb` arma también un `.deb`, que necesita `fpm`).
+Empaquetado: `npm run dist` deja `dist/paddock-terminal-dashboard-<versión>-x86_64.AppImage` (`npm run dist:deb` arma también un `.deb`, que necesita `fpm`).
 
 El AppImage se abre desde cualquier carpeta:
 
@@ -88,7 +88,7 @@ chmod +x paddock-*.AppImage
 ./paddock-*.AppImage --appimage-extract-and-run   # sin libfuse2
 ```
 
-Ajustes y datos quedan en `~/.config/paddock`, se instale como se instale.
+Ajustes y datos quedan en `~/.config/paddock-terminal-dashboard`, se instale como se instale.
 
 Instalación local para tu usuario, sin sudo (arma la app y la instala bajo `~/.local`):
 
@@ -96,7 +96,7 @@ Instalación local para tu usuario, sin sudo (arma la app y la instala bajo `~/.
 npm run instalar
 ```
 
-Esto copia la app a `~/.local/share/paddock/app`, agrega los lanzadores `paddock`, `paddock-run` y `paddock-tecla` en `~/.local/bin`, y crea una entrada de escritorio e íconos. Volver a correrlo reemplaza la instalación anterior. Para desinstalar, borrá esas rutas. El instalador no enlaza `paddock` en tu PATH; está dentro de la app instalada, en `~/.local/share/paddock/app/resources/app.asar.unpacked/bin/paddock`.
+Esto copia la app a `~/.local/share/paddock-terminal-dashboard/app`, agrega los lanzadores `paddock-terminal-dashboard`, `paddock-run` y `paddock-tecla` en `~/.local/bin`, y crea una entrada de escritorio e íconos. Volver a correrlo reemplaza la instalación anterior. Para desinstalar, borrá esas rutas. El instalador no enlaza `paddock` en tu PATH; está dentro de la app instalada, en `~/.local/share/paddock-terminal-dashboard/app/resources/app.asar.unpacked/bin/paddock`.
 
 Para poner `bin/` en el PATH (desde el código, o apuntando a la carpeta instalada de arriba):
 
@@ -191,7 +191,7 @@ Los agentes iniciados así muestran una insignia "orders" en su tarjeta; los dem
 
 ## Configuración
 
-Los ajustes (Ctrl ,) se guardan en `~/.config/paddock/ajustes.json` (o bajo `$XDG_CONFIG_HOME`). Opciones principales: cómo se abren los agentes nuevos (afuera o dentro del tablero), el workspace de agentes (auto o un número), el emulador de terminal, las clases de ventana de terminal que se tratan como tarjetas Shell, los íconos del dock, las herramientas de pizarra, los agentes, el color de acento y el transcriptor. La disposición del tablero y otro estado viven en la misma carpeta.
+Los ajustes (Ctrl ,) se guardan en `~/.config/paddock-terminal-dashboard/ajustes.json` (o bajo `$XDG_CONFIG_HOME`). Opciones principales: cómo se abren los agentes nuevos (afuera o dentro del tablero), el workspace de agentes (auto o un número), el emulador de terminal, las clases de ventana de terminal que se tratan como tarjetas Shell, los íconos del dock, las herramientas de pizarra, los agentes, el color de acento y el transcriptor. La disposición del tablero y otro estado viven en la misma carpeta.
 
 ## Privacidad
 
@@ -199,14 +199,14 @@ No hay servidor, ni cuenta, ni analíticas, ni actualizaciones automáticas. Pad
 
 **Qué lee en tu máquina:** los logs de sesión de Claude Code (`~/.claude/projects`) para la vista en vivo y el gráfico de tokens, tu bóveda de Obsidian o carpeta de notas (solo si elegís una), `git status` / `git log` de las carpetas que abrís, la lista de ventanas de Hyprland, y los números del sistema que muestra el widget System (`/proc`, `/sys`).
 
-**Qué escribe:** solo su propia carpeta, `~/.config/paddock` (ajustes, tablero, presets, imágenes pegadas, notas de memoria). Los hooks de Claude se pasan por sesión; tus ajustes globales de Claude no se tocan. Borrá esa carpeta y la app se olvida de todo.
+**Qué escribe:** solo su propia carpeta, `~/.config/paddock-terminal-dashboard` (ajustes, tablero, presets, imágenes pegadas, notas de memoria). Los hooks de Claude se pasan por sesión; tus ajustes globales de Claude no se tocan. Borrá esa carpeta y la app se olvida de todo.
 
 **Red, y solo en estos casos:**
 - **Dictado**, si lo configurás con una API (compatible con OpenAI). El audio va a la URL que escribiste. Un comando local no usa red.
 - **Sonando ahora** descarga la tapa que informa tu reproductor (por ejemplo, del servidor de imágenes de Spotify). Sin `playerctl`, o sin nada sonando, no se descarga nada.
 - Los links que tocás se abren en tu propio navegador.
 
-**Claves:** la clave de la API de dictado se cifra con el llavero del sistema (Electron `safeStorage`) en `~/.config/paddock/voice-key.bin`, se queda en el proceso principal y nunca se vuelve a mostrar. Las CLIs de agentes guardan sus propios logins; Paddock no los ve.
+**Claves:** la clave de la API de dictado se cifra con el llavero del sistema (Electron `safeStorage`) en `~/.config/paddock-terminal-dashboard/voice-key.bin`, se queda en el proceso principal y nunca se vuelve a mostrar. Las CLIs de agentes guardan sus propios logins; Paddock no los ve.
 
 ## Desarrollo
 

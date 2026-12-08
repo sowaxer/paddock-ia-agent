@@ -91,7 +91,7 @@ test('discord migration: a file from before it gets it ONCE; once saved, removin
 test('apps automáticas: any non-terminal window, grouped by class, no duplicates of the configured apps, no terminals, no Paddock itself', () => {
   const apps = viejas();
   const cfg = { clasesTerminal: ['alacritty', 'kitty'] };
-  const clients = [win('0x1', 'chat-app', 'g'), win('0x2', 'discord', 'd'), win('0x3', 'Alacritty', 'zsh'), win('0x4', 'paddock', 'Paddock'), win('0x5', '', 'sin clase'),
+  const clients = [win('0x1', 'chat-app', 'g'), win('0x2', 'discord', 'd'), win('0x3', 'Alacritty', 'zsh'), win('0x4', 'paddock-terminal-dashboard', 'Paddock'), win('0x5', '', 'sin clase'),
     win('0x6', 'org.gnome.Nautilus', 'Files', '2', { workspace: { id: 2, name: '2' } }), win('0x7', 'org.gnome.Nautilus', 'Files 2', '4', { workspace: { id: 4, name: '4' } }),
     win('0x8', 'mpv', 'video', 'special:fondo', { workspace: { id: -98, name: 'special:fondo' } }), win('0x9', 'kitty', 'k'), win('0xa', 'Pavucontrol', 'p', '1'), win('0xb', 'google-chrome-stable', 'c'),
     win('0xc', 'zoom', 'z', '1', { mapped: false })];
@@ -149,7 +149,7 @@ function hyprFalso({ clientes, ws = '2' }) {
   };
   return e;
 }
-const PANEL = win('0xccc3', 'paddock', 'Paddock', '2');
+const PANEL = win('0xccc3', 'paddock-terminal-dashboard', 'Paddock', '2');
 const montar = (h, extra = {}) => {
   const d = tmp(), zoom = crearZoom({ hypr: h, archivoEstado: path.join(d, 'z.json') });
   const lanzados = [], urls = [];

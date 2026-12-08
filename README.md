@@ -84,7 +84,7 @@ npx electron-rebuild -f -w node-pty
 npm start
 ```
 
-Packaged build: `npm run dist` writes `dist/paddock-<version>-x86_64.AppImage` (`npm run dist:deb` also builds a `.deb`, which needs `fpm`).
+Packaged build: `npm run dist` writes `dist/paddock-terminal-dashboard-<version>-x86_64.AppImage` (`npm run dist:deb` also builds a `.deb`, which needs `fpm`).
 
 Run the AppImage from anywhere:
 
@@ -94,7 +94,7 @@ chmod +x paddock-*.AppImage
 ./paddock-*.AppImage --appimage-extract-and-run   # without libfuse2
 ```
 
-Settings and data live in `~/.config/paddock`, whichever way it was installed.
+Settings and data live in `~/.config/paddock-terminal-dashboard`, whichever way it was installed.
 
 Local install for your user, with no sudo (builds the app, then installs it under `~/.local`):
 
@@ -102,7 +102,7 @@ Local install for your user, with no sudo (builds the app, then installs it unde
 npm run instalar
 ```
 
-This copies the app to `~/.local/share/paddock/app`, adds the launchers `paddock`, `paddock-run` and `paddock-tecla` to `~/.local/bin`, and creates a desktop entry and icons. Running it again replaces the previous install. To uninstall, delete those paths. `paddock` is not linked into your PATH by the installer; it lives in the installed app at `~/.local/share/paddock/app/resources/app.asar.unpacked/bin/paddock`.
+This copies the app to `~/.local/share/paddock-terminal-dashboard/app`, adds the launchers `paddock-terminal-dashboard`, `paddock-run` and `paddock-tecla` to `~/.local/bin`, and creates a desktop entry and icons. Running it again replaces the previous install. To uninstall, delete those paths. `paddock` is not linked into your PATH by the installer; it lives in the installed app at `~/.local/share/paddock-terminal-dashboard/app/resources/app.asar.unpacked/bin/paddock`.
 
 Putting `bin/` in your PATH (from a source checkout, or point it at the installed folder above):
 
@@ -197,7 +197,7 @@ Agents started this way show an "orders" badge on their card; others show "read-
 
 ## Configuration
 
-Settings (Ctrl ,) are saved in `~/.config/paddock/ajustes.json` (or under `$XDG_CONFIG_HOME`). Notable options: where notes come from (a folder or Notion) and which app opens them, memory for every new agent, how new agents open (outside or inside the board), the Agents workspace (auto or a number), the terminal emulator (`auto` or a name), terminal window classes treated as Shell cards, app icons for the dock, whiteboard tools, agents, accent color and the transcriber. Board layout and other state live in the same folder.
+Settings (Ctrl ,) are saved in `~/.config/paddock-terminal-dashboard/ajustes.json` (or under `$XDG_CONFIG_HOME`). Notable options: where notes come from (a folder or Notion) and which app opens them, memory for every new agent, how new agents open (outside or inside the board), the Agents workspace (auto or a number), the terminal emulator (`auto` or a name), terminal window classes treated as Shell cards, app icons for the dock, whiteboard tools, agents, accent color and the transcriber. Board layout and other state live in the same folder.
 
 ## Privacy
 
@@ -205,15 +205,15 @@ There is no server, no account, no analytics and no auto-update. Paddock never s
 
 **What it reads on your machine:** Claude Code session logs (`~/.claude/projects`) for the live view and the token chart, your notes folder (only if you pick one) or the local copy of your Notion pages, `git status` / `git log` of the folders you open, the window list from Hyprland, and the system numbers shown by the System widget (`/proc`, `/sys`).
 
-**What it writes:** only its own folder, `~/.config/paddock` (settings, board, presets, pasted images, memory notes). Claude hooks are passed per session; your global Claude settings are never touched. Delete that folder to forget everything.
+**What it writes:** only its own folder, `~/.config/paddock-terminal-dashboard` (settings, board, presets, pasted images, memory notes). Claude hooks are passed per session; your global Claude settings are never touched. Delete that folder to forget everything.
 
 **Network, and only in these cases:**
 - **Dictation**, if you set it up with an API (OpenAI-compatible). The audio goes to the URL you typed. A local command needs no network.
 - **Now playing** downloads the cover image your music player reports (for example from Spotify's image server). Without `playerctl`, or with nothing playing, nothing is fetched.
-- **Notion**, only if you choose it as your second brain and paste a secret: Paddock calls `api.notion.com` to list and read the pages you shared with your connection (at start, every 30 minutes and on "Sync now"). It never writes to Notion. The copies stay in `~/.config/paddock/notion`.
+- **Notion**, only if you choose it as your second brain and paste a secret: Paddock calls `api.notion.com` to list and read the pages you shared with your connection (at start, every 30 minutes and on "Sync now"). It never writes to Notion. The copies stay in `~/.config/paddock-terminal-dashboard/notion`.
 - Links you click open in your own browser.
 
-**Keys:** the dictation API key and the Notion secret are encrypted with your system keyring (Electron `safeStorage`) in `~/.config/paddock/voice-key.bin` and `notion-key.bin`, stay in the main process, and are never shown again. Agent CLIs keep their own logins; Paddock never sees them.
+**Keys:** the dictation API key and the Notion secret are encrypted with your system keyring (Electron `safeStorage`) in `~/.config/paddock-terminal-dashboard/voice-key.bin` and `notion-key.bin`, stay in the main process, and are never shown again. Agent CLIs keep their own logins; Paddock never sees them.
 
 ## Development
 

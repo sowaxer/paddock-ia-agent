@@ -42,7 +42,7 @@ const PROCS = [
 const CLIENTES = [
   { address: '0xaaa1', pid: 100, class: 'Alacritty', initialClass: 'Alacritty', workspace: { id: 1, name: '1' }, fullscreen: 0 },
   { address: '0xbbb2', pid: 200, class: 'Alacritty', initialClass: 'Alacritty', workspace: { id: 1, name: '1' }, fullscreen: 0 },
-  { address: '0xccc3', pid: 300, class: 'paddock', initialClass: 'paddock', workspace: { id: 2, name: '2' }, fullscreen: 0 },
+  { address: '0xccc3', pid: 300, class: 'paddock-terminal-dashboard', initialClass: 'paddock-terminal-dashboard', workspace: { id: 2, name: '2' }, fullscreen: 0 },
 ];
 
 test('estadoSesion: waiting = needs you (permission or question), busy = working, anything else = ready', () => {

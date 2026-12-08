@@ -39,7 +39,7 @@ function conCacheClientes(hypr, { ttlMs = 1000, ahora = Date.now } = {}) {
 const archivoEstadoPorDefecto = (env = process.env) => path.join(env.XDG_RUNTIME_DIR || `/run/user/${process.getuid ? process.getuid() : 0}`, 'paddock-zoom.json');
 
 // clasePanel: window class of Paddock itself (what "back" focuses). Compared without caring about case.
-function crearZoom({ hypr, archivoEstado = archivoEstadoPorDefecto(), clasePanel = process.env.PADDOCK_PANEL || 'paddock' }) {
+function crearZoom({ hypr, archivoEstado = archivoEstadoPorDefecto(), clasePanel = process.env.PADDOCK_PANEL || require('./constantes').NOMBRE_APP }) {
   const run = (...a) => hypr.run(a);
   const panelClase = String(clasePanel).toLowerCase();
   let cola = Promise.resolve();

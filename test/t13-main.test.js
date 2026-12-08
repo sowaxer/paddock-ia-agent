@@ -25,7 +25,7 @@ function armarProc(procs) {
 test('esTerminal: the default classes, compared in lowercase (class or initialClass), unmapped / pid-less windows are not terminals', () => {
   for (const c of ['Alacritty', 'kitty', 'foot', 'org.wezfurlong.wezterm', 'com.mitchellh.ghostty', 'Konsole', 'XTerm']) assert.ok(TM.esTerminal(win('0xa', c, 5)), c);
   assert.ok(!TM.esTerminal(win('0xa', 'firefox', 5)));
-  assert.ok(!TM.esTerminal(win('0xa', 'paddock', 5)));
+  assert.ok(!TM.esTerminal(win('0xa', 'paddock-terminal-dashboard', 5)));
   assert.ok(!TM.esTerminal(win('0xa', 'alacritty', 5, { mapped: false })));
   assert.ok(!TM.esTerminal(win('0xa', 'alacritty', undefined)));
   assert.ok(!TM.esTerminal(win('nope', 'alacritty', 5)));

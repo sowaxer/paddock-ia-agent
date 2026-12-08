@@ -43,7 +43,7 @@ async function t13({ win, js, datos, RAIZ, guardar, hasta, espera }) {
   const clientes = [
     w('0x13a001', 'Alacritty', shellPids[0], 1, { title: 'zsh — usr' }), w('0x13a002', 'kitty', shellPids[1], 1, { title: 'fish — usr' }), w('0x13a003', 'Alacritty', claudePid, 1, { title: 'claude' }),
     w('0x13b001', 'vivaldi', 4242, 3, { title: 'Docs' }), w('0x13c001', 'chat-app', 4243, -98, { title: 'Chat', workspace: { id: -98, name: 'special:fondo' } }),
-    w('0x77700b', 'paddock', process.pid, 2),
+    w('0x77700b', 'paddock-terminal-dashboard', process.pid, 2),
     w('0x13d001', 'discord', 4244, 2, { title: 'Discord' }), w('0x13e001', 'org.gnome.Nautilus', 4245, 1, { title: 'Files' }), w('0x13e002', 'org.gnome.Nautilus', 4246, 4, { title: 'Downloads' }),
     w('0x13f001', 'mpv', 4247, -98, { title: 'video', workspace: { id: -98, name: 'special:fondo' } }),
   ];

@@ -1,7 +1,7 @@
 {
-  "name": "paddock",
+  "name": "paddock-terminal-dashboard",
   "productName": "Paddock-Terminal-Dashboard",
-  "desktopName": "paddock.desktop",
+  "desktopName": "paddock-terminal-dashboard.desktop",
   "version": "0.1.0",
   "description": "Paddock-Terminal-Dashboard: one board for all your terminal AI agents. See who is working, who needs you and who is done, and jump to the real terminal.",
   "main": "main/index.js",
@@ -45,7 +45,7 @@
     "three": "^0.187.0"
   },
   "build": {
-    "appId": "dev.sowaxer.paddock",
+    "appId": "site.vurix.paddock-terminal-dashboard",
     "productName": "Paddock-Terminal-Dashboard",
     "copyright": "Copyright (c) 2026 Vurix Research",
     "directories": {
@@ -106,19 +106,19 @@
       ],
       "icon": "build/icons",
       "category": "Development",
-      "maintainer": "Vurix Research <sowaxer@users.noreply.github.com>",
+      "maintainer": "Vurix Research <contact@vurix.site>",
       "synopsis": "Dashboard of your terminal AI agents",
-      "artifactName": "paddock-${version}-${arch}.${ext}",
+      "artifactName": "paddock-terminal-dashboard-${version}-${arch}.${ext}",
       "desktop": {
         "entry": {
           "Name": "Paddock-Terminal-Dashboard",
           "Comment": "Dashboard of your terminal AI agents",
           "Categories": "Development;",
           "Keywords": "terminal;agents;claude;codex;",
-          "StartupWMClass": "paddock"
+          "StartupWMClass": "paddock-terminal-dashboard"
         }
       },
-      "executableName": "paddock",
+      "executableName": "paddock-terminal-dashboard",
       "files": [
         "**/*",
         "!legado/**",
@@ -178,14 +178,14 @@
       ],
       "icon": "build/icon.png",
       "category": "public.app-category.developer-tools",
-      "artifactName": "paddock-${version}-${arch}.${ext}"
+      "artifactName": "paddock-terminal-dashboard-${version}-${arch}.${ext}"
     },
     "win": {
       "target": [
         "nsis"
       ],
       "icon": "build/icon.png",
-      "artifactName": "paddock-Setup-${version}.${ext}"
+      "artifactName": "paddock-terminal-dashboard-Setup-${version}.${ext}"
     },
     "nsis": {
       "oneClick": false,
@@ -193,7 +193,7 @@
     },
     "onNodeModuleFile": "build/keep-node-files.js"
   },
-  "author": "Vurix Research <sowaxer@users.noreply.github.com>",
+  "author": "Vurix Research <contact@vurix.site>",
   "homepage": "https://github.com/sowaxer/paddock-ia-agent",
   "repository": {
     "type": "git",

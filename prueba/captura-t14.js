@@ -38,7 +38,7 @@ async function t14({ win, js, RAIZ, guardar, hasta, espera }) {
   await js(`window.paddock.ajustes.guardar({ apps: ${JSON.stringify(apps)} })`);
   const w = (address, clase, ws, title, extra = {}) => ({ address, class: clase, initialClass: clase, title, pid: 5000 + parseInt(address.slice(-3), 16), workspace: { id: ws, name: String(ws) }, fullscreen: 0, mapped: true, ...extra });
   const clientes = [
-    w('0x77700b', 'paddock', 2, 'Paddock', { pid: process.pid }),
+    w('0x77700b', 'paddock-terminal-dashboard', 2, 'Paddock', { pid: process.pid }),
     w('0x14a001', 'obsidian', 10, 'Q3 planning — bartholomew.fitzgerald@northwind-industries-holdings.example.com — Research Vault — Obsidian v1.7.7'),
     w('0x14a002', 'wechat', 3, '微信'),
     w('0x14a003', 'music', -98, 'Música', { workspace: { id: -98, name: 'special:fondo' } }),
