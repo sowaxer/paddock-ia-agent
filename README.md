@@ -36,7 +36,7 @@ It ships no AI of its own: every agent uses the CLI you already have installed a
 
 **Board and consoles**
 - Infinite canvas with pan, pinch and wheel zoom, workspaces as tabs, presets.
-- Consoles: Claude Code, Codex, Gemini and Shell are preset; add your own command in Settings. State comes from Claude's own per-session hooks (your global Claude settings are never touched) or from terminal output for other agents. Sessions come back when you reopen the app.
+- Consoles: Claude Code, Codex, Gemini and Shell are preset. **Add agent…** in the picker adds a known terminal agent in one click (GitHub Copilot CLI, Aider, OpenCode, Amp, Factory Droid, Cline, Kilo Code, Qwen Code, Kimi Code, Crush, Auggie, Kiro CLI, Mistral Vibe, Goose, Freebuff) and shows its official install command when it is missing; anything else is your own command in Settings. State comes from Claude's own per-session hooks (your global Claude settings are never touched) or from terminal output for other agents. Sessions come back when you reopen the app.
 - Teams (Shift-select consoles, Ctrl G), pit wall (**M**), orchestrator consoles that drive other consoles with `paddock`, relay between consoles, and laps (repeat an instruction every N minutes, when Ready, or on a pattern; a round cap is required).
 - Optional whiteboard: notes, checklists, kanban, pencil, images (turn on "Show whiteboard tools" in Settings), repo diagrams exported to PNG or `.excalidraw`, and a cloud of notes from an Obsidian vault or any folder of `.md` files.
 - Claude plan meter (5-hour and weekly usage), a token chart read from your local logs, profiles for two accounts of the same CLI, and a Git chip per console (Pull, Commit, Push, always with confirmation).

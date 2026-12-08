@@ -376,7 +376,7 @@ function registrarIpc() {
     }
     return conInstalado(G.guardarAgentes(datos(), nuevos));
   });
-  // Catalog (Cursor, Aider…): known commands from main/agentes.js, so adding one needs no extra confirmation.
+  // Catalog (Copilot, Aider…): known commands from main/agentes.js, so adding one needs no extra confirmation.
   manejar('agentes:catalogo', () => { const l = G.leerAgentes(datos()); return G.CATALOGO.map(({ id, nombre, comando, icono, color, instalar, web }) => ({ id, nombre, comando, icono, color, instalar, web,
     instalado: !!G.buscarComando(comando, pathTexto), agregado: l.some((a) => a.id === id || a.comando === comando) })); });
   manejar('agentes:agregar-catalogo', (id) => conInstalado(G.agregarDelCatalogo(datos(), String(id))));

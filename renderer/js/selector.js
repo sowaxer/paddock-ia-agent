@@ -6,13 +6,14 @@ import { S } from './strings.js';
 
 const CLAVE_ULTIMO = 'paddock-ultimo-agente';
 // How to install the agents that come ready (by command). Others get a generic tip and a link to Settings › Agents.
+const MUCHOS_CAT = 8;   // more catalog entries than this → search field on top
 export const INSTALAR = Object.freeze({ claude: 'npm i -g @anthropic-ai/claude-code', codex: 'npm i -g @openai/codex', gemini: 'npm i -g @google/gemini-cli' });
 
 // defecto(): default folder of the active workspace. abrir(ancla, { titulo, alElegir }) lets other features (presets) reuse the picker.
 export function crearSelector({ agentes, ajustes, home, alCrear, defecto = () => '', perfiles = () => [], alAgregarAgente = () => {}, catalogo = null, agregarCatalogo = null, alEditarAgente = () => {}, recargarAgentes = null, copiar = () => {} }) {
   let el = null, carpeta = '', sel = 0, filas = [], destino = alCrear, orquestador = false, dentro = false, cuantas = 3, memoria = false;
   let abierta = '', vigia = 0, contAgentes = null, filaDentroEl = null;
-  let contCatalogo = null, cat = null, catAbierta = '', vigiaCat = 0;   // "Add agent…": the catalog (Cursor, Aider…) opens under it   // abierta: id of the not-installed agent whose install tip is open
+  let contCatalogo = null, cat = null, catAbierta = '', vigiaCat = 0, buscaCat = null;   // "Add agent…": the catalog (Copilot, Aider…) opens under it; buscaCat: its search field   // abierta: id of the not-installed agent whose install tip is open
 
   function cerrar() {
     if (!el) return;
@@ -77,7 +78,10 @@ export function crearSelector({ agentes, ajustes, home, alCrear, defecto = () =>
     cat = catalogo ? await catalogo().catch(() => []) : [];
     if (!el) return;
     if (!cat.some((c) => !c.agregado)) { cat = null; cerrar(); alAgregarAgente(); return; }   // nothing left to add: straight to the form
+    buscaCat = h('input', { class: 'cat-buscar', type: 'search', placeholder: S.selector.catBuscar, 'aria-label': S.selector.catBuscar, spellcheck: 'false', autocomplete: 'off',
+      on: { input: () => pintarCatalogo() } });
     pintarCatalogo();
+    if (cat.filter((c) => !c.agregado).length > MUCHOS_CAT) buscaCat.focus();
   }
   async function agregarDeCatalogo(c) {
     const l = agregarCatalogo ? await agregarCatalogo(c.id).catch(() => null) : null;
@@ -101,7 +105,12 @@ export function crearSelector({ agentes, ajustes, home, alCrear, defecto = () =>
     if (!contCatalogo) return;
     if (!cat) { contCatalogo.replaceChildren(); contCatalogo.hidden = true; if (el) colocar(); return; }
     const copiado = h('small', { class: 'ok', hidden: true }, S.selector.copiado);
-    const filasCat = cat.filter((c) => !c.agregado).flatMap((c) => {
+    // Installed ones first (one click adds them); with many entries, a search field filters by name or command.
+    const quedan = cat.filter((c) => !c.agregado).sort((a, b) => Number(!!b.instalado) - Number(!!a.instalado));
+    const conBusca = !!buscaCat && quedan.length > MUCHOS_CAT;
+    const q = conBusca ? buscaCat.value.trim().toLowerCase() : '';
+    const vistos = q ? quedan.filter((c) => c.nombre.toLowerCase().includes(q) || c.comando.toLowerCase().includes(q) || c.id === catAbierta) : quedan;
+    const filasCat = vistos.flatMap((c) => {
       const f = h('button', { class: 'fila agente' + (c.instalado ? '' : ' apagada') + (catAbierta === c.id ? ' abierta' : ''), type: 'button', title: c.comando,
         ...(c.instalado ? {} : { 'aria-expanded': String(catAbierta === c.id) }), on: { click: () => (c.instalado ? agregarDeCatalogo(c) : alternarTipCat(c)) } },
         fichaAgente(c, 22), h('span', { class: 'txt' }, h('b', {}, c.nombre), h('small', {}, c.instalado ? S.selector.catInstalado(c.comando) : S.selector.noInstalado)),
@@ -111,10 +120,13 @@ export function crearSelector({ agentes, ajustes, home, alCrear, defecto = () =>
         h('div', { class: 'instalar-cmd' }, h('code', {}, c.instalar), h('button', { class: 'boton chico', type: 'button', on: { click: () => { copiar(c.instalar); copiado.hidden = false; } } }, S.selector.copiar), copiado),
         h('small', { class: 'ayuda' }, S.selector.catSeEnciende, ' ', h('a', { href: c.web, target: '_blank', rel: 'noopener' }, S.selector.catWeb(c.nombre))))];
     });
+    const enfocada = conBusca && document.activeElement === buscaCat;
     contCatalogo.hidden = false;
-    contCatalogo.replaceChildren(...filasCat,
+    contCatalogo.replaceChildren(conBusca ? buscaCat : '',
+      h('div', { class: 'cat-lista' }, ...filasCat, vistos.length ? '' : h('small', { class: 'cat-nota' }, S.selector.catSinResultados)),
       h('button', { class: 'fila agente propio', type: 'button', on: { click: () => { cerrar(); alAgregarAgente(); } } }, icono('prompt', 14), h('span', { class: 'txt' }, h('b', {}, S.selector.catPropio), h('small', {}, S.selector.catPropioAyuda))),
       h('small', { class: 'cat-nota' }, S.selector.catNota));
+    if (enfocada) buscaCat.focus();
     if (el) colocar();
   }
 

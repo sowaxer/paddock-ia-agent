@@ -2246,9 +2246,14 @@ details.mem-config[open] > summary svg { transform: none; }
 .memoria > header .b-como:hover, .memoria > header .b-como.on { color: var(--tx); }
 .mem-como[hidden] { display: none; }
 
-/* Add agent… › catalog (Cursor, Aider, OpenCode, Goose): indented under the button, ends with "Your own command…" and a short note */
+/* Add agent… › catalog (Copilot, Aider, OpenCode…): indented under the button, ends with "Your own command…" and a short note.
+   With many entries: a search field on top and the list scrolls on its own, so the picker keeps its size. */
 .selector .catalogo { display: flex; flex-direction: column; gap: 2px; margin: 2px 0 6px 14px; padding-left: 10px; border-left: 1px solid var(--borde, rgba(255,255,255,.08)); }
 .selector .catalogo[hidden] { display: none; }
+.selector .catalogo .cat-lista { display: flex; flex-direction: column; gap: 2px; max-height: min(336px, 42vh); overflow-y: auto; overscroll-behavior: contain; }
+.selector .catalogo .cat-buscar { height: 28px; margin: 2px 0 4px; padding: 0 9px; border-radius: 0; background: var(--fondo); border: 1px solid var(--borde-2); outline: none; user-select: text; font-size: 12px; }
+.selector .catalogo .cat-buscar:focus { border-color: var(--acento); }
+.selector .catalogo .cat-buscar::placeholder { color: var(--tx-4); }
 .selector .catalogo .propio .txt small { white-space: normal; line-height: 1.35; }
 .selector .catalogo .cat-nota { color: var(--tx-3); font-size: 11px; line-height: 1.4; padding: 4px 10px 2px; }
 .selector .catalogo .instalar a { color: inherit; text-decoration: underline; }

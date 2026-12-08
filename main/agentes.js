@@ -12,16 +12,39 @@ const AGENTES_DEFECTO = Object.freeze([
   { id: 'shell', nombre: 'Shell', comando: '$SHELL', args: ['-l'], icono: 'prompt', color: '#A69C92', estado: 'salida' },
 ]);
 // Known command-line coding agents people can add with one click (picker › Add agent…). Not in the list until added; the command
-// comes from here, never from the page. instalar: what to paste in a terminal to install it; web: its official page.
+// comes from here, never from the page. instalar: the vendor's documented install line (paste it in a terminal); web: its official
+// page; resume: only when the vendor documents a "continue the last session in this folder" flag (no session ids are known for these).
 const CATALOGO = Object.freeze([
-  { id: 'cursor', nombre: 'Cursor', comando: 'cursor-agent', args: [], icono: 'cubo', color: '#E4E0DA', estado: 'salida',
-    instalar: 'curl https://cursor.com/install -fsS | bash', web: 'https://cursor.com/cli' },
-  { id: 'aider', nombre: 'Aider', comando: 'aider', args: [], icono: 'hoja', color: '#4FB477', estado: 'salida',
+  { id: 'copilot', nombre: 'GitHub Copilot CLI', comando: 'copilot', args: [], icono: 'nodos', color: '#B66CF0', estado: 'salida', resume: ['--continue'],
+    instalar: 'npm install -g @github/copilot', web: 'https://github.com/github/copilot-cli' },
+  { id: 'aider', nombre: 'Aider', comando: 'aider', args: [], icono: 'hoja', color: '#4FB477', estado: 'salida', resume: ['--restore-chat-history'],
     instalar: 'curl -LsSf https://aider.chat/install.sh | sh', web: 'https://aider.chat' },
   { id: 'opencode', nombre: 'OpenCode', comando: 'opencode', args: [], icono: 'circulo', color: '#F0A13C', estado: 'salida',
-    instalar: 'curl -fsSL https://opencode.ai/install | bash', web: 'https://opencode.ai' },
+    instalar: 'curl -fsSL https://opencode.ai/v2/install | bash', web: 'https://opencode.ai' },
+  { id: 'amp', nombre: 'Amp', comando: 'amp', args: [], icono: 'triangulo', color: '#F2D14B', estado: 'salida',
+    instalar: 'curl -fsSL https://ampcode.com/install.sh | bash', web: 'https://ampcode.com' },
+  { id: 'droid', nombre: 'Factory Droid', comando: 'droid', args: [], icono: 'cubo', color: '#D4B483', estado: 'salida',
+    instalar: 'curl -fsSL https://app.factory.ai/cli | sh', web: 'https://factory.com' },
+  { id: 'cline', nombre: 'Cline', comando: 'cline', args: [], icono: 'llaves', color: '#4CC9D9', estado: 'salida',
+    instalar: 'npm i -g cline', web: 'https://cline.bot' },
+  { id: 'kilo', nombre: 'Kilo Code', comando: 'kilo', args: [], icono: 'cuadrado', color: '#5F8FB3', estado: 'salida', resume: ['--continue'],
+    instalar: 'npm install -g @kilocode/cli', web: 'https://kilo.ai/cli' },
+  { id: 'qwen', nombre: 'Qwen Code', comando: 'qwen', args: [], icono: 'ondas', color: '#3DD6B5', estado: 'salida', resume: ['--continue'],
+    instalar: 'npm install -g @qwen-code/qwen-code@latest', web: 'https://qwenlm.github.io/qwen-code-docs/en/' },
+  { id: 'kimi', nombre: 'Kimi Code', comando: 'kimi', args: [], icono: 'luna', color: '#5468FF', estado: 'salida',
+    instalar: 'curl -fsSL https://code.kimi.com/kimi-code/install.sh | bash', web: 'https://moonshotai.github.io/kimi-code/en/' },
+  { id: 'crush', nombre: 'Crush', comando: 'crush', args: [], icono: 'rombo', color: '#F06AC0', estado: 'salida',
+    instalar: 'npm install -g @charmland/crush', web: 'https://crush.charm.land' },
+  { id: 'auggie', nombre: 'Auggie', comando: 'auggie', args: [], icono: 'aspa', color: '#A6D65A', estado: 'salida',
+    instalar: 'npm install -g @augmentcode/auggie', web: 'https://www.augmentcode.com' },
+  { id: 'kiro', nombre: 'Kiro CLI', comando: 'kiro-cli', args: [], icono: 'escalera', color: '#E7C6FF', estado: 'salida', resume: ['chat', '--resume'],
+    instalar: 'curl -fsSL https://cli.kiro.dev/install | bash', web: 'https://kiro.dev/cli/' },
+  { id: 'vibe', nombre: 'Mistral Vibe', comando: 'vibe', args: [], icono: 'punta', color: '#FB8B24', estado: 'salida',
+    instalar: 'curl -LsSf https://mistral.ai/vibe/install.sh | bash', web: 'https://docs.mistral.ai/vibe/code/overview' },
   { id: 'goose', nombre: 'Goose', comando: 'goose', args: [], icono: 'rayo', color: '#9C8CF2', estado: 'salida',
-    instalar: 'curl -fsSL https://github.com/block/goose/releases/download/stable/download_cli.sh | bash', web: 'https://block.github.io/goose' },
+    instalar: 'curl -fsSL https://github.com/aaif-goose/goose/releases/download/stable/download_cli.sh | bash', web: 'https://goose-docs.ai' },
+  { id: 'freebuff', nombre: 'Freebuff', comando: 'freebuff', args: [], icono: 'mira', color: '#F59AB8', estado: 'salida',
+    instalar: 'npm install -g freebuff', web: 'https://freebuff.com' },
 ]);
 // Adds a catalog agent to the list (once: an agent with the same command or id already there is left as is). Returns the list.
 function agregarDelCatalogo(dir, id) {
@@ -31,7 +54,8 @@ function agregarDelCatalogo(dir, id) {
   const { instalar, web, ...ag } = c;
   return guardarAgentes(dir, [...lista, { ...ag, args: [] }]);
 }
-const ICONOS = ['chispa', 'hexagono', 'estrella', 'prompt', 'cubo', 'rayo', 'hoja', 'circulo'];
+const ICONOS = ['chispa', 'hexagono', 'estrella', 'prompt', 'cubo', 'rayo', 'hoja', 'circulo',
+  'rombo', 'triangulo', 'cuadrado', 'llaves', 'nodos', 'ondas', 'mira', 'flecha', 'aspa', 'escalera', 'luna', 'punta'];   // same list as ICONOS_AGENTE in renderer/js/iconos.js
 const MAX_AGENTES = 40;
 
 const rutaAgentes = (dir) => path.join(dir, 'agentes.json');

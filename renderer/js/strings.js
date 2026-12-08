@@ -207,8 +207,9 @@ export const S = {
     dentro: 'Inside Paddock', dentroAyuda: 'A console on the board instead of a real terminal (Claude Code only)',
     dentroOtro: 'This agent always opens on the board; only Claude Code can open in a real terminal',
     memoria: 'Give memory', memoriaAyuda: 'Starts knowing your Global memory and this folder’s memory',
-    agregarAgente: 'Add agent…', agregarAyuda: 'Cursor, Aider, OpenCode, Goose or your own command',
+    agregarAgente: 'Add agent…', agregarAyuda: 'Copilot, Aider, OpenCode, Amp, Qwen… or your own command',
     catInstalado: (c) => `installed · ${c}`, catAgregar: 'Add', catSeEnciende: 'It lights up here once it is installed.', catWeb: (n) => `${n} website`,
+    catBuscar: 'Search agents…', catSinResultados: 'No agent matches. Add it as your own command below.',
     catPropio: 'Your own command…', catPropioAyuda: 'Any other AI that runs in a terminal, or a script',
     catNota: 'Each agent belongs to its own company and uses its own account. Paddock only opens it; it is not affiliated with them.',
     comoInstalar: 'How to install', instalarCon: 'Install it in a terminal:', copiar: 'Copy', copiado: 'Copied',
@@ -224,7 +225,7 @@ export const S = {
     titulo: 'Keyboard shortcuts', cerrar: 'Close', pestanaAtajos: 'Shortcuts', pestanaGuia: 'Guide',
     guia: [
       ['Board', [
-        ['Agent', 'Opens a real terminal with the agent you pick (Claude Code, Codex, Gemini or a shell). Add agent… adds Cursor, Aider, OpenCode or Goose in one click.'],
+        ['Agent', 'Opens a real terminal with the agent you pick (Claude Code, Codex, Gemini or a shell). Add agent… adds GitHub Copilot CLI, Aider, Amp, Qwen Code and other terminal agents in one click.'],
         ['Group', 'Opens 2 to 8 terminals at once, already grouped. Drag the group label to move them all together.'],
         ['App dock', 'Click an icon to open the app and get its block on the board. Right-click it to just open it. Right-click a group label to add an app to that group.'],
         ['Obsidian cloud', 'Each dot is a note of your vault. Red dots are notes a terminal is using, joined to it by a thread.'],
@@ -242,7 +243,7 @@ export const S = {
         ['Dots', 'Needs you: it is waiting for your answer.'],
         ['Thick solid line', 'Error.'],
         ['Dashed line with RELAY', 'Work passing from one terminal to another.'],
-        ['Border color', 'Which agent it is: each one has its own color and icon (Claude Code, Codex, Cursor, Aider…).'],
+        ['Border color', 'Which agent it is: each one has its own color and icon (Claude Code, Codex, Copilot, Aider…).'],
       ]],
     ],
     grupos: [
