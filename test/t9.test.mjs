@@ -83,8 +83,7 @@ test('rails: left = add (with names, whiteboard tools always shown), right = see
   assert.ok(!html.includes('zoom-ayuda'), 'Shortcuts is the ? of the rail, not loose text at the bottom-left');
   for (const id of ['b-rendimiento', 'b-uso']) assert.ok(der.includes(`id="${id}"`), `${id} on the right rail`);
   assert.strictEqual((html.match(/class="riel-nom"/g) || []).length, 9, 'every rail button has its name under the icon');
-  // key hints only where a plain board key exists
-  assert.deepStrictEqual([...izq.matchAll(/<button id="([^"]+)"[^>]*><kbd class="riel-tecla"[^>]*>([^<]+)<\/kbd>/g)].map((m) => m[1] + ':' + m[2]), ['b-terminal:T', 'b-nueva:A', 'b-grupo:G', 'b-lapiz:P']);
+  assert.ok(!html.includes('riel-tecla') && !css.includes('riel-tecla'), 'no key letters on the rail (the keys live in Shortcuts)');
   assert.ok(!css.includes('body:not(.con-pizarra) #b-nota'), 'whiteboard tools are no longer hidden');
   assert.ok(!leer('renderer/js/panel.js').includes('S.ajustes.pizarra'), 'the old switch left Settings');
   assert.ok(!css.includes('.externas {') && !/\.ext-tarjeta/.test(css), 'the docked Outside panel CSS is gone');

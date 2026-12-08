@@ -2366,11 +2366,6 @@ body.arrastrando .vista-web, .paneando .vista-web, .nodo.vista.moviendo .vista-w
 .paleta .pal-pie { flex: none; display: flex; align-items: center; gap: 4px; padding: 8px 12px; border-top: 1px solid var(--borde); color: var(--tx-3); font-size: 11px; }
 
 /* ---- Screen order: center for the work, edges for the tools ---- */
-/* Left rail: tiny key hint in the top-left corner of a tool (T, A, G, P), square and quiet */
-.riel .riel-tecla { position: absolute; top: 4px; left: 6px; min-width: 11px; height: 11px; padding: 0 2px; display: grid; place-items: center; box-sizing: border-box;
-  font: 600 8.5px/1 var(--mono); color: var(--tx-4); border: 1px solid var(--borde-2); border-radius: 0; background: transparent; pointer-events: none; transition: color 0.15s, border-color 0.15s; }
-.riel button:hover .riel-tecla { color: var(--tx-2); border-color: var(--borde-3); }
-@media (max-height: 820px) { .riel .riel-tecla { top: 2px; left: 4px; } }
 /* Pause all only exists while a Paddock console runs or is paused */
 .bandeja .freno[hidden] { display: none; }
 

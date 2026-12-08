@@ -52,7 +52,7 @@ import { crearCajon } from './cajon.js';
 import { esIdTarjetaApp } from './apps-core.js';
 import { crearTeclas, desplazar } from './teclas-hypr.js';
 import { contexto as contextoTeclado, resolver as resolverTecla, ciclo as cicloItems, ACCION_TABLERO } from './teclas-tablero.js';
-import { combo as comboTecla, accionDe as accionDeAtajo, puedeAqui as puedeAtajoAqui, vigente as vigenteAtajos, fijar as fijarAtajos, primeraSimple as primeraSimpleAtajo, primera as primeraAtajo, texto as textoAtajo } from './atajos.js';
+import { combo as comboTecla, accionDe as accionDeAtajo, puedeAqui as puedeAtajoAqui, vigente as vigenteAtajos, fijar as fijarAtajos } from './atajos.js';
 import { itemsTablero, vecinoItem } from './externas-core.js';
 import { crearPaleta } from './paleta.js';
 import { accionesPaleta } from './paleta-acciones.js';
@@ -151,16 +151,7 @@ const consolas = crearConsolas({
 equipos = crearEquipos({ externas: () => externasUi, nodos: () => nodos, mundo: $('#mundo'), tablero, consolas, espacios, alCambiar: () => barra(), alGuardar: () => guardarLuego(), puedePodar: () => restaurado });
 const barraOrden = crearBarra({ consolas, equipos: () => equipos.lista(), externas: () => (externasUi ? externasUi.vivas() : []) });
 const ayuda = crearAyuda({ alTour: () => recorrido.abrir(), atajos: () => estado.ajustes.atajos || {},
-  guardar: async (atajos) => { estado.ajustes = await window.paddock.ajustes.guardar({ atajos }); fijarAtajos(estado.ajustes.atajos); pistasAtajos(); return estado.ajustes.atajos; } });
-// The key letters on the rail (T, A, G, P) follow the shortcuts map: the first plain key of each action, or nothing.
-function pistasAtajos() {
-  const m = vigenteAtajos();
-  for (const [sel, id] of [['#b-terminal', 'panelTerminal'], ['#b-nueva', 'panelAgente'], ['#b-grupo', 'panelGrupo'], ['#b-lapiz', 'dibujar']]) {
-    const k = document.querySelector(sel + ' > .riel-tecla'); if (!k) continue;
-    const c = primeraSimpleAtajo(id, m); k.textContent = c; k.hidden = !c;
-  }
-}
-pistasAtajos();
+  guardar: async (atajos) => { estado.ajustes = await window.paddock.ajustes.guardar({ atajos }); fijarAtajos(estado.ajustes.atajos); return estado.ajustes.atajos; } });
 
 // ---------- save the board (tablero.json) ----------
 function guardarAhora() {
