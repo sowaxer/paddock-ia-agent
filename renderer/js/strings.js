@@ -389,6 +389,9 @@ export const S = {
     pushTitulo: 'Push?', pushTexto: (rama, n) => `Send ${n ? `${n} commit${n === 1 ? '' : 's'}` : 'the commits'} of ${rama} to the remote.`,
     commitTitulo: 'Commit all changes?', commitTexto: (n, msj) => `Stages ${n} changed file${n === 1 ? '' : 's'} and commits them with the message:\n“${msj}”`,
     commitPlaceholder: 'Commit message', commitSi: 'Commit', hacer: 'Run', trabajando: 'Running…',
+    commitPush: (n) => (n ? `Commit & push ${n} file${n === 1 ? '' : 's'}` : 'Commit & push'),
+    commitPushTitulo: 'Commit and push?',
+    commitPushTexto: (n, msj) => `Stages ${n} changed file${n === 1 ? '' : 's'}, commits them with the message:\n“${msj}”\nthen pushes the branch (you confirm the push next). If the push fails, the commit stays.`,
     estados: { modified: 'M', added: 'A', deleted: 'D', renamed: 'R', untracked: '?', conflict: 'U' },
   },
   worktree: {

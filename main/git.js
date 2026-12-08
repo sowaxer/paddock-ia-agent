@@ -89,9 +89,6 @@ async function logGit(cwd, n = 5, opc) {
   return l.codigo === 0 ? parsearLog(l.salida) : [];
 }
 
-// Pull / commit (stages everything first) / push. The page asks the user to confirm before calling this; push also
-// asks again through opc.confirmar (a native dialog in the main process).
-// → { ok, salida } with the combined output of git.
 // Text of the native push confirmation: which folder, which branch, where to and how many commits.
 function textoPush(cwd, e) {
   const nombre = String(cwd).split(/[\\/]/).filter(Boolean).pop() || String(cwd);
@@ -101,27 +98,67 @@ function textoPush(cwd, e) {
   return { mensaje: `Push ${n} from ${e.rama || 'this branch'}?`, detalle: `${nombre} → ${destino}\n${cwd}` };
 }
 
+const juntar = (...r) => r.map((x) => (x.salida + x.error).trim()).filter(Boolean).join('\n').slice(0, 6000);
+
+// What to do after a failed push, read from git's own message. Any commit made before stays local.
+function consejoPush(texto) {
+  const t = String(texto);
+  if (/rejected|non-fast-forward|fetch first/i.test(t)) return 'The remote has commits this branch does not have. Pull, then push again.';
+  if (/authentication|permission denied|could not read username|publickey|403/i.test(t)) return 'The remote refused the credentials. Sign in to it from a terminal (SSH key or credential helper), then push again.';
+  if (/no upstream|does not appear to be a git repository|could not read from remote/i.test(t)) return 'Check that the remote exists and can be reached, then push again.';
+  return 'Fix the problem above, then push again.';
+}
+
+// Push the current branch, always behind opc.confirmar when given (the native dialog in the main process).
+// A branch with no upstream yet (e.g. a new worktree branch) is pushed with `push -u <remote> <branch>`, and the confirmation says so.
+// → { ok, salida, cancelado? }
+async function empujar(cwd, opc) {
+  const e = await estadoGit(cwd, opc);
+  let args = ['push'], texto = textoPush(cwd, e);
+  if (e && !e.upstream) {
+    const b = await git(cwd, lectura(['symbolic-ref', '--quiet', '--short', 'HEAD']), opc);
+    const rama = b.codigo === 0 ? b.salida.trim() : '';
+    const rs = (await git(cwd, lectura(['remote']), opc)).salida.split('\n').map((x) => x.trim()).filter(Boolean);
+    const remoto = rs.includes('origin') ? 'origin' : rs[0];
+    if (!rama) return { ok: false, salida: 'Not on a branch (detached HEAD): nothing to push. Create a branch first.' };
+    if (!remoto) return { ok: false, salida: 'This repository has no remote to push to. Add one (git remote add origin <url>), then push.' };
+    args = ['push', '-u', remoto, rama];
+    const nombre = String(cwd).split(/[\\/]/).filter(Boolean).pop() || String(cwd);
+    texto = { mensaje: `Push ${rama} to ${remoto} and set it as its upstream?`, detalle: `This branch has no upstream yet.\n${nombre} → ${remoto}/${rama}\n${cwd}` };
+  }
+  // A native dialog (main process) has the last word: the page cannot push on its own, even if it skipped its own confirm.
+  if (opc && typeof opc.confirmar === 'function' && !(await opc.confirmar(texto))) return { ok: false, cancelado: true, salida: 'Push cancelled.' };
+  const r = await git(cwd, args, { ...opc, timeout: 60000 });
+  if (r.codigo === 0) return { ok: true, salida: juntar(r) || 'Done.' };
+  return { ok: false, salida: (juntar(r) || 'git push failed.') + '\n' + consejoPush(r.salida + r.error) };
+}
+
+// Stage everything and commit with the message. → { ok, salida }
+async function commitear(cwd, mensaje, opc) {
+  const msj = typeof mensaje === 'string' ? mensaje.trim() : '';
+  if (!msj || msj.length > 2000) return { ok: false, salida: 'The commit message is empty or too long.' };
+  const a = await git(cwd, ['add', '-A'], opc);
+  if (a.codigo !== 0) return { ok: false, salida: juntar(a) };
+  const c = await git(cwd, ['commit', '-m', msj], opc);
+  return { ok: c.codigo === 0, salida: juntar(c) || 'Done.' };
+}
+
+// Pull / commit (stages everything first) / push / commit-push. The page asks the user to confirm before calling this; every push also
+// asks through opc.confirmar. commit-push: a failed commit pushes nothing; a failed or cancelled push keeps the commit (commitHecho).
+// → { ok, salida, cancelado?, commitHecho? } with the combined output of git.
 async function accionGit(cwd, accion, mensaje, opc) {
   if (!carpeta(cwd)) return { ok: false, salida: 'The folder does not exist.' };
-  const juntar = (...r) => r.map((x) => (x.salida + x.error).trim()).filter(Boolean).join('\n').slice(0, 6000);
   if (accion === 'pull') { const r = await git(cwd, ['pull', '--no-edit'], { ...opc, timeout: 60000 }); return { ok: r.codigo === 0, salida: juntar(r) || 'Done.' }; }
-  if (accion === 'push') {
-    // A native dialog (main process) has the last word: the page cannot push on its own, even if it skipped its own confirm.
-    if (opc && typeof opc.confirmar === 'function') {
-      const e = await estadoGit(cwd, opc);
-      if (!(await opc.confirmar(textoPush(cwd, e)))) return { ok: false, cancelado: true, salida: 'Push cancelled.' };
-    }
-    const r = await git(cwd, ['push'], { ...opc, timeout: 60000 }); return { ok: r.codigo === 0, salida: juntar(r) || 'Done.' };
-  }
-  if (accion === 'commit') {
-    const msj = typeof mensaje === 'string' ? mensaje.trim() : '';
-    if (!msj || msj.length > 2000) return { ok: false, salida: 'The commit message is empty or too long.' };
-    const a = await git(cwd, ['add', '-A'], opc);
-    if (a.codigo !== 0) return { ok: false, salida: juntar(a) };
-    const c = await git(cwd, ['commit', '-m', msj], opc);
-    return { ok: c.codigo === 0, salida: juntar(c) || 'Done.' };
+  if (accion === 'push') return empujar(cwd, opc);
+  if (accion === 'commit') return commitear(cwd, mensaje, opc);
+  if (accion === 'commit-push') {
+    const c = await commitear(cwd, mensaje, opc);
+    if (!c.ok) return { ok: false, salida: c.salida + '\nNothing was committed or pushed.' };
+    const p = await empujar(cwd, opc);
+    const pie = p.ok ? '' : p.cancelado ? 'The commit stays on this computer. Use Push when ready.' : 'The commit stays on this computer.';
+    return { ok: p.ok, cancelado: p.cancelado, commitHecho: true, salida: [c.salida, p.salida, pie].filter(Boolean).join('\n\n') };
   }
   return { ok: false, salida: 'Unknown action.' };
 }
 
-module.exports = { git, carpeta, infoWorktree, textoPush, lectura, parsearStatus, parsearShortstat, parsearLog, estadoGit, logGit, accionGit };
+module.exports = { git, carpeta, infoWorktree, textoPush, consejoPush, lectura, parsearStatus, parsearShortstat, parsearLog, estadoGit, logGit, accionGit };

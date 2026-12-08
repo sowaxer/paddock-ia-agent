@@ -664,6 +664,7 @@ body.conectando .equipo-etq { cursor: pointer; }
 .git-acciones .boton:disabled { opacity: 0.5; }
 .git-commit { display: flex; gap: 6px; margin-top: 10px; }
 .git-commit[hidden] { display: none; }
+.git-commit .boton { flex: none; white-space: nowrap; }
 .git-msj { flex: 1; min-width: 0; height: 26px; padding: 0 9px; border-radius: 8px; background: var(--fondo); border: 1px solid var(--borde-2); outline: none; font-size: 12px; user-select: text; }
 .git-msj:focus { border-color: var(--acento); }
 .git-salida { margin: 10px 0 0; padding: 8px 10px; max-height: 150px; overflow: auto; border-radius: 8px; background: var(--fondo); border: 1px solid var(--borde); font: 11px/1.45 var(--mono); color: var(--tx-2); white-space: pre-wrap; word-break: break-word; user-select: text; }

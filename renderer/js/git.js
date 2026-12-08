@@ -1,5 +1,6 @@
 // Git on the board: a chip in each console header (branch and "+N −M"), refreshed when the console becomes Ready and every 30 s while it
 // works. Click it for a small panel: changed files, the last 5 commits and Pull / Commit… / Push — each one confirmed, with git's output shown.
+// The commit form also offers "Commit & push N files": one confirmed commit, then the same native push confirmation.
 // Nothing is committed or pushed without the user's confirmation. Not a repo → no chip.
 // A console in a linked worktree gets a red chip with its branch, and the panel adds Merge into <base> (checked first without touching
 // files), Open PR and Remove worktree; every repo gets "Worktree setup…" (ignored files to copy, setup command).
@@ -53,7 +54,7 @@ export function crearGit({ consolas, home, intervalo = 30000, avisar = () => {} 
   async function correr(c, accion, mensaje) {
     pintarPanel(c, { trabajando: true });
     let r; try { r = await window.paddock.git.accion(c.cwd, accion, mensaje); } catch (e) { r = { ok: false, salida: String(e && e.message || e) }; }
-    if (accion === 'commit' && r.ok && el) { const m = el.querySelector('.git-msj'); if (m) m.value = ''; el.classList.remove('con-commit'); } // done: the message box goes away
+    if ((accion === 'commit' && r.ok || r.commitHecho) && el) { const m = el.querySelector('.git-msj'); if (m) m.value = ''; el.classList.remove('con-commit'); } // done: the message box goes away
     await actualizar(c);
     if (el && actual === c) pintarPanel(c, r);
     return r;
@@ -65,10 +66,14 @@ export function crearGit({ consolas, home, intervalo = 30000, avisar = () => {} 
       : await confirmar({ titulo: S.git.pushTitulo, texto: S.git.pushTexto(g.rama, g.ahead), si: S.git.push });
     if (ok) correr(c, accion);
   }
-  async function hacerCommit(c, campo) {
+  // empujar: "Commit & push" — the main process commits, then asks its native push confirmation.
+  async function hacerCommit(c, campo, empujar = false) {
     const msj = campo.value.trim(); if (!msj || !c.git) { campo.focus(); return; }
-    const ok = await confirmar({ titulo: S.git.commitTitulo, texto: S.git.commitTexto(c.git.cambiados, msj.length > 120 ? msj.slice(0, 119) + '…' : msj), si: S.git.commitSi });
-    if (ok) correr(c, 'commit', msj);
+    const vista = msj.length > 120 ? msj.slice(0, 119) + '…' : msj, n = c.git.cambiados;
+    const ok = empujar
+      ? await confirmar({ titulo: S.git.commitPushTitulo, texto: S.git.commitPushTexto(n, vista), si: S.git.commitPush(n) })
+      : await confirmar({ titulo: S.git.commitTitulo, texto: S.git.commitTexto(n, vista), si: S.git.commitSi });
+    if (ok) correr(c, empujar ? 'commit-push' : 'commit', msj);
   }
 
   // ---------- worktree ----------
@@ -126,7 +131,7 @@ export function crearGit({ consolas, home, intervalo = 30000, avisar = () => {} 
         a.resto ? h('small', { class: 'git-resto' }, S.git.mas(a.resto)) : '') : '',
       h('div', { class: 'titulo-sec' }, S.git.commits),
       h('div', { class: 'git-commits' }, log.length ? log.map((l) => h('div', { class: 'git-commit-fila', title: `${l.autor} · ${l.cuando}` }, h('code', {}, l.hash), h('span', {}, l.asunto), h('small', {}, l.cuando))) : h('small', { class: 'git-resto' }, S.git.sinCommits)),
-      h('div', { class: 'git-commit', hidden: !conCommit }, campo, acc(S.git.commitSi, () => hacerCommit(c, campo), 'prim')),
+      h('div', { class: 'git-commit', hidden: !conCommit }, campo, acc(S.git.commitSi, () => hacerCommit(c, campo), 'prim'), acc(S.git.commitPush(g.cambiados), () => hacerCommit(c, campo, true), 'git-commit-push')),
       h('div', { class: 'git-acciones' }, acc(S.git.pull, () => hacer(c, 'pull')), acc(S.git.commit, mostrarCommit, g.cambiados ? 'prim' : 'sin-cambios'), acc(S.git.push, () => hacer(c, 'push'))),
       ...(g.worktree ? [h('div', { class: 'titulo-sec' }, S.worktree.seccion(g.worktree.base)),
         h('div', { class: 'git-acciones git-wt-acciones' }, acc(S.worktree.fusionar(g.worktree.base), () => revisarFusion(c)), acc(S.worktree.pr, () => abrirPR(c)), acc(S.worktree.quitar, () => quitar(c)))] : []),
