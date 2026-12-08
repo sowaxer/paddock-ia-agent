@@ -41,6 +41,12 @@ const SIS = require('./sistema');
 const { Worker } = require('worker_threads');
 const TR = require('./transcripto');
 const VISTA = require('./vista');
+const VA = require('./vista-archivos');
+// Previews of local .html files: each opened folder is served on its own paddock-file://<token>/ origin (see main/vista-archivos.js).
+// The scheme must be declared before the app is ready.
+require('electron').protocol.registerSchemesAsPrivileged([{ scheme: VA.ESQUEMA, privileges: VA.PRIVILEGIOS }]);
+const archivosVista = VA.crearArchivos({ home: os.homedir() });
+const vistaPermitida = (u) => VISTA.esLocal(u) || archivosVista.conocida(u);
 const { abrirFuera, TERMINALES } = require('./abrir-fuera');
 const AN = require('./abrir-notas');
 const NT = require('./notion');
@@ -170,7 +176,7 @@ function crearVentana() {
       webviewTag: true,
     },
   });
-  ventana.webContents.on('will-attach-webview', (ev, prefs, params) => { if (!VISTA.blindarWebview(prefs, params)) ev.preventDefault(); });
+  ventana.webContents.on('will-attach-webview', (ev, prefs, params) => { if (!VISTA.blindarWebview(prefs, params, vistaPermitida)) ev.preventDefault(); });
   if (e.maximizada) ventana.maximize();
   ventana.loadFile(PAGINA, { search: PADDOCK_PRUEBA ? 'prueba=1' : '' });
   ventana.once('ready-to-show', () => ventana.show());
@@ -433,10 +439,19 @@ function registrarIpc() {
   manejar('boveda:leer', () => bovedaActual());
   // ---- preview cards: open the page in the browser (local URLs only) and the inspector of one preview (only our own webviews) ----
   manejar('vista:abrirFuera', async (u) => {
-    const url = VISTA.urlLocal(String(u || ''));
-    if (!url) throw new Error('Only pages on this computer (localhost) can be opened from a preview.');
+    const local = VISTA.urlLocal(String(u || ''));
+    const archivo = local ? null : archivosVista.abrir(VISTA.urlArchivo(String(u || '')));
+    const url = local || (archivo && !archivo.error ? archivo.url : '');
+    if (!url) throw new Error('Only pages on this computer (localhost) or local .html files can be opened from a preview.');
     if (!PADDOCK_PRUEBA) await shell.openExternal(url);
     return url;
+  });
+  // A local .html file typed in a preview, picked in the file dialog or printed by a console → its file:// URL and the private origin
+  // to load it from, or { error } (noRuta, noExiste, noHtml, raiz).
+  manejar('vista:archivo', (texto) => archivosVista.abrir(String(texto || '').slice(0, 4096)));
+  manejar('vista:elegirArchivo', async (titulo) => {
+    const r = await dialog.showOpenDialog(ventana, { title: typeof titulo === 'string' ? titulo.slice(0, 80) : 'Open an HTML file', properties: ['openFile'], filters: [{ name: 'HTML', extensions: ['html', 'htm'] }] });
+    return r.canceled || !r.filePaths[0] ? null : r.filePaths[0];
   });
   manejar('vista:inspector', (id) => {
     const { webContents } = require('electron');
@@ -741,9 +756,9 @@ else {
     session.defaultSession.setPermissionRequestHandler((_wc, permiso, ok, detalles) => ok(soloMicrofono(permiso, detalles) && String(detalles.requestingUrl || '').startsWith('file://')));
     session.defaultSession.setPermissionCheckHandler((_wc, permiso, _origen, detalles) => permiso === 'media' && detalles.mediaType === 'audio');
     // Preview cards: their own in-memory session with no permissions at all; every guest page is locked to this machine.
-    VISTA.blindarSesion(session.fromPartition(VISTA.PARTICION));
+    VISTA.blindarSesion(session.fromPartition(VISTA.PARTICION), { archivos: archivosVista, esquema: VA.ESQUEMA });
     const fueraVista = (u) => { if (PADDOCK_PRUEBA) (global.__vistaFuera ||= []).push(u); else shell.openExternal(u); };   // the tests never open a browser
-    app.on('web-contents-created', (_ev, wc) => { if (wc.getType() === 'webview') VISTA.blindarInvitado(wc, fueraVista); });
+    app.on('web-contents-created', (_ev, wc) => { if (wc.getType() === 'webview') { VISTA.blindarInvitado(wc, fueraVista, Date.now, archivosVista.mismaCarpeta); archivosVista.seguir(wc); } });
     menu();
     registrarIpc();
     await iniciarHooks();
@@ -767,7 +782,7 @@ else {
   app.on('before-quit', (ev) => {
     // Quit is held ~300 ms so consoles that ignored SIGHUP get SIGKILL before the process goes away (the timer in pty.cerrar would not run).
     if (!saliendo && gestor.vivas() > 0) { saliendo = true; ev.preventDefault(); gestor.matarAlSalir(300, () => app.quit()); return; }
-    gestor.descongelarTodas(); gestor.cerrarTodas(); traspasos.borrarTodo(); exportador.borrarTodo(); motorLocal.parar(); modeloLocal.cancelar(); });
+    gestor.descongelarTodas(); gestor.cerrarTodas(); traspasos.borrarTodo(); exportador.borrarTodo(); motorLocal.parar(); modeloLocal.cancelar(); archivosVista.cerrar(); });
 }
 
 module.exports = { ponerHypr: (h) => { hyprActual = h; }, ponerMusica: (m) => { musica = m; }, externas, zoom, apps: appsMain };

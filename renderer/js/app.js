@@ -487,7 +487,7 @@ api = crearApi({
   alConectar: () => { orq.refrescar(); guardarLuego(); barra(); },
   ahora: () => Date.now(), dormir: (ms) => new Promise((ok) => setTimeout(ok, ms)),
   // `paddock preview <url>`: a Preview linked to the calling console (its own one is reused)
-  abrirVista: (origen, url) => { const r = nodos.vista(url, { consola: origen }); if (!r) throw new Error('The board has too many items.'); guardarLuego(); return { url: r.n.url, nueva: r.nueva }; },
+  abrirVista: (origen, url) => { const r = nodos.vista(url, { consola: origen }); if (!r) throw new Error('The board has too many items.'); guardarLuego(); return { url: r.nueva ? r.n.url : url, nueva: r.nueva }; },
   crear: async ({ agente, carpeta, nombre, origen }) => {
     const q = agente.toLowerCase();
     const ag = estado.agentes.find((a) => a.id === q || a.nombre.toLowerCase() === q);
@@ -552,7 +552,8 @@ nodos = crearNodos({
 });
 diagramas = crearDiagramas({ consolas, nodos, avisar: avisoT4, ver: ensenar });
 // A console printed a local address: "Open preview" on its header (never opens by itself).
-ofertasVista = crearOfertas({ abrir: (c, url) => nodos.vista(url, { consola: c }), yaMostrada: (c, url) => { const n = nodos.vistas.deConsola(c); return !!(n && n.url === url); } });
+ofertasVista = crearOfertas({ abrir: (c, url) => nodos.vista(url, { consola: c }), yaMostrada: (c, url) => { const n = nodos.vistas.deConsola(c); return !!(n && n.url === url); },
+  comprobar: async (texto) => { const r = await window.paddock.vista.archivo(texto); return r && !r.error ? r.url : ''; } });
 notaBoveda = crearNotaBoveda({ elegirConsola: (ancla, titulo) => destino.elegir(ancla, titulo), consolas, avisar: avisoT4, notasApp: () => estado.ajustes.notasApp });
 memoria = crearMemoria({
   consolas, home, carpetaPorDefecto: () => espacios.actual().cwd || estado.ajustes.carpeta || home, elegirConsola: (ancla, titulo) => destino.elegir(ancla, titulo), avisar: avisoT4,

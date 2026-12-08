@@ -7,6 +7,8 @@ const fs = require('fs');
 const { rutaSocket } = require('./hooks');
 const { NOMBRE_APP } = require('./constantes');
 const { normalizarUrl } = require('./vista');
+const { rutaDeTexto, archivoHtml } = require('./vista-archivos');
+const { pathToFileURL } = require('url');
 
 const ALIAS = { list: 'lista', lista: 'lista', ls: 'lista', send: 'enviar', enviar: 'enviar', read: 'leer', leer: 'leer', create: 'crear', crear: 'crear', wait: 'esperar', esperar: 'esperar', dictate: 'dictar', dictar: 'dictar',
   jump: 'saltar', saltar: 'saltar', back: 'volver', volver: 'volver', outside: 'externas', externas: 'externas', key: 'tecla', tecla: 'tecla', preview: 'vista', vista: 'vista' };
@@ -26,9 +28,10 @@ Usage:
   paddock read @name [--lines 60]          last lines of that console's screen, as plain text
   paddock create <agent> [--folder X] [--name Y]   open a new console (connected to this one automatically)
   paddock wait @name [--timeout 600]       block until the console is Ready or Needs you
-  paddock preview <url|port>               show a page served on this computer in a Preview card linked to this console
-                                         (http://localhost:5173, 127.0.0.1, [::1]; a bare port means localhost; reuses this
-                                         console's Preview if it has one)
+  paddock preview <url|port|file>          show a page served on this computer, or a local .html file, in a Preview card
+                                         linked to this console (http://localhost:5173, 127.0.0.1, [::1]; a bare port means
+                                         localhost; a file path is relative to this console's folder and the preview reloads
+                                         when a file of its folder changes; reuses this console's Preview if it has one)
   paddock dictate "text"                   put text in Paddock's order bar without sending it (for voice assistants; works
                                          from any terminal while Paddock is running, not only from a Paddock console)
   paddock dictate --send "text"            send it to the focused card only (safe delivery: it waits if the console needs you)
@@ -165,9 +168,19 @@ async function ejecutar(argv, { env = process.env, salida = (t) => process.stdou
       args.n = n;
     }
   } else if (p.cmd === 'vista') {
-    if (p.pos.length !== 1) { error('paddock preview: usage: paddock preview <url|port>   (e.g. paddock preview 5173)'); return 1; }
+    if (p.pos.length !== 1) { error('paddock preview: usage: paddock preview <url|port|file.html>   (e.g. paddock preview 5173, paddock preview site/index.html)'); return 1; }
     args.url = normalizarUrl(p.pos[0]);
-    if (!args.url) { error('paddock preview: only pages on this computer can be previewed: http(s)://localhost, 127.0.0.1 or [::1], with any port.'); return 1; }
+    if (!args.url) {
+      // Not a local URL: a local .html file (a path relative to this console's folder, ~/…, an absolute path or file:///…).
+      const home = env.HOME || env.USERPROFILE || require('os').homedir();
+      const ruta = rutaDeTexto(p.pos[0], { home, cwd });
+      const r = ruta ? archivoHtml(ruta, { home }) : { error: 'noRuta' };
+      if (r.error === 'noExiste' && !/^\d+$/.test(p.pos[0])) { error(`paddock preview: file not found: ${ruta}`); return 1; }
+      if (r.error === 'noHtml') { error(`paddock preview: not an .html file: ${ruta}`); return 1; }
+      if (r.error === 'raiz') { error('paddock preview: put the page in its own folder (the preview may read everything in the folder of the page, so not the whole disk or home folder).'); return 1; }
+      if (r.error) { error('paddock preview: only pages on this computer can be previewed: http(s)://localhost, 127.0.0.1 or [::1] with any port, or a local .html file.'); return 1; }
+      args.url = pathToFileURL(r.archivo).href;
+    }
   } else if (p.cmd === 'tecla') {
     const [accion, dir] = p.pos;
     const usa = 'usage: paddock key focus|move <left|right|up|down> · paddock key close|full|new|jump';
