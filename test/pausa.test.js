@@ -70,7 +70,9 @@ test('a real sleep in its own session is stopped and continued, with its child j
 test('gestor: pause / resume a real console; closing a paused one resumes it first so it can exit', { skip: !linux, timeout: 10000 }, async () => {
   const salidas = [];
   const g = crearGestor({ enviar: (canal, id, d) => { if (canal === 'pty:salida') salidas.push(id); }, nombreApp: 'test' });
-  const { id, pid } = g.crear({ archivo: '/bin/bash', args: ['-c', 'set -m; sleep 31 & sleep 32'], cwd: '/', cols: 80, rows: 24, env: process.env });
+  // No job control here (the first test covers jobs in groups of their own): with `set -m` a non-interactive bash moves on when its
+  // foreground job is stopped, and the script could end while paused.
+  const { id, pid } = g.crear({ archivo: '/bin/bash', args: ['-c', 'sleep 31 & sleep 32 & wait'], cwd: '/', cols: 80, rows: 24, env: process.env });
   assert.ok(await hasta(() => hijos(pid).length === 2), 'two jobs');
   const jobs = hijos(pid);
   assert.strictEqual(g.congelar(id), true);
