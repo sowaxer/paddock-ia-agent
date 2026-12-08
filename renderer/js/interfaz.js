@@ -8,13 +8,13 @@ import { pedir, confirmar } from './dialogo.js';
 
 // grupo: where the block lives (names come from strings.js). `sel` can match several elements.
 export const BLOQUES = [
+  // left rail, three groups: add work (Terminal, Agent, Group) · board tools (Note, Preview, Draw) · arrange and help (Layouts, Shortcuts)
   { id: 'terminal', grupo: 'izq', sel: '#b-terminal' }, { id: 'nueva', grupo: 'izq', sel: '#b-nueva' }, { id: 'grupo', grupo: 'izq', sel: '#b-grupo' },
-  { id: 'musica', grupo: 'izq', sel: '#b-musica' }, { id: 'nota', grupo: 'izq', sel: '#b-nota' }, { id: 'lista', grupo: 'izq', sel: '#b-lista' },
-  { id: 'lapiz', grupo: 'izq', sel: '#b-lapiz' }, { id: 'imagen', grupo: 'izq', sel: '#b-imagen' }, { id: 'borrar', grupo: 'izq', sel: '#b-borrar' }, { id: 'presets', grupo: 'izq', sel: '#b-presets' },
+  { id: 'nota', grupo: 'izq', sel: '#b-nota' }, { id: 'vista', grupo: 'izq', sel: '#b-vista' }, { id: 'lapiz', grupo: 'izq', sel: '#b-lapiz' },
+  { id: 'presets', grupo: 'izq', sel: '#b-presets' }, { id: 'atajos', grupo: 'izq', sel: '#b-ayuda' },
   { id: 'carpeta', grupo: 'arriba', sel: '#proyecto' }, { id: 'memoria', grupo: 'arriba', sel: '#b-memoria' }, { id: 'espacios', grupo: 'arriba', sel: '#espacios' },
   { id: 'widgets', grupo: 'arriba', sel: '#b-widgets' }, { id: 'sistema', grupo: 'arriba', sel: '#b-rendimiento' }, { id: 'uso', grupo: 'arriba', sel: '#b-uso' }, { id: 'activas', grupo: 'arriba', sel: '#activas' }, { id: 'pausa', grupo: 'arriba', sel: '#b-pausa' },
-  { id: 'dock', grupo: 'abajo', sel: '.dock-apps' }, { id: 'orden', grupo: 'abajo', sel: '.barra-orden' }, { id: 'zoom', grupo: 'abajo', sel: '.zoom:not(.zoom-ayuda)' },
-  { id: 'atajos', grupo: 'abajo', sel: '.zoom-ayuda' },
+  { id: 'dock', grupo: 'abajo', sel: '.dock-apps' }, { id: 'orden', grupo: 'abajo', sel: '.barra-orden' }, { id: 'zoom', grupo: 'abajo', sel: '.zoom' },
 ];
 export const IDS = BLOQUES.map((b) => b.id);
 // A widget pinned to the left toolbar (Customize › Widgets) is one more tool of the rail: block id 'w-<class>', button #bw-<class>.
@@ -22,6 +22,22 @@ export const idFijado = (c) => 'w-' + c;
 export const bloqueFijado = (c) => ({ id: idFijado(c), grupo: 'izq', sel: '#bw-' + c, widget: c });
 // Only known ids, no repeats.
 export const limpiarOcultos = (l) => (Array.isArray(l) ? [...new Set(l.filter((x) => IDS.includes(x)))] : []);
+// Screen layout version. 2 = the rail in three groups, music in the dock, Shortcuts as the "?" of the rail.
+export const VERSION_INTERFAZ = 2;
+// Blocks that left the rail in version 2 (Select, Music, Checklist, Image, Delete): their saved ids are simply dropped.
+export const RETIRADOS = ['seleccionar', 'musica', 'lista', 'imagen', 'borrar'];
+const esDelRiel = (id) => RETIRADOS.includes(id) || id.startsWith('w-') || BLOQUES.some((b) => b.grupo === 'izq' && b.id === id);
+// Saved Customize values of an older layout → version 2. The rail order is forgotten (its tools changed groups), ids of removed
+// blocks are dropped, and on the current screen Note and Draw come back (they now make the middle group). Profiles keep what they hid.
+export function migrarInterfaz({ oculto = [], orden = [], pantallas = [] } = {}) {
+  const sinRiel = (l) => (Array.isArray(l) ? l.filter((x) => typeof x === 'string' && !esDelRiel(x)) : []);
+  const sinRetirados = (l) => (Array.isArray(l) ? l.filter((x) => typeof x === 'string' && !RETIRADOS.includes(x)) : []);
+  return {
+    oculto: sinRetirados(oculto).filter((x) => x !== 'nota' && x !== 'lapiz'),
+    orden: sinRiel(orden),
+    pantallas: (Array.isArray(pantallas) ? pantallas : []).map((p) => ({ ...p, oculto: sinRetirados(p.oculto), orden: sinRiel(p.orden) })),
+  };
+}
 // Separators of a row: shown only between two visible items (never first, last or twice in a row). items = [{ sep, visible }] → [bool] shown per item.
 export function separadores(items) {
   const ultimo = items.reduce((u, it, i) => (!it.sep && it.visible ? i : u), -1);
@@ -35,7 +51,7 @@ export function separadores(items) {
 
 // Floating blocks can go anywhere on the screen (Customize › drag). The place is saved as a fraction of the free room
 // ({ x, y } in 0..1: 0 = touching the left/top edge, 1 = the right/bottom edge), so it stays on screen when the window changes size.
-export const LIBRES = ['espacios', 'dock', 'orden', 'zoom', 'atajos'];
+export const LIBRES = ['espacios', 'dock', 'orden', 'zoom'];
 export const MARGEN = 8;
 export function limpiarPosiciones(o) {
   const r = {};
@@ -123,7 +139,7 @@ export function crearInterfaz({ fijados = () => [], quitarFijado = async () => {
     for (const b of todos()) for (const e of el(b)) e.classList.toggle('bloque-oculto', set.has(b.id));
     // rows with separators: the rail (hr), the two pills (.sep)
     for (const fila of document.querySelectorAll('nav.riel, .bandeja')) {
-      const hijos = [...fila.children], items = hijos.map((c) => ({ sep: c.matches('hr, .sep'), visible: !c.classList.contains('bloque-oculto') }));
+      const hijos = [...fila.children], items = hijos.map((c) => ({ sep: c.matches('hr, .sep'), visible: !c.classList.contains('bloque-oculto') && !c.hidden }));   // hidden = gone for now (Pause all with nothing running)
       const ver = separadores(items);
       hijos.forEach((c, i) => { if (items[i].sep) c.classList.toggle('bloque-oculto', !ver[i]); });
       fila.classList.toggle('bloque-oculto', !items.some((it) => !it.sep && it.visible) && fila.classList.contains('bandeja'));

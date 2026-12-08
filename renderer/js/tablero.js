@@ -64,7 +64,7 @@ export function crearTablero({ tablero, mundo, pct, alVista, puedeRueda, lazo })
     const caja = (sel) => { const el = document.querySelector(sel); if (!el || el.hidden || !el.getClientRects().length) return null;
       if (getComputedStyle(el).visibility === 'hidden') return null; const b = el.getBoundingClientRect(); return b.width && b.height ? b : null; };
     const m = { arr: ARRIBA, aba: ABAJO, izq: COSTADO, der: COSTADO }, AIRE = 14;
-    for (const s of ['.barra-orden', '.dock-apps', '.zoom:not(.zoom-ayuda)', '.zoom-ayuda']) { const b = caja(s); if (!b) continue;
+    for (const s of ['.barra-orden', '.dock-apps', '.zoom']) { const b = caja(s); if (!b) continue;
       if (b.top + b.height / 2 < r.top + r.height / 2) m.arr = Math.max(m.arr, b.bottom - r.top + AIRE); else m.aba = Math.max(m.aba, r.bottom - b.top + AIRE); }
     // A rail is a column glued to a side, or (wide windows) a strip along the bottom: reserve space where it really is.
     for (const s of ['.riel:not(.der)', '.riel.der']) { const b = caja(s); if (!b) continue;

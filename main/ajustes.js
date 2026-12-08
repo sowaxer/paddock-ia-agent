@@ -32,9 +32,10 @@ const DEFECTO = Object.freeze({
   orden: [],           // Customize: order of the blocks that share a row or column (ids, saved whole per group)
   pantallas: [],       // Customize › Profiles: named screens [{ nombre, oculto, orden, posiciones }]
   pantalla: '',        // the profile in use (its name), '' when the screen was changed by hand
-  posiciones: {},      // Customize: where each floating block (Spaces, dock, order bar, zoom, shortcuts) was dragged, as { id: { x, y } } fractions
+  posiciones: {},      // Customize: where each floating block (Spaces, dock, order bar, zoom) was dragged, as { id: { x, y } } fractions
   rielWidgets: [],     // Customize › widgets pinned to the left toolbar (widget classes, in the order they were added)
   oculto: [],          // Customize (brush): ids of the screen blocks the user hid (dock, zoom, tools…); see renderer/js/interfaz.js
+  interfazVersion: 0,  // layout version the Customize values above were last migrated to (renderer/js/interfaz.js VERSION_INTERFAZ)
   terminalesClases: TM.CLASES_TERMINAL, // Hyprland window classes that get a Shell card (lowercase)
   worktrees: {},       // per repo (main checkout path): { copiar: git-ignored files to copy into a new worktree, preparar: setup command } (see worktrees.js)
 });
@@ -45,7 +46,7 @@ const esColor = (v) => typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v);
 
 // Keeps only known keys with sane values; anything unusable goes back to the default value.
 // Customize: block ids, floating places ({ id: { x, y } } in 0..1) and screen profiles (a name + what is hidden, the order and the places).
-const LIBRES = ['espacios', 'dock', 'orden', 'zoom', 'atajos'];
+const LIBRES = ['espacios', 'dock', 'orden', 'zoom'];
 const limpiarIds = (l, max) => (Array.isArray(l) ? [...new Set(l.filter((x) => typeof x === 'string' && /^[a-z][a-z-]{1,15}$/.test(x)))].slice(0, max) : []);   // 'w-reloj' = a pinned widget
 // Widgets that can live as a button on the left toolbar (renderer/js/widgets.js CLASES).
 const WIDGETS_RIEL = Object.freeze(['agentes', 'git', 'foco', 'cuenta', 'reloj', 'temporizador', 'calendario', 'sistema', 'red']);
@@ -94,6 +95,7 @@ function limpiar(o) {
   if (Array.isArray(o.oculto)) a.oculto = limpiarIds(o.oculto, 30);
   if (Array.isArray(o.rielWidgets)) a.rielWidgets = limpiarRielWidgets(o.rielWidgets);
   if (Array.isArray(o.pantallas)) a.pantallas = limpiarPantallas(o.pantallas);
+  if (Number.isInteger(o.interfazVersion) && o.interfazVersion >= 0 && o.interfazVersion < 100) a.interfazVersion = o.interfazVersion;
   if (typeof o.pantalla === 'string') a.pantalla = a.pantallas.some((x) => x.nombre === o.pantalla.trim()) ? o.pantalla.trim() : '';
   if (typeof o.bienvenida === 'boolean') a.bienvenida = o.bienvenida;
   if (typeof o.memoriaAuto === 'boolean') a.memoriaAuto = o.memoriaAuto;

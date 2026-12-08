@@ -63,7 +63,7 @@ test('Customize free move: places are kept as fractions and never land on anothe
   assert.ok(Math.hypot(f.l - r.l, f.t - r.t) < 120, 'to a near spot');
   const borde = sinChoque({ l: 1580, t: 990, w: 200, h: 40 }, [], v);
   assert.deepStrictEqual([borde.l, borde.t], [1600 - 200 - 8, 1000 - 40 - 8], 'kept inside the window');
-  assert.deepStrictEqual(LIBRES, ['espacios', 'dock', 'orden', 'zoom', 'atajos']);
+  assert.deepStrictEqual(LIBRES, ['espacios', 'dock', 'orden', 'zoom']);
 });
 
 test('screen profiles: names are unique and short, at most 8, each keeps hidden/order/places; the one in use must exist', () => {

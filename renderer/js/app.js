@@ -26,7 +26,7 @@ import { crearRelay } from './relay.js';
 import { crearHilos } from './hilos.js';
 import { crearReenvio } from './reenvio.js';
 import { crearLoops } from './loops.js';
-import { crearFreno, accionFreno } from './pausa-core.js';
+import { crearFreno, accionFreno, congelables, congeladas } from './pausa-core.js';
 import { crearApi } from './paddock-api.js';
 import { crearPlan } from './plan.js';
 import { crearUso } from './uso.js';
@@ -45,7 +45,8 @@ import { crearDock, menuApp, ponerEnTablero } from './apps.js';
 import { abrirAgregarApp } from './agregar-app.js';
 import { crearAvisoNuevas } from './aviso-nuevas.js';
 import { crearRendimiento } from './rendimiento.js';
-import { crearInterfaz } from './interfaz.js';
+import { crearInterfaz, migrarInterfaz, VERSION_INTERFAZ } from './interfaz.js';
+import { crearGuiaVacia } from './guia-vacia.js';
 import { crearCajon } from './cajon.js';
 import { esIdTarjetaApp } from './apps-core.js';
 import { crearTeclas, desplazar } from './teclas-hypr.js';
@@ -95,11 +96,12 @@ let obsidian = null, equipos = null, pestanas = null, mapa = null, presets = nul
 let orq = null, loops = null, freno = null, reenvio = null, menuCab = null, traspaso = null, api = null;
 let plan = null, usoPanel = null, gitUi = null;
 let nodos = null, diagramas = null, memoria = null, notaBoveda = null, destino = null, ofertasVista = null;
+let aplicarInterfaz = null, guia = null;   // Customize's aplicar, once it exists (the top bar is drawn before it)
 let externasUi = null; // Outside Claude sessions (cards on the board)
 let avisoNuevas = null, avisosListos = false; // a pill for new cards outside the view (only after the start-up restore)
 const tablero = crearTablero({
   tablero: $('#tablero'), mundo: $('#mundo'), pct: $('#z-pct'),
-  alVista: (ox, oy, z) => { if (obsidian) obsidian.ponerVista(ox, oy, z); if (avisoNuevas && avisoNuevas.pendientes) avisoNuevas.revisar(); if (typeof guardarLuego === 'function') guardarLuego(); },
+  alVista: (ox, oy, z) => { if (obsidian) obsidian.ponerVista(ox, oy, z); if (avisoNuevas && avisoNuevas.pendientes) avisoNuevas.revisar(); if (typeof guardarLuego === 'function') guardarLuego(); if (guia) guia.recolocar(); },
   puedeRueda: (e) => (consolas && consolas.ruedaPropia(e)) || (externasUi && externasUi.ruedaPropia(e)),
   lazo: (e) => equipos && equipos.iniciarLazo(e),
 });
@@ -181,6 +183,13 @@ const selector = crearSelector({
 // Two rail buttons, two panels: Terminal (Shell, Claude Code, Codex, Gemini) and Agent (every other AI the person added, and the catalog).
 const abrirTerminal = () => selector.abrir($('#b-terminal'), { modo: 'terminal' });
 const abrirAgente = () => selector.abrir($('#b-nueva'), { modo: 'agentes' });
+// Group (rail button or G on the board): several terminals of one agent at once, optionally each in its own worktree.
+const abrirGrupo = () => selector.abrir($('#b-grupo'), { titulo: S.grupo.selector, explica: S.grupo.explica, cantidad: true, sinOrquestador: true, alElegir: async (ag, cwd, op) => {
+  if (!op.worktree) return presets.aplicarGrupo(op.cantidad, ag, cwd);
+  const cada = [];   // "Each in its own worktree": one automatic branch per terminal (claude-code, claude-code-2…)
+  for (let i = 0; i < op.cantidad; i++) { const w = await nuevoWorktree(cwd, '', ag.nombre); if (!w) break; cada.push({ cwd: w.carpeta, preparar: w.preparar }); }
+  if (cada.length) presets.aplicarGrupo(cada.length, ag, cwd, cada);
+} });
 
 // ---------- settings ----------
 const panel = crearPanel({
@@ -276,10 +285,18 @@ function barra() {
   document.body.classList.toggle('hay-necesita', necTodas > 0);
   if (externasUi) externasUi.numerar(consolas.ordenadasActivo().length);   // outside cards are numbered after the consoles
   document.body.classList.toggle('con-consolas', consolas.delActivo().length + (externasUi ? externasUi.delActivo().length : 0) > 0);
+  pintarGuia();
   if (equipos) equipos.refrescar();
   if (orq) orq.refrescar();
   if (mapa) mapa.refrescar();
   if (memoria) memoria.alCambiarFoco();
+}
+// Empty board guide: no terminal, no agent card and no Preview in this space (app blocks and widgets do not count).
+function pintarGuia() {
+  if (!guia) return;
+  const trabajo = consolas.delActivo().length + (externasUi ? externasUi.delActivo().filter((c) => c.tipo !== 'app').length : 0)
+    + (nodos ? nodos.lista().filter((n) => n.tipo === 'vista' && n.espacio === espacios.activo).length : 0);
+  guia.poner(restaurado && !trabajo);
 }
 // ---------- orchestrators, `paddock` commands, handoff, forward, loops ----------
 const avisoT4 = (texto, tipo = '', ms, accion) => barraOrden.mostrarAviso(texto, tipo, ms, accion);
@@ -306,9 +323,9 @@ const dock = crearDock({ avisar: avisoT4, apps: () => estado.ajustes.apps || [],
 barraOrden.enlazarExternas((x, t) => externasUi.enviar(x, t));
 // Customize (brush): hide or show any block of the screen; saved in the settings.
 // Widgets drawer (arrow on the right edge): notes, checklist, Now playing and the small widgets.
-// Customize opens the drawer too: there a widget is pinned to the left toolbar (a click, or dragged to its place). Note, Checklist and
-// Now playing already are rail tools: for them "pinned" just means not hidden.
-const TOOLS_RIEL = ['nota', 'lista', 'musica'];
+// Customize opens the drawer too: there a widget is pinned to the left toolbar (a click, or dragged to its place). Note and
+// Preview already are rail tools: for them "pinned" just means not hidden.
+const TOOLS_RIEL = ['nota', 'vista'];
 const enRiel = (id) => (TOOLS_RIEL.includes(id) ? !(estado.ajustes.oculto || []).includes(id) : (estado.ajustes.rielWidgets || []).includes(id));
 async function alternarRiel(id, poner, antesDe) {
   if (TOOLS_RIEL.includes(id)) { if (enRiel(id) !== poner) await interfaz.alternarOculto(id); }
@@ -342,6 +359,10 @@ const interfaz = crearInterfaz({ fijados: () => estado.ajustes.rielWidgets || []
   posiciones: () => estado.ajustes.posiciones || {}, guardarPos: async (p) => (await guardarAj({ posiciones: p, pantalla: '' })).posiciones,
   pantallas: () => estado.ajustes.pantallas || [], pantalla: () => estado.ajustes.pantalla || '',
   guardarVarios: async (c) => { const r = await guardarAj(c); if (c && 'rielWidgets' in c) { pintarRielWidgets(); cajon.repintar(); } return r; } });
+aplicarInterfaz = () => interfaz.aplicar();
+// Settings saved by an older layout (Select and Music on the rail, Shortcuts at the bottom-left…) move to this one once.
+const migrarLayout = (estado.ajustes.interfazVersion || 0) < VERSION_INTERFAZ;
+if (migrarLayout) await guardarAj({ ...migrarInterfaz(estado.ajustes), interfazVersion: VERSION_INTERFAZ }).catch((err) => console.error('layout migration', err));
 pintarRielWidgets();
 $('#b-pincel').addEventListener('click', (e) => interfaz.alternar(e.currentTarget));
 // Right click on the brush: switch screen profile without opening Customize.
@@ -455,6 +476,9 @@ function pintarFreno() {
   b.title = sinFreno ? S.pausa.noWindows : reanudar ? S.pausa.reanudarTitulo : S.pausa.pausarTitulo;
   b.setAttribute('aria-label', reanudar ? S.pausa.reanudar : S.pausa.pausar);
   document.body.classList.toggle('hay-pausa', reanudar);
+  // Shown only while it can do something: a Paddock console running or paused (or a lap it holds). Ctrl Shift P works anyway.
+  const lista = consolas.lista(), ver = reanudar || congelables(lista).length + congeladas(lista).length > 0;
+  if (b.hidden === ver) { b.hidden = !ver; if (aplicarInterfaz) aplicarInterfaz(); }
 }
 async function alternarPausa() {
   if (sinFreno) { avisoT4(S.pausa.noWindows, 'mal', 6000); return; }
@@ -548,13 +572,15 @@ destino = crearDestino({ consolas });
 const ensenar = (n) => tablero.encuadrar([n.caja]);
 nodos = crearNodos({
   cables: $('#cables'), mundo: $('#mundo'), tablero, contenedor: $('#tablero'), consolas, espacioActivo: () => espacios.activo,
-  alGuardar: () => guardarLuego(), alCaja: () => { if (equipos) equipos.dibujar(); },
+  alGuardar: () => guardarLuego(), alCaja: () => { if (equipos) equipos.dibujar(); }, alCambiar: () => pintarGuia(),
   // Agents widget = a small Pit wall: consoles on the board plus agents running in outside terminals.
   agentesTablero: (todos, esp) => [
     ...(todos ? consolas.lista() : consolas.delEspacio(esp)).map((c) => ({ id: c.id, nombre: c.nombre, estado: c.estado, cwd: c.cwd, ir: () => consolas.saltarA(c) })),
     ...(externasUi ? externasUi.paraMapa() : []).filter((i) => todos || i.espacioId === esp).map((i) => ({ id: i.id, nombre: i.nombre, estado: i.estado, cwd: i.carpeta, ir: () => saltarAExterna(i.c) }))],
   carpetaEspacio: (id) => (espacios.lista.find((e) => e.id === id) || espacios.actual()).cwd || estado.ajustes.carpeta || home, avisar: avisoT4, acento: () => estado.ajustes.acento, elegirConsola: (ancla, titulo) => destino.elegir(ancla, titulo),
 });
+dock.ponerInicio(nodos.sonando.montarMini({ abrir: () => nodos.musica() }));   // Now playing, small, at the start of the dock
+guia = crearGuiaVacia({ tablero, terminal: () => abrirTerminal(), agente: () => abrirAgente(), vista: () => nodos.vista() });
 diagramas = crearDiagramas({ consolas, nodos, avisar: avisoT4, ver: ensenar });
 // A console printed a local address: "Open preview" on its header (never opens by itself).
 ofertasVista = crearOfertas({ abrir: (c, url) => nodos.vista(url, { consola: c }), yaMostrada: (c, url) => { const n = nodos.vistas.deConsola(c); return !!(n && n.url === url); },
@@ -569,7 +595,7 @@ const alternarAjustes = () => { mapa.cerrar(); usoPanel.cerrar(); memoria.cerrar
 function abrirAjustesApps() { mapa.cerrar(); usoPanel.cerrar(); memoria.cerrar(); panel.abrirEn('apps'); }
 const alternarMapa = () => { if (!mapa.abierto) { panel.cerrar(); usoPanel.cerrar(); memoria.cerrar(); rendimiento.cerrar(); } mapa.alternar(); };
 // ---------- first-start welcome (4 short steps, skippable, shown once) and the guided tour ----------
-const PANTALLAS_INICIO = { completa: [], limpia: ['lapiz', 'imagen', 'borrar', 'uso', 'memoria'], minima: ['grupo', 'musica', 'nota', 'lista', 'lapiz', 'imagen', 'borrar', 'presets', 'memoria', 'uso', 'sistema', 'activas', 'dock'] };
+const PANTALLAS_INICIO = { completa: [], limpia: ['lapiz', 'uso', 'memoria'], minima: ['grupo', 'nota', 'vista', 'lapiz', 'presets', 'memoria', 'uso', 'sistema', 'activas', 'dock'] };
 const recorrido = crearRecorrido();
 let ocultoAntes = null;   // the screen before the welcome's "Make it yours" preview, to put back on Skip
 const bienvenida = crearBienvenida({
@@ -592,12 +618,8 @@ $('#b-uso').addEventListener('click', () => { rendimiento.cerrar(); usoPanel.alt
 $('#b-memoria').addEventListener('click', () => { rendimiento.cerrar(); memoria.alternar(); });
 $('#b-terminal').addEventListener('click', () => abrirTerminal());
 $('#b-nueva').addEventListener('click', () => abrirAgente());
-$('#b-grupo').addEventListener('click', (e) => selector.abrir(e.currentTarget, { titulo: S.grupo.selector, explica: S.grupo.explica, cantidad: true, sinOrquestador: true, alElegir: async (ag, cwd, op) => {
-  if (!op.worktree) return presets.aplicarGrupo(op.cantidad, ag, cwd);
-  const cada = [];   // "Each in its own worktree": one automatic branch per terminal (claude-code, claude-code-2…)
-  for (let i = 0; i < op.cantidad; i++) { const w = await nuevoWorktree(cwd, '', ag.nombre); if (!w) break; cada.push({ cwd: w.carpeta, preparar: w.preparar }); }
-  if (cada.length) presets.aplicarGrupo(cada.length, ag, cwd, cada);
-} }));
+$('#b-grupo').addEventListener('click', () => abrirGrupo());
+$('#b-vista').addEventListener('click', () => nodos.vista());
 for (const b of $$('[data-abre-presets]')) b.addEventListener('click', (e) => presets.abrir(e.currentTarget));
 $('#b-ajustes').addEventListener('click', alternarAjustes);
 $('#activas').addEventListener('click', alternarMapa);
@@ -606,7 +628,6 @@ $('#necesitan').addEventListener('click', () => saltarSiguiente());
 $('#retomar-todas').addEventListener('click', () => consolas.retomarTodas());
 $('#b-ayuda').addEventListener('click', () => ayuda.abrir());
 window.paddock.alSaltar(() => saltarSiguiente());
-$('#b-seleccionar').addEventListener('click', () => { consolas.enfocar(null); equipos.limpiar(); });
 // Canvas right-click › App (the rail button is gone; the dock opens an app and adds its block): the apps of the dock (open windows and favorites) → shown on the board as a live block; one already there → jump to it.
 function menuApps(x, y) {   // opens downwards from (x, y)
   const conf = estado.ajustes.apps || [];
@@ -623,13 +644,12 @@ function menuApps(x, y) {   // opens downwards from (x, y)
 }
 // Right rail › System widget.
 for (const b of $$('[data-widget]')) b.addEventListener('click', () => nodos.widget(b.dataset.widget));
-// Left rail › Image: pick image files; they land in the middle of the view.
+// Right-click › Image: pick image files; they land where the board was clicked (or in the middle of the view).
 const elegirImagen = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp,image/gif', multiple: true, hidden: true });
 document.body.append(elegirImagen);
 let dondeImagen = null;
 elegirImagen.addEventListener('change', () => { const f = [...elegirImagen.files]; elegirImagen.value = ''; if (f.length) nodos.imagenes.agregarArchivos(f, dondeImagen || tablero.centroMundo()); dondeImagen = null; });
 const pedirImagen = (pos = null) => { dondeImagen = pos; elegirImagen.click(); };
-$('#b-imagen').addEventListener('click', () => pedirImagen());
 // Right-click on the empty board: the same "add" menu as the left rail, placed where you clicked.
 $('#tablero').addEventListener('contextmenu', (e) => {
   // Anything that is not a card or a control counts as "empty board" (also the empty-vault message in the middle and the notes cloud).
@@ -642,7 +662,6 @@ $('#tablero').addEventListener('contextmenu', (e) => {
     { txt: S.riel.agente, sub: S.riel.agenteSub, ic: 'chispa', fn: () => abrirAgente() },
     { txt: S.riel.app, sub: S.riel.appTitulo, ic: 'apps', fn: () => menuApps(cx + 2, cy + 2) },
     { txt: S.riel.vista, sub: S.riel.vistaSub, ic: 'globo', fn: () => nodos.vista('', { donde: p }) },
-    { txt: S.riel.musica, ic: 'musica', fn: () => nodos.musica() },
     { txt: S.riel.nota, ic: 'nota', fn: crear('nota') },
     { txt: S.riel.lista, ic: 'lista', fn: crear('lista') },
     { txt: S.riel.dibujar, ic: 'lapiz', fn: () => nodos.usar('lapiz') },
@@ -760,6 +779,7 @@ function teclaTablero(e) {
   if (r.accion === 'shell') { e.preventDefault(); nuevaShell().catch(() => {}); return true; }
   if (r.accion === 'panelTerminal') { e.preventDefault(); abrirTerminal(); return true; }
   if (r.accion === 'panelAgente') { e.preventDefault(); abrirAgente(); return true; }
+  if (r.accion === 'panelGrupo') { e.preventDefault(); abrirGrupo(); return true; }
   if (r.accion === 'close') {   // after the confirmation the keyboard stays on the BOARD, on the next card (never in an xterm)
     e.preventDefault(); if (!x) return true;
     Promise.resolve(x.tipo === 'consola' ? consolas.cerrarEnfocada() : externasUi.cerrarVentana(x.c)).catch(() => {}).then(() => { enfocarAlgo(); alTablero(); });
@@ -827,10 +847,11 @@ addEventListener('keydown', (e) => {
   else if (k === 'o') { if (irAExterna()) e.preventDefault(); }
   else if (e.key === '?') { e.preventDefault(); ayuda.abrir(); }
 });
-// Esc inside a terminal belongs to the program (vim, etc.); outside it leaves focus mode, or drops the focus and the selection and closes the map.
+// Esc inside a terminal belongs to the program (vim, etc.); outside it drops a board tool (Note, Draw), leaves focus mode, or drops the focus and the selection and closes the map.
 addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || e.defaultPrevented || (document.activeElement && document.activeElement.closest('.xterm, input'))) return;
   if (document.querySelector('.velo-dialogo, .flotante')) return;
+  if (nodos && nodos.herramienta && nodos.herramienta !== 'seleccionar') { nodos.usar('seleccionar'); return; }   // Esc = Select (the rail has no Select button)
   if (consolas.enFoco || externasUi.enFoco) { salirDeFoco(); return; }
   if (equipos.seleccion.length) { equipos.limpiar(); return; }
   if (mapa.abierto) { mapa.cerrar(); return; }
@@ -862,6 +883,8 @@ addEventListener('keydown', (e) => {
   if (!v && consolas.delActivo().length) encuadrarTodo(false);
 }
 restaurado = true;
+// Music moved to the dock: a big Now playing card from the old layout goes (the Widgets drawer still adds one).
+if (migrarLayout) { const viejas = nodos.lista().filter((n) => n.tipo === 'sonando'); for (const n of viejas) nodos.borrar(n); if (viejas.length) guardarLuego(); }
 setTimeout(() => { avisosListos = true; }, 2500);   // the cards of the first scan are not "new"
 
 barra();
