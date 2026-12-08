@@ -2,6 +2,9 @@
 // shows its shortcut. `hacer(ctx)` calls a function app.js already has (ctx is built there); `si(ctx)` hides it when it does not apply.
 // No DOM here, so tests can check the registry with a fake ctx.
 import { S } from './strings.js';
+import { primera, texto, vigente } from './atajos.js';
+// palette action → shortcut action (atajos.js): its hint shows the key the person uses now, not the factory one
+const DE_ATAJO = { terminal: 'panelTerminal', claude: 'nuevaClaude', shell: 'shell', agente: 'panelAgente', dibujar: 'dibujar', pausa: 'pausa', siguiente: 'siguiente', encuadrar: 'encuadrar', orden: 'barraOrden', mapa: 'mapa', ajustes: 'ajustes', atajos: 'ayuda' };
 
 const P = S.paleta;
 // { id, txt, sub?, claves?, atajo?, ic, hacer(ctx), si?(ctx) }. txt may be a function of ctx (Pause all / Resume all).
@@ -47,7 +50,7 @@ export const ACCIONES = [
 // The registry as palette items for this moment (labels that depend on state are read now).
 export function accionesPaleta(ctx) {
   return ACCIONES.filter((a) => !a.si || a.si(ctx)).map((a) => ({
-    id: 'accion:' + a.id, grupo: 'acciones', txt: typeof a.txt === 'function' ? a.txt(ctx) : a.txt, sub: a.sub || '', claves: a.claves || '', atajo: a.atajo || '', ic: a.ic,
+    id: 'accion:' + a.id, grupo: 'acciones', txt: typeof a.txt === 'function' ? a.txt(ctx) : a.txt, sub: a.sub || '', claves: a.claves || '', atajo: DE_ATAJO[a.id] ? texto(primera(DE_ATAJO[a.id], vigente())) : a.atajo || '', ic: a.ic,
     fn: () => a.hacer(ctx),
   }));
 }

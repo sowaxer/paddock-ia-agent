@@ -2434,3 +2434,34 @@ body.hay-espera .banner-retomar { top: 96px; }
 /* Calm cards: done or idle for a while → dimmed, header without color; full again on hover, focus or a new state. */
 .consola.calma:not(:hover):not(:focus-within):not(.foco) { opacity: 0.6; }
 .consola.calma:not(:hover):not(:focus-within):not(.foco) > .cab { filter: grayscale(1); }
+
+/* Shortcuts › your shortcuts: one row per action (name, its keys as buttons, + to add, Reset when changed); "Reset all to default" always on top. */
+.at-editor { margin-bottom: 8px; }
+.at-cabeza { display: flex; align-items: flex-start; gap: 12px; padding: 6px 0 4px; }
+.at-cabeza > div { flex: 1; min-width: 0; }
+.at-cabeza .titulo-sec { padding: 6px 0 2px; }
+.at-cabeza small { color: var(--tx-3); font-size: 11.5px; line-height: 1.4; }
+.at-cuenta { flex: none; align-self: center; color: var(--tx-3); font-size: 11.5px; }
+#at-reset-todo { flex: none; align-self: center; }
+.at-aviso { margin: 4px 0 6px; padding: 6px 10px; border-radius: 8px; font-size: 12px; color: var(--tx-2); background: var(--elevado); border: 1px solid var(--borde-2); }
+.at-aviso.error { color: var(--tx); border-color: color-mix(in srgb, var(--rojo, #e5484d) 60%, transparent); }
+.at-grupos { columns: 2; column-gap: 32px; }
+.at-grupos section { break-inside: avoid; }
+.at-fila { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 4px 0; border-bottom: 1px solid var(--borde); }
+.at-nombre { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.at-nombre b { font-size: 12.5px; font-weight: 500; }
+.at-nombre small { font-size: 11px; color: var(--tx-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.at-fila.cambiada .at-nombre b::after { content: ''; display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: var(--acento); vertical-align: middle; }
+.at-teclas { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px; }
+.at-chip { display: inline-flex; align-items: center; border-radius: 6px; }
+.at-tecla { display: inline-flex; gap: 3px; padding: 2px; border-radius: 6px; cursor: pointer; }
+.at-tecla:hover kbd, .at-tecla:focus-visible kbd { border-color: var(--acento); color: var(--tx); }
+.at-quitar { width: 16px; height: 16px; display: grid; place-items: center; border-radius: 8px; color: var(--tx-4); font-size: 13px; line-height: 1; opacity: 0; transition: opacity 0.12s; }
+.at-chip:hover .at-quitar, .at-quitar:focus-visible { opacity: 1; }
+.at-quitar:hover { color: var(--tx); background: var(--hover); }
+.at-mas { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 6px; border: 1px dashed var(--borde-3); color: var(--tx-3); }
+.at-mas:hover { color: var(--tx); border-color: var(--acento); }
+.at-captura { padding: 3px 8px; border-radius: 6px; font-size: 11.5px; color: var(--tx); border: 1px solid var(--acento); background: var(--acento-suave); }
+.at-vacio { font-size: 11.5px; color: var(--tx-4); }
+.at-reset[hidden] { display: inline-flex; visibility: hidden; }
+.at-fijas { padding-top: 14px; border-top: 1px solid var(--borde-2); margin-top: 6px; }

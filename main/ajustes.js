@@ -34,6 +34,7 @@ const DEFECTO = Object.freeze({
   pantallas: [],       // Customize › Profiles: named screens [{ nombre, oculto, orden, posiciones }]
   pantalla: '',        // the profile in use (its name), '' when the screen was changed by hand
   posiciones: {},      // Customize: where each floating block (Spaces, dock, order bar, zoom) was dragged, as { id: { x, y } } fractions
+  atajos: {},          // Shortcuts › Change: only the actions whose keys were changed, { action: ['Ctrl+Shift+T', 'T'] } (renderer/js/atajos.js)
   rielWidgets: [],     // Customize › widgets pinned to the left toolbar (widget classes, in the order they were added)
   oculto: [],          // Customize (brush): ids of the screen blocks the user hid (dock, zoom, tools…); see renderer/js/interfaz.js
   interfazVersion: 0,  // layout version the Customize values above were last migrated to (renderer/js/interfaz.js VERSION_INTERFAZ)
@@ -51,6 +52,16 @@ const LIBRES = ['espacios', 'dock', 'orden', 'zoom'];
 const limpiarIds = (l, max) => (Array.isArray(l) ? [...new Set(l.filter((x) => typeof x === 'string' && /^[a-z][a-z-]{1,15}$/.test(x)))].slice(0, max) : []);   // 'w-reloj' = a pinned widget
 // Widgets that can live as a button on the left toolbar (renderer/js/widgets.js CLASES).
 const WIDGETS_RIEL = Object.freeze(['musica', 'agentes', 'git', 'foco', 'cuenta', 'reloj', 'temporizador', 'calendario', 'sistema', 'red']);
+// Shortcuts: the shape only (action ids and key names are checked again by the page, atajos.js limpiar): at most 40 actions, 3 keys each.
+function limpiarAtajos(o) {
+  const r = {};
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return r;
+  for (const [id, l] of Object.entries(o).slice(0, 40)) {
+    if (!/^[a-zA-Z]{1,30}$/.test(id) || !Array.isArray(l)) continue;
+    r[id] = [...new Set(l.filter((c) => typeof c === 'string' && c.length > 0 && c.length <= 40))].slice(0, 3);
+  }
+  return r;
+}
 const limpiarRielWidgets = (l) => (Array.isArray(l) ? [...new Set(l.filter((x) => WIDGETS_RIEL.includes(x)))] : []);
 function limpiarPos(o) {
   const r = {};
@@ -72,7 +83,7 @@ function limpiarPantallas(l) {
 }
 
 function limpiar(o) {
-  const a = { ...DEFECTO, oculto: [], orden: [], posiciones: {}, pantallas: [], rielWidgets: [], recientes: [], voz: { ...DEFECTO.voz }, apps: APPS.defectoApps(), terminalesClases: [...TM.CLASES_TERMINAL], worktrees: {} };
+  const a = { ...DEFECTO, oculto: [], orden: [], posiciones: {}, pantallas: [], rielWidgets: [], atajos: {}, recientes: [], voz: { ...DEFECTO.voz }, apps: APPS.defectoApps(), terminalesClases: [...TM.CLASES_TERMINAL], worktrees: {} };
   if (!o || typeof o !== 'object') return a;
   if (o.worktrees !== undefined) a.worktrees = require('./worktrees').limpiarAjustes(o.worktrees);
   if (esTexto(o.boveda)) a.boveda = o.boveda;
@@ -96,6 +107,7 @@ function limpiar(o) {
   if (o.posiciones !== undefined) a.posiciones = limpiarPos(o.posiciones);
   if (Array.isArray(o.oculto)) a.oculto = limpiarIds(o.oculto, 30);
   if (Array.isArray(o.rielWidgets)) a.rielWidgets = limpiarRielWidgets(o.rielWidgets);
+  if (o.atajos !== undefined) a.atajos = limpiarAtajos(o.atajos);
   if (Array.isArray(o.pantallas)) a.pantallas = limpiarPantallas(o.pantallas);
   if (Number.isInteger(o.interfazVersion) && o.interfazVersion >= 0 && o.interfazVersion < 100) a.interfazVersion = o.interfazVersion;
   if (typeof o.pantalla === 'string') a.pantalla = a.pantallas.some((x) => x.nombre === o.pantalla.trim()) ? o.pantalla.trim() : '';

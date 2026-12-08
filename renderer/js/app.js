@@ -51,7 +51,8 @@ import { crearGuiaVacia } from './guia-vacia.js';
 import { crearCajon } from './cajon.js';
 import { esIdTarjetaApp } from './apps-core.js';
 import { crearTeclas, desplazar } from './teclas-hypr.js';
-import { contexto as contextoTeclado, resolver as resolverTecla, ciclo as cicloItems } from './teclas-tablero.js';
+import { contexto as contextoTeclado, resolver as resolverTecla, ciclo as cicloItems, ACCION_TABLERO } from './teclas-tablero.js';
+import { combo as comboTecla, accionDe as accionDeAtajo, puedeAqui as puedeAtajoAqui, vigente as vigenteAtajos, fijar as fijarAtajos, primeraSimple as primeraSimpleAtajo, primera as primeraAtajo, texto as textoAtajo } from './atajos.js';
 import { itemsTablero, vecinoItem } from './externas-core.js';
 import { crearPaleta } from './paleta.js';
 import { accionesPaleta } from './paleta-acciones.js';
@@ -61,6 +62,7 @@ document.title = info.nombre;
 document.body.dataset.plataforma = info.plataforma;
 const home = info.home;
 let estado = await window.paddock.ajustes.leer(); // { ajustes, agentes }
+fijarAtajos(estado.ajustes.atajos);   // the shortcuts the person changed (Shortcuts › Change)
 // xterm measures the font when it opens, so wait until it has loaded.
 await Promise.all([document.fonts.load('400 13px "Paddock Mono"'), document.fonts.load('500 13px "Paddock Sans"'), document.fonts.load('600 13px "Paddock Sans"')]).catch(() => {});
 
@@ -148,7 +150,17 @@ const consolas = crearConsolas({
 });
 equipos = crearEquipos({ externas: () => externasUi, nodos: () => nodos, mundo: $('#mundo'), tablero, consolas, espacios, alCambiar: () => barra(), alGuardar: () => guardarLuego(), puedePodar: () => restaurado });
 const barraOrden = crearBarra({ consolas, equipos: () => equipos.lista(), externas: () => (externasUi ? externasUi.vivas() : []) });
-const ayuda = crearAyuda({ alTour: () => recorrido.abrir() });
+const ayuda = crearAyuda({ alTour: () => recorrido.abrir(), atajos: () => estado.ajustes.atajos || {},
+  guardar: async (atajos) => { estado.ajustes = await window.paddock.ajustes.guardar({ atajos }); fijarAtajos(estado.ajustes.atajos); pistasAtajos(); return estado.ajustes.atajos; } });
+// The key letters on the rail (T, A, G, P) follow the shortcuts map: the first plain key of each action, or nothing.
+function pistasAtajos() {
+  const m = vigenteAtajos();
+  for (const [sel, id] of [['#b-terminal', 'panelTerminal'], ['#b-nueva', 'panelAgente'], ['#b-grupo', 'panelGrupo'], ['#b-lapiz', 'dibujar']]) {
+    const k = document.querySelector(sel + ' > .riel-tecla'); if (!k) continue;
+    const c = primeraSimpleAtajo(id, m); k.textContent = c; k.hidden = !c;
+  }
+}
+pistasAtajos();
 
 // ---------- save the board (tablero.json) ----------
 function guardarAhora() {
@@ -771,9 +783,12 @@ function enfocarAlgo() {
 // Plain key on the board → action (see teclas-tablero.js). Reuses the `paddock key` actions so both doors behave the same.
 function teclaTablero(e) {
   const ctx = { ...contextoTeclado(document.activeElement, { dialogo: !!document.querySelector('.velo-dialogo') }), item: itemActual(), modoFoco: !!(consolas.enFoco || externasUi.enFoco) };
-  const r = resolverTecla(e, ctx);
+  const r = resolverTecla(e, ctx, vigenteAtajos());
   if (!r) return false;
-  const x = ctx.item;
+  return correrTablero(r, e, ctx.item);
+}
+function correrTablero(r, e, x = itemActual()) {
+  if (r.accion === 'atajo') { e.preventDefault(); correrAtajo(r.id, e); return true; }
   if (r.accion === 'numero') { e.preventDefault(); irAConsola(r.n); alTablero(); return true; }
   if (r.accion === 'ciclo') { const n = cicloItems(itemsActivo(), x, r.delta); if (!n) return false; e.preventDefault(); saltarAItem(n); alTablero(); return true; }
   if (r.accion === 'teclado') { e.preventDefault(); consolas.enfocar(x.c, true); return true; }
@@ -814,44 +829,42 @@ addEventListener('keydown', (e) => {
   e.preventDefault(); e.stopPropagation();
   cambiarEspacio(espacios.vecino(e.shiftKey ? -1 : 1));
 }, true);
+// Every shortcut the person can change (atajos.js), by action. Card actions (close, focus mode, enlarge…) go through correrTablero.
+const HACER_ATAJO = {
+  nuevaClaude: () => { selector.cerrar(); nuevaPorDefecto(); },
+  panelTerminal: () => abrirTerminal(), panelAgente: () => abrirAgente(), panelGrupo: () => abrirGrupo(), shell: () => nuevaShell().catch(() => {}),
+  cerrarConsola: () => { if (consolas.enfocada) consolas.cerrarEnfocada(); },
+  modoFoco: () => alternarFoco(), siguiente: () => saltarSiguiente(), externa: () => irAExterna(), pausa: () => alternarPausa(),
+  agrupar: () => equipos.agrupar({ renombrar: true }), ordenar: () => ordenarTablero(), dibujar: () => nodos.usar('lapiz'),
+  encuadrar: () => encuadrarTodo(), zoomMas: () => tablero.zoomPaso(1.25), zoomMenos: () => tablero.zoomPaso(1 / 1.25), mapa: () => alternarMapa(),
+  barraOrden: () => barraOrden.enfocar(), paleta: () => paleta.alternar(), ajustes: () => alternarAjustes(), ayuda: () => ayuda.abrir(),
+};
+function correrAtajo(id, e) {
+  if (ACCION_TABLERO[id]) return correrTablero({ accion: ACCION_TABLERO[id] }, e);
+  const f = HACER_ATAJO[id]; if (!f) return false;
+  e.preventDefault(); f(); return true;
+}
 addEventListener('keydown', (e) => {
   if (e.defaultPrevented) return;
   const mod = (e.ctrlKey || e.metaKey) && !e.altKey, k = e.key.toLowerCase();
   if (document.querySelector('.velo-dialogo')) return; // with a dialog open, shortcuts do nothing (Ctrl+T must not open a console behind it)
-  // Ctrl+T: Claude Code right away; Ctrl+Shift+T: the Terminal panel; Ctrl+Shift+A: the Agent panel.
-  if (mod && k === 't') { e.preventDefault(); if (e.shiftKey) abrirTerminal(); else { selector.cerrar(); nuevaPorDefecto(); } return; }
-  if (mod && e.shiftKey && k === 'a') { e.preventDefault(); abrirAgente(); return; }
-  if (mod && e.key === ',') { e.preventDefault(); alternarAjustes(); return; }
-  if (mod && e.shiftKey && k === 'e') { e.preventDefault(); paleta.alternar(); return; }   // command palette, from anywhere (also inside a terminal)
   const enTerminal = !!(document.activeElement && document.activeElement.closest('.xterm'));
-  const escribiendo = !enTerminal && document.activeElement && document.activeElement.closest('input, textarea, .flotante, .panel, .dialogo, .velo-dialogo');
-  if (escribiendo) return;
-  const digito = /^Digit([1-9])$/.exec(e.code);
-  // Ctrl shortcuts: without Shift only outside a terminal; with Shift, anywhere.
-  if (mod && (e.shiftKey || !enTerminal)) {
-    if (e.shiftKey && e.key === 'Escape') { e.preventDefault(); alTablero(); return; }   // Keyboard from an xterm back to the board
-    if (k === 'w') { e.preventDefault(); if (consolas.enfocada) consolas.cerrarEnfocada(); return; }
-    if (k === 'k' && !e.shiftKey) { e.preventDefault(); paleta.abrir(); return; }   // Ctrl+K (outside a terminal, where it is readline's kill-line): the command palette
-    if (e.shiftKey && k === 'b') { e.preventDefault(); barraOrden.enfocar(); return; }
-    if (e.shiftKey && (DIRECCION[e.key] || DIRECCION[k])) { e.preventDefault(); saltarAItem(vecinaUnificada(DIRECCION[e.key] || DIRECCION[k])); return; }
-    if (e.shiftKey && k === 'f') { e.preventDefault(); alternarFoco(); return; }
-    if (e.shiftKey && k === 'o') { e.preventDefault(); irAExterna(); return; }
-    if (e.shiftKey && k === 'p') { e.preventDefault(); alternarPausa(); return; }
-    if (k === 'g') { e.preventDefault(); equipos.agrupar({ renombrar: true }); return; }
-    if (k === 'm' && e.shiftKey) { e.preventDefault(); alternarMapa(); return; }
-    if (k === 'n' && e.shiftKey) { e.preventDefault(); saltarSiguiente(); return; }
-    if (digito) { e.preventDefault(); irAConsola(Number(digito[1])); return; }
+  const escribiendo = !enTerminal && !!(document.activeElement && document.activeElement.closest('input, textarea, .flotante, .panel, .dialogo, .velo-dialogo'));
+  if (mod) {
+    // fixed Ctrl keys (they never change): keyboard back to the board, focus by direction or by number. Without Shift only outside a terminal.
+    if (!escribiendo && (e.shiftKey || !enTerminal)) {
+      if (e.shiftKey && e.key === 'Escape') { e.preventDefault(); alTablero(); return; }
+      if (e.shiftKey && (DIRECCION[e.key] || DIRECCION[k])) { e.preventDefault(); saltarAItem(vecinaUnificada(DIRECCION[e.key] || DIRECCION[k])); return; }
+      const digito = /^Digit([1-9])$/.exec(e.code);
+      if (digito) { e.preventDefault(); irAConsola(Number(digito[1])); return; }
+    }
+    // the changeable ones (Ctrl+T, Ctrl+Shift+A, Ctrl+K…): where each may fire is in atajos.puedeAqui
+    const c = comboTecla(e), id = accionDeAtajo(c, vigenteAtajos());
+    if (id && puedeAtajoAqui(id, c, { dialogo: false, enTerminal, escribiendo })) correrAtajo(id, e);
+    return;
   }
-  if (enTerminal || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (teclaTablero(e)) return;   // Arrows / H J K L, Q, F D, T, 1…9, Tab, Enter on the board
-  if (e.key === '0') { e.preventDefault(); encuadrarTodo(); }
-  else if (e.key === '+' || e.key === '=') { e.preventDefault(); tablero.zoomPaso(1.25); }
-  else if (e.key === '-') { e.preventDefault(); tablero.zoomPaso(1 / 1.25); }
-  else if (e.key === '/') { e.preventDefault(); barraOrden.enfocar(); }
-  else if (k === 'n') { e.preventDefault(); saltarSiguiente(); }
-  else if (k === 'm') { e.preventDefault(); alternarMapa(); }
-  else if (k === 'o') { if (irAExterna()) e.preventDefault(); }
-  else if (e.key === '?') { e.preventDefault(); ayuda.abrir(); }
+  if (enTerminal || e.altKey) return;
+  teclaTablero(e);   // arrows / H J K L, 1…9, Tab, Enter, and every changeable plain key (T, A, Q, D, F, N, M, /, 0, ?, P…)
 });
 // Esc inside a terminal belongs to the program (vim, etc.); outside it drops a board tool (Note, Draw), leaves focus mode, or drops the focus and the selection and closes the map.
 addEventListener('keydown', (e) => {

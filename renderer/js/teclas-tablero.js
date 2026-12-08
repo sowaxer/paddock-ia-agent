@@ -3,6 +3,9 @@
 //
 // The keys only act when the BOARD has the keyboard: not in an xterm, input, textarea, select, editable text, a panel/dialog,
 // and not with Ctrl / Alt / Meta held (those are other chords). Outside cards are read-only, so plain keys are free there.
+import { accionDe, combo, vigente } from './atajos.js';
+// shortcut action → the name this file always gave it (app.js runs these; any other shortcut comes back as { accion: 'atajo', id })
+export const ACCION_TABLERO = { cerrarTarjeta: 'close', expandir: 'expandir', achicar: 'achicar', agrandar: 'agrandar', shell: 'shell', panelTerminal: 'panelTerminal', panelAgente: 'panelAgente', panelGrupo: 'panelGrupo', ordenar: 'ordenar' };
 export const FLECHAS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', h: 'left', l: 'right', k: 'up', j: 'down' };
 
 // Where is the keyboard? `el` is document.activeElement (anything with closest()).
@@ -17,7 +20,7 @@ export function contexto(el, { dialogo = false } = {}) {
 }
 
 // ctx = contexto(...) + { item: { tipo } | null (focused card), modoFoco: boolean }.
-export function resolver(e, ctx) {
+export function resolver(e, ctx, m = vigente()) {
   if (!e || !ctx || e.ctrlKey || e.altKey || e.metaKey) return null;
   if (ctx.dialogo || ctx.enTerminal || ctx.escribiendo) return null;
   const k = e.key, l = typeof k === 'string' ? k.toLowerCase() : '';
@@ -29,19 +32,13 @@ export function resolver(e, ctx) {
   if (digito && !e.shiftKey) return { accion: 'numero', n: Number(digito[1]) };
   if (k === 'Tab') return { accion: 'ciclo', delta: e.shiftKey ? -1 : 1 };
   if (k === 'Enter' && !e.shiftKey) return item ? { accion: item.tipo === 'externa' ? 'jump' : 'teclado' } : null;
-  if (e.shiftKey && l === 'f') return { accion: 'agrandar' };
-  if (e.shiftKey && l === 't') return { accion: 'shell' };                     // Shift+T: a plain shell right away (T opens the Terminal panel)                  // Shift+F keeps the old "enlarge" (F now means focus mode)
-  if (e.shiftKey) return null;
-  if (l === 'q') return { accion: 'close' };
-  if (l === 'd') return { accion: 'expandir' };                               // like Super+D: card fills Paddock
-  if (l === 'f') return { accion: 'achicar' };                                // back to the board
-  if (l === 't') return { accion: 'panelTerminal' };                          // T: the Terminal panel (Shell, Claude Code, Codex, Gemini)
-  if (l === 'a') return { accion: 'panelAgente' };                            // A: the Agent panel (added agents and the catalog)
-  if (l === 'g') return { accion: 'panelGrupo' };                             // G: the Group panel (several terminals at once)
-  if (l === 's') return { accion: 'ordenar' };                                // S: sort the cards of this space by state
+  // the keys a person can change (Q, D, F, T, A, G, S, Shift+T…): looked up in the shortcuts map (atajos.js)
+  const id = accionDe(combo(e), m);
+  if (id && ACCION_TABLERO[id]) return { accion: ACCION_TABLERO[id] };
+  if (id) return { accion: 'atajo', id };
   if (item && item.tipo === 'externa') {
-    const m = { PageUp: 'pgup', PageDown: 'pgdn', Home: 'home', End: 'end' }[k];
-    if (m) return { accion: 'scroll', como: m };
+    const sc = { PageUp: 'pgup', PageDown: 'pgdn', Home: 'home', End: 'end' }[k];
+    if (sc) return { accion: 'scroll', como: sc };
   }
   return null;
 }

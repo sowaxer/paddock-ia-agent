@@ -229,6 +229,28 @@ export const S = {
   },
 
   // ---- shortcuts help
+  atajos: {
+    grupos: { consolas: 'Consoles', tablero: 'Board', app: 'App' },
+    nombres: {
+      nuevaClaude: 'New Claude Code', panelTerminal: 'Terminal panel', shell: 'New plain shell', panelAgente: 'Agent panel', panelGrupo: 'Group panel',
+      cerrarConsola: 'Close the console', modoFoco: 'Focus mode', siguiente: 'Next that needs you', externa: 'Outside card that needs you', pausa: 'Pause all / Resume all',
+      agrupar: 'Group into a team', cerrarTarjeta: 'Close the focused card', expandir: 'Card fills Paddock', achicar: 'Back to the board', agrandar: 'Enlarge / restore the card',
+      ordenar: 'Sort cards by state', dibujar: 'Draw', encuadrar: 'Fit everything', zoomMas: 'Zoom in', zoomMenos: 'Zoom out', mapa: 'Pit wall',
+      barraOrden: 'Order bar', paleta: 'Search everything', ajustes: 'Settings', ayuda: 'This help',
+    },
+    desc: {
+      nuevaClaude: 'Right away, in the current folder', panelTerminal: 'Shell, Claude Code, Codex, Gemini', shell: 'Same folder, no questions',
+      panelAgente: 'The agents you added and the catalog', panelGrupo: 'Several terminals at once', cerrarConsola: 'Asks first', modoFoco: 'The focused card fills the window',
+      siguiente: 'The one waiting longest first', externa: 'A Claude session in another terminal', pausa: 'Freezes every console in Paddock', agrupar: 'The selected consoles',
+      cerrarTarjeta: 'A console asks first', expandir: 'Like Super+D', achicar: 'Leaves focus mode', agrandar: 'Also: double-click its header', ordenar: 'Undo in the notice',
+      dibujar: 'Pencil on the board', mapa: 'Every console of every space', barraOrden: 'Type an order to a console', paleta: 'Actions, consoles, notes, agents',
+    },
+    titulo: 'Your shortcuts', ayuda: 'Click a key to change it, + to add another. Plain keys work on the board; Ctrl+Shift keys also inside a terminal; Ctrl keys outside a terminal.',
+    agregar: 'Add a key', presiona: 'Press the new keys… (Esc cancels)', quitar: (k) => `Remove ${k}`, cambiar: (k) => `Change ${k}`, sinTecla: 'No key',
+    restablecer: 'Reset', restablecerTitulo: (n) => `Back to the default keys of “${n}”`, restablecerTodo: 'Reset all to default', cambiadas: (n) => (n === 1 ? '1 changed' : `${n} changed`), todoDefecto: 'All default',
+    reservada: (k) => `${k} is fixed in Paddock (arrows, H J K L, 1…9, Tab, Enter, Esc, copy and paste)`, alt: 'Alt keys belong to the window manager and the shell', invalida: 'That key cannot be used',
+    movida: (k, n) => `${k} was on “${n}”: it moved here`, hechoTodo: 'Every shortcut is back to default', fijas: 'Fixed keys and more',
+  },
   ayuda: {
     titulo: 'Keyboard shortcuts', cerrar: 'Close', pestanaAtajos: 'Shortcuts', pestanaGuia: 'Guide',
     guia: [

@@ -72,7 +72,7 @@ test('empty board guide: the spot that covers least, middle first', () => {
 test('Pause all: hidden while no Paddock console runs or is paused; G opens the Group panel; Esc drops a board tool', () => {
   const app = leer('renderer/js/app.js'), html = leer('renderer/index.html');
   assert.ok(/id="b-pausa" hidden/.test(html), 'hidden until a console runs');
-  assert.ok(app.includes('congelables(lista).length + congeladas(lista).length > 0') && app.includes("if (e.shiftKey && k === 'p') { e.preventDefault(); alternarPausa(); return; }"));
+  assert.ok(app.includes('congelables(lista).length + congeladas(lista).length > 0') && app.includes("pausa: () => alternarPausa()"));
   const ctx = { dialogo: false, enTerminal: false, escribiendo: false, enBoton: false, item: null };
   assert.deepStrictEqual(resolver({ key: 'g' }, ctx), { accion: 'panelGrupo' });
   assert.strictEqual(resolver({ key: 'g', ctrlKey: true }, ctx), null);

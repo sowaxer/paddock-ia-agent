@@ -75,5 +75,5 @@ test('the shortcut sheet and the README list the T8 keys; Ctrl+Shift+K is no lon
 
 test('the terminal lets the app keep every Ctrl+Shift chord of T8 (so none of them reaches the program)', () => {
   const t = fs.readFileSync(path.join(RAIZ, 'renderer/js/terminal.js'), 'utf8');
-  for (const k of ["k === 'f'", "k === 'h'", "k === 'j'", "k === 'l'", "k === 't'", "k === 'o'", "k === 'b'", 'Arrow(Left|Right|Up|Down)']) assert.ok(t.includes(k), k);
+  for (const k of ["k === 'h'", "k === 'j'", "k === 'l'", 'Arrow(Left|Right|Up|Down)', 'tomaEnTerminal(e, vigente())']) assert.ok(t.includes(k), k);
 });

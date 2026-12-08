@@ -3,6 +3,7 @@ import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import { WebglAddon } from '@xterm/addon-webgl';
 import { lineasDe } from './cola.js';
+import { tomaEnTerminal, vigente } from './atajos.js';
 
 const FUENTE = '"Paddock Mono", "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace';
 // Graphite, calm ANSI colors: readable all day, nothing neon. Background = --consola in estilos.css.
@@ -66,11 +67,11 @@ export function crearTerminal(cont, { letra, acento, alEscribir, alTamano, alPeg
     if (ctrl && e.shiftKey && k === 'c') { copiar(); e.preventDefault(); return false; }
     if (ctrl && !e.shiftKey && k === 'c' && term.hasSelection()) { copiar(); term.clearSelection(); e.preventDefault(); return false; }
     if (ctrl && k === 'v') return false;
-    if (ctrl && !e.shiftKey && (k === 't' || k === ',')) return false;
-    // App shortcuts with Ctrl+Shift (W closes, B bar, N next console that needs you, 1..9 and arrows/HJKL focus): never reach the program.
-    // The same keys without Shift only apply outside the terminal, so they don't override Ctrl+W / Ctrl+K of readline, vim, etc.
-    // Ctrl+Shift+F focus mode, H J K L / arrows move between consoles, T picker, O outside list, B order bar, E command palette.
-    if (ctrl && e.shiftKey && (k === 'w' || k === 'k' || k === 'n' || k === 'g' || k === 'm' || k === 'f' || k === 'h' || k === 'j' || k === 'l' || k === 't' || k === 'o' || k === 'b' || k === 'p' || k === 'a' || k === 'e' || /^Arrow(Left|Right|Up|Down)$/.test(e.key) || /^Digit[1-9]$/.test(e.code))) return false;
+    // Paddock shortcuts that work inside a terminal (Ctrl+Shift+key, plus Ctrl+T and Ctrl+,) never reach the program; the person can
+    // change them (atajos.js). Plain Ctrl+letter stays with readline, vim, etc. unless it is Ctrl+T / Ctrl+,.
+    if (tomaEnTerminal(e, vigente())) return false;
+    // Fixed keys: Ctrl+Shift+arrows / H J K L / 1…9 move between cards
+    if (ctrl && e.shiftKey && (k === 'h' || k === 'j' || k === 'k' || k === 'l' || /^Arrow(Left|Right|Up|Down)$/.test(e.key) || /^Digit[1-9]$/.test(e.code))) return false;
     if (ctrl && e.shiftKey && e.key === 'Escape') return false;   // Ctrl+Shift+Esc gives the keyboard back to the board (plain Esc stays with the program)
     if (ctrl && e.key === 'Tab') return false; // Ctrl+Tab / Ctrl+Shift+Tab switch workspace
     return true;

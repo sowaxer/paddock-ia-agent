@@ -312,7 +312,7 @@ export function crearNodos({ alCaja = () => {}, carpetaEspacio = () => '', cable
     if ((e.key === 'Delete' || e.key === 'Supr') && !e.ctrlKey && !e.metaKey && seleccion !== null) { e.preventDefault(); const n = porId(seleccion); if (n) borrarConDeshacer(n); return; }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) lapiz.rehacer(); else lapiz.deshacer(); return; }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); lapiz.rehacer(); return; }
-    if (!e.ctrlKey && !e.metaKey && !e.shiftKey && e.key.toLowerCase() === 'p') { e.preventDefault(); usar('lapiz'); }
+    // P (Draw) is a changeable shortcut now: app.js runs it (atajos.js 'dibujar')
   });
 
   // ---------- save / restore ----------

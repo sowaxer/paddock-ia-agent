@@ -28,14 +28,15 @@ test('keys on the board: navigate, move, close, focus mode, jump / keyboard, Ter
   assert.strictEqual(r({ key: 'Enter' }, { item: { tipo: 'externa' } }).accion, 'jump');
   assert.strictEqual(r({ key: 'Enter' }, { item: null }), null);
   assert.deepStrictEqual(r({ key: '3', code: 'Digit3' }), { accion: 'numero', n: 3 });
-  assert.strictEqual(r({ key: '0', code: 'Digit0' }), null, '0 stays with fit-all');
+  assert.deepStrictEqual(r({ key: '0', code: 'Digit0' }), { accion: 'atajo', id: 'encuadrar' }, '0 fits everything (a changeable shortcut)');
   assert.deepStrictEqual(r({ key: 'Tab' }), { accion: 'ciclo', delta: 1 }); assert.deepStrictEqual(r({ key: 'Tab', shiftKey: true }), { accion: 'ciclo', delta: -1 });
   assert.deepStrictEqual(r({ key: 'PageDown' }, { item: { tipo: 'externa' } }), { accion: 'scroll', como: 'pgdn' });
   assert.strictEqual(r({ key: 'PageDown' }), null, 'consoles have no live view to scroll');
 });
 
-test('keys that stay with the old handlers are not claimed (N O M 0 ? / + - Space Esc)', () => {
-  for (const k of ['n', 'o', 'm', '0', '?', '/', '+', '-', ' ', 'Escape', 'x']) assert.strictEqual(r({ key: k }), null, JSON.stringify(k));
+test('changeable plain keys come back as { accion: atajo, id } (N O M ? / + -); Space, Esc and free keys are not claimed', () => {
+  for (const [k, id] of [['n', 'siguiente'], ['o', 'externa'], ['m', 'mapa'], ['?', 'ayuda'], ['/', 'barraOrden'], ['+', 'zoomMas'], ['-', 'zoomMenos'], ['p', 'dibujar']]) assert.deepStrictEqual(r({ key: k }), { accion: 'atajo', id }, k);
+  for (const k of [' ', 'Escape', 'x']) assert.strictEqual(r({ key: k }), null, JSON.stringify(k));
 });
 
 test('focus guards: nothing happens while typing, in a terminal, with a dialog, or with Ctrl / Alt / Meta', () => {
@@ -65,7 +66,7 @@ test('ciclo: next / previous with wrap-around; with none focused the first (or l
 
 test('wiring, help, README, CSS', () => {
   const app = leer('renderer/js/app.js');
-  assert.ok(app.includes("from './teclas-tablero.js'") && app.includes('if (teclaTablero(e)) return;') && app.includes('alTablero();'));
+  assert.ok(app.includes("from './teclas-tablero.js'") && app.includes('teclaTablero(e);') && app.includes('alTablero();'));
   assert.ok(!/k === 'f'\) \{ if \(consolas\.enfocada\)/.test(app), 'plain F no longer enlarges');
   const t = leer('renderer/js/terminal.js'); assert.ok(t.includes("e.key === 'Escape') return false"), 'Ctrl+Shift+Esc is the app\'s, plain Esc is the program\'s');
   const ext = leer('renderer/js/externas.js'); assert.ok(!/ArrowUp/.test(ext), 'arrows no longer scroll an outside card');
