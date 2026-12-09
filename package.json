@@ -19,7 +19,9 @@
     "dist": "node prueba/dist.js",
     "dist:dir": "node prueba/dist.js --dir",
     "dist:deb": "node prueba/dist.js --deb",
-    "instalar": "sh prueba/instalar.sh"
+    "instalar": "sh prueba/instalar.sh",
+    "dist:todo": "node prueba/dist.js --todo",
+    "glibc": "node prueba/glibc.js"
   },
   "keywords": [
     "terminal",
@@ -82,6 +84,8 @@
       "!node_modules/@huggingface/transformers/dist/{transformers.js,ort-wasm-*}",
       "!node_modules/@huggingface/transformers/dist/*.{web,min}.*",
       "!node_modules/onnxruntime-web/**",
+      "!build/despues-empaquetar.js",
+      "!build/apparmor-profile.tpl",
       "build/icon.png"
     ],
     "asarUnpack": [
@@ -102,7 +106,9 @@
     "linux": {
       "target": [
         "AppImage",
-        "deb"
+        "deb",
+        "rpm",
+        "tar.gz"
       ],
       "icon": "build/icons",
       "category": "Development",
@@ -151,6 +157,8 @@
         "!node_modules/onnxruntime-web/**",
         "!node_modules/node-pty/prebuilds/**",
         "!node_modules/onnxruntime-node/bin/napi-v6/{darwin,win32}/**",
+        "!build/despues-empaquetar.js",
+        "!build/apparmor-profile.tpl",
         "build/icon.png"
       ],
       "syncDesktopName": true
@@ -165,12 +173,16 @@
         "xdg-utils",
         "libatspi2.0-0",
         "libuuid1",
-        "libsecret-1-0"
+        "libsecret-1-0",
+        "libgbm1",
+        "libasound2"
       ],
       "recommends": [
         "python3",
-        "playerctl"
-      ]
+        "playerctl",
+        "wmctrl"
+      ],
+      "appArmorProfile": "build/apparmor-profile.tpl"
     },
     "mac": {
       "target": [
@@ -191,7 +203,28 @@
       "oneClick": false,
       "allowToChangeInstallationDirectory": true
     },
-    "onNodeModuleFile": "build/keep-node-files.js"
+    "onNodeModuleFile": "build/keep-node-files.js",
+    "afterPack": "build/despues-empaquetar.js",
+    "rpm": {
+      "depends": [
+        "libgtk-3.so.0()(64bit)",
+        "libnotify.so.4()(64bit)",
+        "libnss3.so()(64bit)",
+        "libXss.so.1()(64bit)",
+        "libXtst.so.6()(64bit)",
+        "xdg-utils",
+        "libatk-bridge-2.0.so.0()(64bit)",
+        "libuuid.so.1()(64bit)",
+        "libsecret-1.so.0()(64bit)",
+        "libgbm.so.1()(64bit)",
+        "libasound.so.2()(64bit)"
+      ],
+      "appArmorProfile": "build/apparmor-profile.tpl",
+      "fpm": [
+        "--rpm-rpmbuild-define",
+        "_build_id_links none"
+      ]
+    }
   },
   "author": "Vurix Research <contact@vurix.site>",
   "homepage": "https://github.com/sowaxer/paddock-ia-agent",

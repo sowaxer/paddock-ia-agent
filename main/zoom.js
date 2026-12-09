@@ -25,6 +25,8 @@ function conCacheClientes(hypr, { ttlMs = 1000, ahora = Date.now } = {}) {
   let c = null;   // { t, p }
   return {
     get disponible() { return !!hypr.disponible; },
+    get nombre() { return hypr.nombre; },
+    get motivo() { return hypr.motivo; },
     run: (args) => {
       if (!(Array.isArray(args) && args.length === 2 && args[0] === 'clients' && args[1] === '-j')) return hypr.run(args);
       if (c && ahora() - c.t < ttlMs) return c.p;
@@ -89,7 +91,7 @@ function crearZoom({ hypr, archivoEstado = archivoEstadoPorDefecto(), clasePanel
       await deshacer(previo);
       borrar();
     }
-    if (!(await enfocar(dir))) throw new Error('Hyprland did not change the focused window.');
+    if (!(await enfocar(dir))) throw new Error('The desktop did not change the focused window.');
     const w = (await ventanas()).get(dir);
     const puse = maximizarVentana && !!w && w.fullscreen === 0;
     guardar({ address: dir, ...(devolverA ? { devolverA } : {}), ws: w && w.workspace ? w.workspace.name : '', vuelta, puse, ...(w && Number.isInteger(w.pid) ? { pid: w.pid } : {}), ...(w ? { clase: String(w.class || '') } : {}) });

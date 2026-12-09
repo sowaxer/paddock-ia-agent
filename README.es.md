@@ -57,21 +57,41 @@ No trae IA propia: cada agente usa el CLI que ya tenés instalado y con sesión 
 
 ## Requisitos
 
-| | Para qué | Notas |
+Paddock corre en cualquier distro Linux x86_64 de 2022 en adelante (glibc 2.35 o más nueva): Ubuntu 22.04+, Linux Mint 21+, Debian 12+, Fedora 39+, openSUSE Leap 15.6 y Tumbleweed, Arch y familia (Manjaro, EndeavourOS, CachyOS), Pop!_OS, Zorin, elementary. Funciona en Wayland y X11, y en GNOME, KDE Plasma, Cinnamon, Xfce, MATE, Hyprland y Sway.
+
+El tablero, sus consolas, la barra de órdenes, el pit wall, las notas y la voz funcionan en cualquier escritorio. El **control de ventanas** (tarjetas de agentes en otras terminales, saltar a su ventana, el dock de apps) depende de lo que permita el escritorio:
+
+| Escritorio | Control de ventanas | Necesita |
 |---|---|---|
-| **Linux** (x86_64) | todo | Las compilaciones para macOS y Windows están configuradas pero sin probar. |
-| **Hyprland** | tarjetas de afuera, saltar a una terminal, el dock de apps, abrir agentes en segundo plano | Sin Hyprland el tablero funciona con sus propias consolas; solo se desactiva el salto. |
-| **Claude Code** (`claude`) | agentes Claude, estado en vivo por hooks | Instalado y con sesión iniciada. Otros CLIs (`codex`, `gemini`...) funcionan como consolas comunes. |
-| **grim** 1.5 o más nuevo | bloques del tablero (imagen en vivo de la ventana de una app) | La 1.5 agregó `-T <ventana>`. Sin grim, el bloque muestra el ícono de la app. |
-| **playerctl** | la tarjeta "Now playing" (sonando ahora) | Cualquier reproductor MPRIS. Sin playerctl, la tarjeta dice qué instalar. |
-| **Python 3** | `paddock-run` (mandar órdenes a agentes de afuera) | Solo biblioteca estándar. |
-| Un emulador de terminal | agentes nuevos de afuera | `alacritty` por defecto; kitty, foot y wezterm se conocen; sirve cualquiera que acepte `-e`. |
-| **libfuse2** | abrir el AppImage directo | O abrirlo con `--appimage-extract-and-run`. |
-| Node.js 22+ y npm | correr desde el código o compilar | No hace falta para el AppImage. |
+| **Hyprland** | completo (además abre agentes en un workspace elegido y muestra ventanas en vivo) | `hyprctl` (viene con Hyprland); `grim` 1.5+ para las imágenes en vivo |
+| **Sway** / i3 | sí | `swaymsg` (viene con Sway) |
+| **KDE Plasma 6** (Wayland) | sí | `kdotool`, que viene dentro de los paquetes |
+| **Cualquier sesión X11** (Linux Mint Cinnamon/MATE/Xfce, KDE o GNOME en X11...) | sí | `wmctrl` (el .deb lo instala) |
+| **GNOME en Wayland** (Ubuntu, Fedora Workstation) | no: GNOME no deja que una app enfoque otras ventanas | Todo lo demás funciona; los agentes de afuera abren en una terminal común. Para tener control de ventanas, elegí "Ubuntu on Xorg" al iniciar sesión. |
+
+Opcionales: **Claude Code** (`claude`) para agentes Claude con estado en vivo; **Python 3** para `paddock-run`; **playerctl** para "Now playing"; un emulador de terminal (`auto` elige el primero instalado: alacritty, kitty, ghostty, foot, wezterm, Konsole, GNOME Terminal, Ptyxis, Xfce Terminal, MATE Terminal, Tilix, Terminator, xterm); un llavero (GNOME Keyring, KWallet) para guardar cifradas las claves de voz y Notion.
 
 ## Instalación
 
-Desde el código:
+Una línea, cualquier distro (elige solo el paquete: .deb, .rpm, paquete de Arch o AppImage):
+
+```sh
+curl -fsSL https://github.com/sowaxer/paddock-ia-agent/releases/latest/download/install.sh | sh
+```
+
+O bajá un paquete del [último release](https://github.com/sowaxer/paddock-ia-agent/releases/latest):
+
+| Distro | Archivo | Instalar |
+|---|---|---|
+| Ubuntu, Linux Mint, Debian, Pop!_OS, Zorin | `paddock-terminal-dashboard-amd64.deb` | `sudo apt install ./paddock-terminal-dashboard-amd64.deb` (o doble clic) |
+| Fedora, Nobara, RHEL | `paddock-terminal-dashboard-x86_64.rpm` | `sudo dnf install ./paddock-terminal-dashboard-x86_64.rpm` |
+| openSUSE | `paddock-terminal-dashboard-x86_64.rpm` | `sudo zypper install --allow-unsigned-rpm ./paddock-terminal-dashboard-x86_64.rpm` |
+| Arch, Manjaro, EndeavourOS, CachyOS | `PKGBUILD` | `makepkg -si` en la carpeta donde lo guardaste |
+| Cualquier otra | `paddock-terminal-dashboard-x86_64.AppImage` | `chmod +x` y abrirlo (necesita `libfuse2`; sin eso, agregá `--appimage-extract-and-run`) |
+
+Ajustes y datos quedan en `~/.config/paddock-terminal-dashboard`, se instale como se instale.
+
+### Desde el código
 
 ```sh
 npm install
@@ -79,17 +99,7 @@ npx electron-rebuild -f -w node-pty
 npm start
 ```
 
-Empaquetado: `npm run dist` deja `dist/paddock-terminal-dashboard-<versión>-x86_64.AppImage` (`npm run dist:deb` arma también un `.deb`, que necesita `fpm`).
-
-El AppImage se abre desde cualquier carpeta:
-
-```sh
-chmod +x paddock-*.AppImage
-./paddock-*.AppImage            # necesita libfuse2
-./paddock-*.AppImage --appimage-extract-and-run   # sin libfuse2
-```
-
-Ajustes y datos quedan en `~/.config/paddock-terminal-dashboard`, se instale como se instale.
+Paquetes: `npm run dist` (AppImage), `npm run dist:todo` (AppImage, .deb, .rpm y .tar.gz). Un paquete armado en una distro muy nueva solo corre en distros igual de nuevas (node-pty se compila contra la glibc local): `npm run glibc` muestra qué pide cada archivo nativo. Los releases los arma `.github/workflows/release.yml` en Ubuntu 22.04 y los prueba en contenedores de Ubuntu, Debian, Fedora, openSUSE y Arch: subí un tag `v*` para publicar uno.
 
 Instalación local para tu usuario, sin sudo (arma la app y la instala bajo `~/.local`):
 

@@ -2,6 +2,7 @@
 // click on an outside card. They never go to the page: the main process owns the session list and the Hyprland calls.
 const { proximaQueNecesita, ventanaDe, descendeDe } = require('./externas');
 const { DIRECCION } = require('./zoom');
+const { sinEscritorio } = require('./escritorio');
 
 const COMANDOS = new Set(['externas', 'saltar', 'volver']);
 
@@ -14,7 +15,7 @@ function crearManejador({ externas, zoom, hypr, proc = '/proc' }) {
   // An app block (tipo 'app') is focused, never maximized.
   async function saltar(x) {
     if (!x) return { ok: false, error: 'There is no outside session with that number. Try: paddock outside' };
-    if (!hypr.disponible) return { ok: false, error: 'Jumping needs Hyprland (HYPRLAND_INSTANCE_SIGNATURE is not set).' };
+    if (!hypr.disponible) return { ok: false, error: sinEscritorio(hypr, 'Jumping') };
     if (!x.ventana) return { ok: false, error: `Could not find the terminal window of "${x.nombre}".` };
     try { await zoom.ir(x.ventana.address, x.tipo === 'app' ? { maximizar: false } : undefined); } catch (e) { return { ok: false, error: String(e && e.message || e) }; }
     externas.tick({ forzar: true }).catch(() => {});
@@ -27,7 +28,7 @@ function crearManejador({ externas, zoom, hypr, proc = '/proc' }) {
   // Closes the REAL terminal window of an outside session (after the person said yes in the app). The id is the session id
   // (never an address from the page); the window is looked up again right now and must hold the session's process (pid chain).
   async function cerrarPorId(id) {
-    if (!hypr.disponible) return { ok: false, error: 'Closing a terminal needs Hyprland (HYPRLAND_INSTANCE_SIGNATURE is not set).' };
+    if (!hypr.disponible) return { ok: false, error: sinEscritorio(hypr, 'Closing a terminal') };
     if (typeof id !== 'string') return { ok: false, error: 'Invalid session.' };
     try {
       await externas.tick({ forzar: true }).catch(() => {});
@@ -38,7 +39,7 @@ function crearManejador({ externas, zoom, hypr, proc = '/proc' }) {
       if (!w || !DIRECCION.test(String(w.address)) || (x.ventana && x.ventana.address !== w.address)) return { ok: false, error: `Could not find the terminal window of "${x.nombre}".` };
       if (descendeDe(x.pid, new Set([process.pid]), proc) || w.pid === process.pid) return { ok: false, error: 'That is Paddock itself.' };
       const r = await hypr.run(['dispatch', `hl.dsp.window.close({ window = "address:${w.address}" })`]);
-      if (r !== 'ok') return { ok: false, error: 'Hyprland did not close the window.' };
+      if (r !== 'ok') return { ok: false, error: 'The desktop did not close the window.' };
       externas.tick({ forzar: true }).catch(() => {});
       return { ok: true, datos: { nombre: x.nombre } };
     } catch (e) { return { ok: false, error: String((e && e.message) || e) }; }
@@ -50,7 +51,7 @@ function crearManejador({ externas, zoom, hypr, proc = '/proc' }) {
     const a = m.args && typeof m.args === 'object' && !Array.isArray(m.args) ? m.args : {};
     if (m.cmd === 'externas') return Promise.resolve({ ok: true, datos: { sesiones: externas.lista().map(datosDe), hyprland: !!hypr.disponible } });
     if (m.cmd === 'volver') {
-      if (!hypr.disponible) return Promise.resolve({ ok: false, error: 'Going back needs Hyprland (HYPRLAND_INSTANCE_SIGNATURE is not set).' });
+      if (!hypr.disponible) return Promise.resolve({ ok: false, error: sinEscritorio(hypr, 'Going back') });
       return zoom.volver().then(() => ({ ok: true, datos: {} }), (e) => ({ ok: false, error: String(e && e.message || e) }));
     }
     // saltar (jump): with a number, that session; without one, the next session that needs you

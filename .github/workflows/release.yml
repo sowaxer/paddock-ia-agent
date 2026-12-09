@@ -1,0 +1,134 @@
+name: release
+
+# Builds every Linux package on Ubuntu 22.04 (glibc 2.35), so the native modules (node-pty) load on every current distro,
+# checks them inside real distro containers, and on a `v*` tag publishes them as a GitHub release.
+# Manual run (Actions › release › Run workflow): builds and tests without publishing.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  KDOTOOL_VERSION: 0.3.0
+  KDOTOOL_SHA256: 2079cc1d492b6e83e04def4d9376e34fcb36a4e3bdc637c8c2ee6fa547ce90ff
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: System tools (rpmbuild for the .rpm)
+        run: sudo apt-get update && sudo apt-get install -y rpm
+      - name: Install
+        run: npm ci
+      - name: Unit tests
+        run: npm test
+      - name: kdotool (window control on KDE Plasma 6 Wayland), pinned by sha256
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/kdotool.tgz" "https://github.com/jinliu/kdotool/releases/download/v${KDOTOOL_VERSION}/kdotool-${KDOTOOL_VERSION}-x86_64-unknown-linux-gnu.tar.gz"
+          echo "${KDOTOOL_SHA256}  $RUNNER_TEMP/kdotool.tgz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/kdo" && tar xzf "$RUNNER_TEMP/kdotool.tgz" -C "$RUNNER_TEMP/kdo"
+          install -m755 "$(find "$RUNNER_TEMP/kdo" -type f -name kdotool | head -1)" bin/kdotool
+          curl -fsSL -o bin/kdotool.LICENSE "https://raw.githubusercontent.com/jinliu/kdotool/v${KDOTOOL_VERSION}/LICENSE"
+          printf '\n\n==== kdotool %s (Apache-2.0, https://github.com/jinliu/kdotool) ====\n\n' "$KDOTOOL_VERSION" >> THIRD-PARTY-LICENSES.txt
+          cat bin/kdotool.LICENSE >> THIRD-PARTY-LICENSES.txt
+      - name: Build AppImage, deb, rpm and tar.gz
+        run: npm run dist:todo
+      - name: Every native file loads on glibc 2.35
+        run: node prueba/glibc.js dist/linux-unpacked --max 2.35 --excepto kdotool
+      - name: Stable file names (for releases/latest/download links) and checksums
+        run: |
+          mkdir -p salida
+          cp dist/*.AppImage salida/paddock-terminal-dashboard-x86_64.AppImage
+          cp dist/*.deb      salida/paddock-terminal-dashboard-amd64.deb
+          cp dist/*.rpm      salida/paddock-terminal-dashboard-x86_64.rpm
+          cp dist/*.tar.gz   salida/paddock-terminal-dashboard-x64.tar.gz
+          node prueba/pkgbuild.js salida/paddock-terminal-dashboard-x64.tar.gz salida/PKGBUILD
+          cp prueba/instalar-paddock.sh salida/install.sh
+          (cd salida && sha256sum * > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paquetes
+          path: salida/
+          if-no-files-found: error
+
+  # Installs each package in a clean container and checks: no missing library, node-pty loads and runs a real pty.
+  smoke:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { imagen: 'ubuntu:22.04',              tipo: deb }
+          - { imagen: 'ubuntu:24.04',              tipo: deb }
+          - { imagen: 'debian:12',                 tipo: deb }
+          - { imagen: 'fedora:41',                 tipo: rpm }
+          - { imagen: 'opensuse/tumbleweed',       tipo: rpm }
+          - { imagen: 'opensuse/leap:15.6',        tipo: rpm }
+          - { imagen: 'archlinux:latest',          tipo: arch }
+          - { imagen: 'ubuntu:24.04',              tipo: appimage }
+    container: ${{ matrix.imagen }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: paquetes
+          path: paquetes
+      - name: Install (${{ matrix.tipo }})
+        shell: sh
+        run: |
+          set -e
+          case "${{ matrix.tipo }}" in
+            deb) apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y ./paquetes/paddock-terminal-dashboard-amd64.deb
+                 echo "DIR=$(dirname "$(readlink -f /usr/bin/paddock-terminal-dashboard)")" >> "$GITHUB_ENV" ;;
+            rpm) if command -v dnf >/dev/null; then dnf install -y ./paquetes/paddock-terminal-dashboard-x86_64.rpm
+                 else zypper --non-interactive install --allow-unsigned-rpm ./paquetes/paddock-terminal-dashboard-x86_64.rpm; fi
+                 echo "DIR=$(dirname "$(readlink -f /usr/bin/paddock-terminal-dashboard)")" >> "$GITHUB_ENV" ;;
+            arch) pacman -Syu --noconfirm gtk3 nss alsa-lib libxss libxtst libsecret libnotify mesa xdg-utils python
+                  mkdir -p /opt/p && tar xzf paquetes/paddock-terminal-dashboard-x64.tar.gz -C /opt/p
+                  echo "DIR=$(dirname "$(find /opt/p -name paddock-terminal-dashboard.bin | head -1)")" >> "$GITHUB_ENV" ;;
+            appimage) apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y libgtk-3-0t64 libnss3 libxss1 libxtst6 libasound2t64 libgbm1 libsecret-1-0 libnotify4
+                  cp paquetes/paddock-terminal-dashboard-x86_64.AppImage /tmp/p.AppImage && chmod +x /tmp/p.AppImage
+                  cd /tmp && ./p.AppImage --appimage-extract >/dev/null
+                  echo "DIR=/tmp/squashfs-root" >> "$GITHUB_ENV" ;;
+          esac
+      - name: No missing libraries, node-pty runs a real pty
+        shell: sh
+        run: |
+          set -e
+          echo "App in $DIR"
+          if ldd "$DIR/paddock-terminal-dashboard.bin" | grep "not found"; then exit 1; fi
+          for f in $(find "$DIR/resources/app.asar.unpacked" -name '*.node' | grep -v -e darwin -e win32 -e arm64); do
+            if ldd "$f" 2>&1 | grep -E "not found|GLIBC_[0-9.]+' not found"; then echo "BROKEN: $f"; exit 1; fi
+          done
+          ELECTRON_RUN_AS_NODE=1 "$DIR/paddock-terminal-dashboard" -e "
+            const pty = require('$DIR/resources/app.asar.unpacked/node_modules/node-pty');
+            const p = pty.spawn('/bin/sh', ['-c', 'echo paddock-pty-ok'], { cols: 80, rows: 24 });
+            let out = ''; p.onData((d) => { out += d; });
+            p.onExit(() => { if (!out.includes('paddock-pty-ok')) { console.error('pty output:', out); process.exit(1); } console.log('node-pty OK'); process.exit(0); });
+            setTimeout(() => { console.error('pty timeout'); process.exit(1); }, 10000);"
+
+  publish:
+    needs: [build, smoke]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: paquetes
+          path: paquetes
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: paquetes/*
+          generate_release_notes: true

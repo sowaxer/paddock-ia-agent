@@ -7,7 +7,7 @@ const { spawn } = require('child_process');
 
 // 'auto' = the first of these that is installed (per system). On macOS 'terminal' and 'iterm' are the apps, not commands.
 const TERMINALES = Object.freeze({
-  linux: ['alacritty', 'kitty', 'ghostty', 'foot', 'wezterm', 'konsole', 'gnome-terminal', 'ptyxis', 'kgx', 'xfce4-terminal', 'tilix', 'terminator', 'xterm'],
+  linux: ['alacritty', 'kitty', 'ghostty', 'foot', 'wezterm', 'konsole', 'gnome-terminal', 'ptyxis', 'kgx', 'xfce4-terminal', 'mate-terminal', 'tilix', 'terminator', 'xterm'],
   darwin: ['iterm', 'terminal'],
   win32: ['wt', 'cmd'],
 });
@@ -42,6 +42,7 @@ function argsTerminal(exe, extra, carpeta, prog) {
   if (b === 'ghostty') return [...extra, `--working-directory=${carpeta}`, '-e', ...prog];
   if (b === 'konsole') return [...extra, '--workdir', carpeta, '-e', ...prog];
   if (b === 'gnome-terminal' || b === 'ptyxis' || b === 'kgx') return [...extra, `--working-directory=${carpeta}`, '--', ...prog];
+  if (b === 'mate-terminal') return [...extra, '--working-directory', carpeta, '-x', ...prog];
   if (b === 'xfce4-terminal') return [...extra, '--working-directory', carpeta, '-x', ...prog];
   return [...extra, '-e', 'sh', '-c', 'cd "$1" && shift && exec "$@"', 'sh', carpeta, ...prog];
 }
@@ -109,7 +110,8 @@ async function abrirFuera({ hypr, terminal = 'auto', espacio = 'auto', carpeta, 
   if (!t || !exe) return { ok: false, motivo: 'sin-terminal', error: t ? `The terminal "${t.exe}" is not installed or not in the PATH.` : 'No terminal found. Install one or set it in Settings › Consoles › Terminal.' };
   if (sinPython()) return errPython;
   if (so === 'win32') return suelto(...planWindows(exe, carpeta, prog));
-  if (!hypr || !hypr.disponible) return suelto(exe, argsTerminal(t.exe, t.args, carpeta, prog));   // any Linux desktop: just launch it
+  // Only Hyprland can open it on a chosen workspace without moving the view; any other Linux desktop just launches the terminal.
+  if (!hypr || !hypr.disponible || (hypr.nombre && hypr.nombre !== 'hyprland')) return suelto(exe, argsTerminal(t.exe, t.args, carpeta, prog));
   const linea = lineaComando({ terminal: nombre, exeTerminal: exe, carpeta, paddockRun, comando, args });
   if (!linea) return { ok: false, motivo: 'error', error: 'That folder or command cannot be launched from outside.' };
   let ws = ESPACIO.test(String(espacio)) ? Number(espacio) : espacioAuto(lista);

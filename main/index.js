@@ -31,7 +31,8 @@ const RG = require('./repo-grafo');
 const VZ = require('./voz');
 const VL = require('./voz-local');
 const { crearExternas } = require('./externas');
-const { crearZoom, hyprReal, conCacheClientes } = require('./zoom');
+const { crearZoom, conCacheClientes } = require('./zoom');
+const { crearEscritorio, sinEscritorio } = require('./escritorio');
 const { crearManejador } = require('./externas-cli');
 const AP = require('./apps');
 const { crearMusica } = require('./musica');
@@ -87,9 +88,9 @@ const puente = crearPuente({
   esCarpeta: (c) => carpetaValida(c),
 });
 const traspasos = crearTraspasos();
-// Outside Claude sessions (other terminals) and the Hyprland jump. `hyprActual` can be swapped (ponerHypr) so tests never touch the real one.
-let hyprActual = PADDOCK_PRUEBA ? { disponible: false, run: async () => '' } : hyprReal();   // in tests there is no real Hyprland unless a fake one is set
-const hyprDirecto = { get disponible() { return !!hyprActual.disponible; }, run: (a) => hyprActual.run(a) };
+// Outside Claude sessions (other terminals) and the jump to their window (Hyprland, Sway, KDE Plasma 6 or X11: see escritorio.js). `hyprActual` can be swapped (ponerHypr) so tests never touch the real one.
+let hyprActual = PADDOCK_PRUEBA ? { disponible: false, run: async () => '' } : crearEscritorio();   // in tests there is no real desktop unless a fake one is set
+const hyprDirecto = { get disponible() { return !!hyprActual.disponible; }, get nombre() { return hyprActual.nombre; }, get motivo() { return hyprActual.motivo; }, run: (a) => hyprActual.run(a) };
 const hypr = conCacheClientes(hyprDirecto);   // the two pollers (outside sessions, app icons) share one `clients -j` per second; zoom and `paddock` close read it fresh
 let clasesCache = { t: 0, v: null };   // the list of terminal classes is read from ajustes.json at most every 4 s
 const clasesTerminalCache = () => { const t = Date.now(); if (!clasesCache.v || t - clasesCache.t > 4000) clasesCache = { t, v: A.leerAjustes(app.getPath('userData')).terminalesClases }; return clasesCache.v; };
@@ -676,9 +677,9 @@ function registrarIpc() {
   // Live picture of an app block's window (the id is the card id; the window id comes from the main process's own list).
   manejar('externas:miniatura', (id) => {
     const x = typeof id === 'string' && id.startsWith('ap-') ? externas.porId(id) : null;
-    return x && x.ventana && hypr.disponible ? AP.capturarVentana(x.ventana.stableId) : null;
+    return x && x.ventana && hypr.disponible && (!hypr.nombre || hypr.nombre === 'hyprland') ? AP.capturarVentana(x.ventana.stableId) : null;
   });
-  manejar('externas:volver', () => (hypr.disponible ? zoom.volver().then(() => ({ ok: true }), (e) => ({ ok: false, error: String(e && e.message || e) })) : { ok: false, error: 'Needs Hyprland.' }));
+  manejar('externas:volver', () => (hypr.disponible ? zoom.volver().then(() => ({ ok: true }), (e) => ({ ok: false, error: String(e && e.message || e) })) : { ok: false, error: sinEscritorio(hypr, 'Going back') }));
 // Orders for outside sessions (through paddock-run), "can this conversation be resumed?", and opening an agent in an external terminal.
   manejar('externas:cerrar', (id) => manejadorExternas.cerrarPorId(id));
   manejar('externas:enviar', (id, texto) => externas.enviarOrden(String(id), texto));

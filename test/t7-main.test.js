@@ -226,7 +226,7 @@ test('.gitignore, LICENSE and package.json are ready for packaging', () => {
   assert.match(fs.readFileSync(path.join(RAIZ, 'LICENSE'), 'utf8'), /MIT License[\s\S]*Copyright \(c\) 2026 Vurix Research/);
   const pkg = JSON.parse(fs.readFileSync(path.join(RAIZ, 'package.json'), 'utf8'));
   assert.strictEqual(pkg.license, 'MIT');
-  assert.deepStrictEqual(pkg.build.linux.target.map((t) => (typeof t === 'string' ? t : t.target)).sort(), ['AppImage', 'deb']);
+  assert.deepStrictEqual(pkg.build.linux.target.map((t) => (typeof t === 'string' ? t : t.target)).sort(), ['AppImage', 'deb', 'rpm', 'tar.gz']);
   assert.ok(pkg.build.mac.target && pkg.build.win.target, 'mac (dmg) and Windows (nsis) are configured');
   assert.ok(JSON.stringify(pkg.build.mac.target).includes('dmg') && JSON.stringify(pkg.build.win.target).includes('nsis'));
   // `npm run dist` goes through prueba/dist.js, a thin wrapper around electron-builder.

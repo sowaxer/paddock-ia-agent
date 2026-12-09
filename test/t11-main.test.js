@@ -125,7 +125,7 @@ test('close outside window: refuses an address, an unknown or gone session, a wi
   assert.match((await m.manejador.cerrarPorId('sid-211')).error, /Could not find the terminal window/);
   assert.strictEqual(cierres(m.e).length, 0, 'nothing was closed');
   const sin = montar({ disponible: false }); await sin.externas.tick();
-  assert.match((await sin.manejador.cerrarPorId('sid-111')).error, /needs Hyprland/); assert.strictEqual(cierres(sin.e).length, 0);
+  assert.match((await sin.manejador.cerrarPorId('sid-111')).error, /needs window control/); assert.strictEqual(cierres(sin.e).length, 0);
 });
 
 test('close outside window: a window that does not hold the session (pid reused / chain broken) is never closed', async () => {

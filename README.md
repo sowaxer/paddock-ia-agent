@@ -63,21 +63,49 @@ It ships no AI of its own: every agent uses the CLI you already have installed a
 
 ## Requirements
 
-| | Needed for | Notes |
+Paddock runs on any x86_64 Linux distro from 2022 on (glibc 2.35 or newer): Ubuntu 22.04+, Linux Mint 21+, Debian 12+, Fedora 39+, openSUSE Leap 15.6 and Tumbleweed, Arch and its family (Manjaro, EndeavourOS, CachyOS), Pop!_OS, Zorin, elementary. Wayland and X11 both work, and so do GNOME, KDE Plasma, Cinnamon, Xfce, MATE, Hyprland and Sway.
+
+The board, its own consoles, the order bar, the pit wall, notes and voice work on every desktop. **Window control** (cards for agents in other terminals, jumping to their window, the apps dock) depends on what the desktop allows:
+
+| Desktop | Window control | Needs |
 |---|---|---|
-| **Linux** (x86_64) | everything | macOS and Windows builds are configured but untested. |
-| **Hyprland** | outside cards, jumping to a terminal, the apps dock, opening agents in the background on a chosen workspace | Without it the board still works with its own consoles, and outside agents open in a normal terminal window; jumping is off. |
-| **Claude Code** (`claude`) | Claude agents, live status through hooks | Installed and logged in. Other agent CLIs (`codex`, `gemini`...) work as plain consoles. |
-| **grim** 1.5 or newer | board blocks (live picture of an app window) | 1.5 added `-T <window>`. Without it, blocks show the app icon. |
-| **Python 3** | `paddock-run` (sending orders to outside agents) | Standard library only. |
-| **playerctl** | the "Now playing" card | Any MPRIS player. Without it the card says what to install. |
-| A terminal emulator | new outside agents | `alacritty` by default; kitty, foot and wezterm are known; anything that accepts `-e` works. |
-| **libfuse2** | running the AppImage directly | Or run it with `--appimage-extract-and-run`. |
-| Node.js 22+ and npm | running from source or building | Not needed for the AppImage. |
+| **Hyprland** | full (also opens new agents on a chosen workspace, live window pictures) | `hyprctl` (comes with it); `grim` 1.5+ for live pictures |
+| **Sway** / i3 | yes | `swaymsg` (comes with it) |
+| **KDE Plasma 6** (Wayland) | yes | `kdotool`, shipped inside the packages |
+| **Any X11 session** (Linux Mint Cinnamon/MATE/Xfce, KDE or GNOME on X11...) | yes | `wmctrl` (the .deb installs it; `sudo dnf install wmctrl`, `sudo pacman -S wmctrl`) |
+| **GNOME on Wayland** (Ubuntu, Fedora Workstation default) | no: GNOME does not let apps focus other windows | Everything else works; outside agents open in a normal terminal window. Pick "Ubuntu on Xorg" at login for window control. |
+
+| Optional | Needed for |
+|---|---|
+| **Claude Code** (`claude`) | Claude agents and live status through hooks. Other agent CLIs (`codex`, `gemini`...) work as plain consoles. |
+| **Python 3** | `paddock-run` (sending orders to outside agents). Preinstalled on almost every distro. |
+| **playerctl** | the "Now playing" card |
+| A terminal emulator | new outside agents. `auto` picks the first one installed: alacritty, kitty, ghostty, foot, wezterm, Konsole, GNOME Terminal, Ptyxis, Console, Xfce Terminal, MATE Terminal, Tilix, Terminator, xterm. |
+| A keyring (GNOME Keyring, KWallet) | storing the voice and Notion API keys encrypted. Without one those keys are not saved. |
 
 ## Installation
 
-From source:
+One line, any distro (it picks the right package: .deb, .rpm, an Arch package or the AppImage):
+
+```sh
+curl -fsSL https://github.com/sowaxer/paddock-ia-agent/releases/latest/download/install.sh | sh
+```
+
+Or download a package from the [latest release](https://github.com/sowaxer/paddock-ia-agent/releases/latest):
+
+| Distro | File | Install |
+|---|---|---|
+| Ubuntu, Linux Mint, Debian, Pop!_OS, Zorin | `paddock-terminal-dashboard-amd64.deb` | `sudo apt install ./paddock-terminal-dashboard-amd64.deb` (or double-click it) |
+| Fedora, Nobara, RHEL | `paddock-terminal-dashboard-x86_64.rpm` | `sudo dnf install ./paddock-terminal-dashboard-x86_64.rpm` |
+| openSUSE | `paddock-terminal-dashboard-x86_64.rpm` | `sudo zypper install --allow-unsigned-rpm ./paddock-terminal-dashboard-x86_64.rpm` |
+| Arch, Manjaro, EndeavourOS, CachyOS | `PKGBUILD` | `makepkg -si` in the folder where you saved it |
+| Anything else | `paddock-terminal-dashboard-x86_64.AppImage` | `chmod +x` it and run it (needs `libfuse2`; without it add `--appimage-extract-and-run`) |
+
+On Ubuntu 24.04+ and Mint 22+ the .deb installs a small AppArmor profile so Chromium's sandbox works; the AppImage cannot, so it starts with `--no-sandbox` there.
+
+Settings and data live in `~/.config/paddock-terminal-dashboard`, whichever way it was installed.
+
+### From source
 
 ```sh
 npm install
@@ -85,17 +113,7 @@ npx electron-rebuild -f -w node-pty
 npm start
 ```
 
-Packaged build: `npm run dist` writes `dist/paddock-terminal-dashboard-<version>-x86_64.AppImage` (`npm run dist:deb` also builds a `.deb`, which needs `fpm`).
-
-Run the AppImage from anywhere:
-
-```sh
-chmod +x paddock-*.AppImage
-./paddock-*.AppImage            # needs libfuse2
-./paddock-*.AppImage --appimage-extract-and-run   # without libfuse2
-```
-
-Settings and data live in `~/.config/paddock-terminal-dashboard`, whichever way it was installed.
+Packages: `npm run dist` (AppImage), `npm run dist:todo` (AppImage, .deb, .rpm and .tar.gz; the .rpm needs `rpmbuild`). A package built on a very new distro only runs on distros at least as new, because node-pty is compiled against the local glibc: `npm run glibc` shows what each native file needs. Releases are built by `.github/workflows/release.yml` on Ubuntu 22.04 and tested in Ubuntu, Debian, Fedora, openSUSE and Arch containers: push a `v*` tag to publish one.
 
 Local install for your user, with no sudo (builds the app, then installs it under `~/.local`):
 

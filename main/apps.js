@@ -233,7 +233,7 @@ function crearApps({ hypr, zoom, leerApps = () => defectoApps(), alCambiar = () 
   // Click on an app icon: open it when closed, bring it out of the scratchpad when hidden (zoom remembers where to give it back for
   // `paddock back` / Super+B), then focus it where it is. Apps are never maximized.
   async function ir(id) {
-    if (!hypr || !hypr.disponible) return { ok: false, error: 'Jumping needs Hyprland (HYPRLAND_INSTANCE_SIGNATURE is not set).' };
+    if (!hypr || !hypr.disponible) return { ok: false, error: require('./escritorio').sinEscritorio(hypr, 'Jumping') };
     let a = apps().find((x) => x.id === id && x.activa !== false);
     if (!a && /^auto-/.test(id)) {   // an automatic entry: the class comes from the live window list, never from the page
       let c = []; try { c = await clientes(); } catch {}
@@ -266,7 +266,7 @@ function crearApps({ hypr, zoom, leerApps = () => defectoApps(), alCambiar = () 
         const destino = await activo();
         if (!NOMBRE_WS.test(destino) || !NOMBRE_WS.test(e.ws || '')) return { ok: false, error: `Could not bring ${a.nombre} out of the scratchpad.` };
         const r = await hypr.run(['dispatch', `hl.dsp.window.move({ workspace = "${destino}", window = "address:${e.address}", follow = false })`]);
-        if (r !== 'ok') return { ok: false, error: `Hyprland did not move ${a.nombre}.` };
+        if (r !== 'ok') return { ok: false, error: `The desktop did not move ${a.nombre}.` };
         devolverA = e.ws; movida = { address: e.address, ws: e.ws };
       }
       try { await zoom.ir(e.address, { maximizar: false, ...(devolverA ? { devolverA } : {}) }); }   // like a Super+key shortcut: focus, never maximize
@@ -280,7 +280,7 @@ function crearApps({ hypr, zoom, leerApps = () => defectoApps(), alCambiar = () 
   }
   // Minimize (the card's — button): every visible window of the app goes to Paddock's scratchpad. Nothing is closed.
   async function minimizar(id) {
-    if (!hypr || !hypr.disponible) return { ok: false, error: 'Minimizing needs Hyprland.' };
+    if (!hypr || !hypr.disponible) return { ok: false, error: require('./escritorio').sinEscritorio(hypr, 'Minimizing') };
     const a = apps().find((x) => x.id === id && x.tipo === 'ventana');
     if (!a) return { ok: false, error: 'That app is not set up.' };
     try {
@@ -288,7 +288,7 @@ function crearApps({ hypr, zoom, leerApps = () => defectoApps(), alCambiar = () 
       if (!vis.length) return { ok: false, error: `${a.nombre} is not open.` };
       for (const c of vis) {
         const r = await hypr.run(['dispatch', `hl.dsp.window.move({ workspace = "${MINIMIZADO}", window = "address:${c.address}", follow = false })`]);
-        if (r !== 'ok') return { ok: false, error: `Hyprland did not minimize ${a.nombre}.` };
+        if (r !== 'ok') return { ok: false, error: `The desktop did not minimize ${a.nombre}.` };
       }
       tick().catch(() => {});
       return { ok: true };

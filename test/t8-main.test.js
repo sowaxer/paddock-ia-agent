@@ -259,8 +259,8 @@ test('manager: without Hyprland the list works and jump / back say why they cann
   await externas.tick();
   const l = await manejador.peticion({ paddock: 1, cmd: 'externas' });
   assert.strictEqual(l.datos.hyprland, false); assert.strictEqual(l.datos.sesiones.length, 3); assert.ok(l.datos.sesiones.every((x) => !x.ventana));
-  assert.match((await manejador.peticion({ paddock: 1, cmd: 'saltar', args: { n: 1 } })).error, /needs Hyprland/);
-  assert.match((await manejador.peticion({ paddock: 1, cmd: 'volver' })).error, /needs Hyprland/);
+  assert.match((await manejador.peticion({ paddock: 1, cmd: 'saltar', args: { n: 1 } })).error, /needs window control/);
+  assert.match((await manejador.peticion({ paddock: 1, cmd: 'volver' })).error, /needs window control/);
 });
 
 test('paddock CLI: jump / back / outside parse and work from any terminal (no PADDOCK_SOCKET), over the default socket', async () => {

@@ -3,7 +3,10 @@
 const fs = require('fs');
 const path = require('path');
 
-const CLASES_TERMINAL = Object.freeze(['alacritty', 'kitty', 'foot', 'org.wezfurlong.wezterm', 'com.mitchellh.ghostty', 'konsole', 'xterm']);
+// Hyprland/Sway app_id, KDE resourceClass or X11 WM_CLASS of the usual terminals (GNOME, KDE, Mint, Xfce, MATE...).
+const CLASES_TERMINAL = Object.freeze(['alacritty', 'kitty', 'foot', 'org.wezfurlong.wezterm', 'com.mitchellh.ghostty', 'konsole', 'org.kde.konsole', 'xterm',
+  'org.gnome.terminal', 'gnome-terminal', 'gnome-terminal-server', 'org.gnome.ptyxis', 'org.gnome.console', 'kgx', 'xfce4-terminal', 'mate-terminal',
+  'tilix', 'com.gexperts.tilix', 'terminator', 'lxterminal', 'qterminal', 'wezterm']);
 const MAX_CLASES = 24;
 const DIRECCION = /^0x[0-9a-f]+$/;
 
