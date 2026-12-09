@@ -1,75 +1,70 @@
-# Paddock-Terminal-Dashboard
+<div align="center">
 
-[English](README.md)
+<img src="build/icons/128x128.png" width="96" height="96" alt="">
 
-**Un tablero que es espejo de todo lo que corre en tu compu.** Agentes de IA de terminal (Claude Code, Codex, Gemini CLI, cualquier cosa con CLI), shells comunes y las apps que tenés abiertas (un navegador, Spotify, Discord...) aparecen como tarjetas e íconos, para ver de un vistazo quién trabaja, quién te necesita y quién terminó.
+# Paddock
 
-![El tablero de Paddock](docs/img/tablero.jpg)
+**Todos tus agentes de IA. En una sola pantalla.**
+
+Un tablero gratis y de código abierto para Linux que junta a Claude Code, Codex, Gemini y cualquier agente de terminal: ves quién trabaja, quién te necesita y quién terminó, y les hablás a uno o a todos.
+
+<a href="https://github.com/sowaxer/paddock-ia-agent/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/sowaxer/paddock-ia-agent?style=flat-square&color=8A1C1C&label=release"></a>
+<a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-0B0B0C?style=flat-square"></a>
+<img alt="Linux" src="https://img.shields.io/badge/platform-Linux-0B0B0C?style=flat-square">
+<a href="https://github.com/sowaxer/paddock-ia-agent/actions/workflows/test.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/sowaxer/paddock-ia-agent/test.yml?branch=main&style=flat-square&label=tests"></a>
+
+<a href="https://paddock-ai-terminal.vercel.app">Sitio web</a> · <a href="https://github.com/sowaxer/paddock-ia-agent/releases/latest">Descargar</a> · <a href="#instalación">Instalar</a> · <a href="README.md">English</a>
+
+<br><br>
+
+<img src="docs/img/demo.webp" width="100%" alt="Paddock: seis agentes en un tablero; uno te necesita y con un clic abrís su terminal">
+
+</div>
+
+## Por qué Paddock
 
 Paddock es un **monitor y un atajo, nunca el anfitrión**. Tus agentes corren en sus propias terminales: si Paddock se cae o se cierra, siguen corriendo. Con un clic en una tarjeta saltás a la terminal real.
 
-No trae IA propia: cada agente usa el CLI que ya tenés instalado y con sesión iniciada, con tu suscripción o tu API key. Todo queda en tu compu.
+No trae IA propia: cada agente usa el CLI que ya tenés instalado y con sesión iniciada, con tu suscripción o tu API key. Tus tableros, notas y ajustes quedan en tu compu; las pocas funciones opcionales que usan internet están en [Privacidad](#privacidad).
 
-## Funciones
+## Un vistazo
 
-**Espejo de lo que corre en tu compu**
-- Las sesiones de Claude Code en cualquier terminal aparecen como tarjetas: número, nombre, carpeta, estado (Working, Needs you, Ready) y una vista en vivo de solo lectura armada desde la transcripción de la sesión (tus pedidos, el texto de Claude, una línea por herramienta y un bloque resaltado cuando pregunta algo o pide un permiso).
-- Las terminales comunes (shells) aparecen como tarjetas "Shell" (título de la ventana, carpeta, workspace), sin vista en vivo.
-- Las tarjetas se agrupan por proyecto: una tarjeta nueva se ubica junto a las del mismo proyecto (raíz git o carpeta). Las posiciones que fijás arrastrando se guardan y nunca se mueven solas.
-- Clic en una tarjeta (encabezado o cuerpo) para saltar a su terminal real y maximizarla. Arrastrar la mueve. Doble clic en el nombre lo renombra. `paddock back` te devuelve al tablero.
-- Cada agente tiene además un nombre corto inventado (Kira, Vex, Nox...), estable por sesión, y un encabezado que dice en qué está trabajando.
+Cada imagen es la app real, con datos de ejemplo. En el [sitio web](https://paddock-ai-terminal.vercel.app) están en video.
 
-**Barra de órdenes**
-- Escribí `@nombre` (o `@equipo`) y un texto para mandarle una orden a ese agente. Funciona con agentes iniciados con `paddock-run`; las demás tarjetas son de solo lectura y la barra lo avisa.
-- Si el destino te está preguntando algo (Needs you), la barra contesta: un dígito 1-9, o `y` / `n`, se envía como una sola tecla sin Enter; cualquier otro texto se escribe y se envía.
-
-**Abrir agentes sin salir de lo que hacés**
-- Con **T** (o Ctrl T) se abre Claude Code en una terminal nueva en segundo plano, sin robar el foco. Aparece enseguida una tarjeta "Starting..." que se convierte en la tarjeta real cuando Claude registra la sesión.
-- Si preferís, los agentes nuevos también pueden abrirse dentro del tablero como consolas (terminales reales con xterm.js y node-pty).
-
-**Dock de apps**
-- Una fila de íconos abajo a la izquierda: encendido si la app corre, apagado si no, con una insignia de workspace. La primera vez sugiere las apps comunes que ya tenés instaladas (navegadores, VS Code, Discord, Slack, Telegram, Spotify, Obsidian); la lista se edita en Settings › Apps.
-- Cualquier otra app con una ventana abierta aparece sola en el dock, con el ícono tomado de su archivo `.desktop`.
-- Clic en un ícono: una app oculta se trae al workspace actual, una abierta se enfoca donde está, una cerrada se lanza. `paddock back` (o tu propio atajo) la devuelve.
-- **Bloques en el tablero:** una app puede vivir en el tablero como un bloque, al lado de tus agentes, con una imagen en vivo de su ventana (necesita `grim` 1.5+). Clic y la app viene a vos. Se activa en cualquier app con "Board block" en Settings (App icons). Mientras está abierta, una app bloque no sale en el dock.
-- **Sonando ahora:** mientras algo suena, el comienzo del dock de apps muestra tapa, tema y anterior / pausa / siguiente; un clic ahí (o Widgets › Now playing) pone una tarjeta grande con artista y avance. Sirve para lo que esté sonando (Spotify, un navegador, mpv: cualquier reproductor MPRIS, vía `playerctl`).
-- Cuando aparece una tarjeta nueva fuera de la vista (un agente, una terminal, un bloque de app), una pastilla chica en el borde apunta hacia ella; un clic te lleva.
-- **Preview:** una tarjeta en vivo de una página servida en esta compu (`localhost`, `127.0.0.1` o `[::1]`, cualquier puerto) o de un archivo `.html` local (escribí `~/sitio/index.html` o tocá Open file…; se recarga sola cuando cambia un archivo de su carpeta), con campo de dirección, Back, Reload, abrir en el navegador y el inspector (DevTools). Cuando una consola imprime una dirección local (`Local: http://localhost:5173/`) o un archivo `.html` que existe, su encabezado ofrece "Preview :5173" (nada se abre solo); un agente puede abrir una con `paddock preview 5173` o `paddock preview sitio/index.html`. Una preview abierta desde una consola queda unida a ella con un hilo rojo. Se agrega desde el menú del clic derecho o el cajón de widgets. Otras direcciones se rechazan; los links a internet se abren en tu navegador.
-
-**Widgets y tu propia pantalla**
-- Un cajón en el borde derecho pone widgets en el tablero: Agents (quién te necesita, quién trabaja; un clic salta), Git (rama, cambios, últimos commits), Focus (tu única cosa de hoy), Countdown, Clock (cualquier zona horaria, 12/24 h), Timer, Calendar, System y Network. Cada uno tiene sus opciones (el botón ⋯ o clic derecho) y crece con su tarjeta.
-- **Customize** (el pincel): escondé cualquier bloque, reordená herramientas y botones, y arrastrá las barras flotantes (Spaces, dock, barra de órdenes, zoom, atajos) a donde quieras; nunca quedan una encima de otra.
-- **Perfiles:** guardá la pantalla como "Code", "Study" o lo que quieras y cambiá con un clic (o clic derecho en el pincel).
-- Una bienvenida corta la primera vez (bóveda, agentes, cuánto querés en pantalla, widgets de inicio) y un recorrido guiado que se repite desde Shortcuts (`?`).
-- Agregá, quitá o desactivá íconos en Settings (App icons).
-
-**Tablero y consolas**
-- Lienzo infinito con desplazamiento, pellizco y zoom con la rueda, workspaces como pestañas, presets.
-- Consolas: Claude Code, Codex, Gemini y Shell vienen listos. **Add agent…** en el selector agrega un agente de terminal conocido con un clic (GitHub Copilot CLI, Aider, OpenCode, Amp, Factory Droid, Cline, Kilo Code, Qwen Code, Kimi Code, Crush, Auggie, Kiro CLI, Mistral Vibe, Goose, Freebuff) y muestra su comando oficial de instalación si falta; cualquier otro es tu propio comando en Settings. El estado sale de los hooks propios de Claude por sesión (tu configuración global de Claude no se toca) o de la salida de la terminal en los otros agentes. Las sesiones vuelven al reabrir la app.
-- Equipos (seleccionar consolas con Shift, Ctrl G), muro de boxes (Pit wall) (**M**), consolas orquestadoras que manejan otras consolas con `paddock`, traspaso entre consolas y loops (repetir una instrucción cada N minutos, cuando está Ready o ante un patrón; el tope de rondas es obligatorio).
-- Pizarra opcional: notas, listas, kanban, lápiz, imágenes (activá "Show whiteboard tools" en Settings), diagramas de repos exportables a PNG o `.excalidraw`, y una nube de notas de una bóveda de Obsidian o de cualquier carpeta de `.md`.
-- Medidor del plan de Claude (uso de 5 horas y semanal), gráfico de tokens leído de tus logs locales, perfiles para dos cuentas del mismo CLI y un chip de Git por consola (Pull, Commit, Push, siempre con confirmación).
-- Notas de memoria y dictado (mantené **Space** fuera de una terminal; el transcriptor es un comando local o tu propia clave compatible con OpenAI, guardada cifrada).
-
-![Muro de boxes (Pit wall)](docs/img/mapa.jpg)
-
-![Orquestador](docs/img/orquestador.jpg)
-
-## Requisitos
-
-Paddock corre en cualquier distro Linux x86_64 de 2022 en adelante (glibc 2.35 o más nueva): Ubuntu 22.04+, Linux Mint 21+, Debian 12+, Fedora 39+, openSUSE Leap 15.6 y Tumbleweed, Arch y familia (Manjaro, EndeavourOS, CachyOS), Pop!_OS, Zorin, elementary. Funciona en Wayland y X11, y en GNOME, KDE Plasma, Cinnamon, Xfce, MATE, Hyprland y Sway.
-
-El tablero, sus consolas, la barra de órdenes, el pit wall, las notas y la voz funcionan en cualquier escritorio. El **control de ventanas** (tarjetas de agentes en otras terminales, saltar a su ventana, el dock de apps) depende de lo que permita el escritorio:
-
-| Escritorio | Control de ventanas | Necesita |
-|---|---|---|
-| **Hyprland** | completo (además abre agentes en un workspace elegido y muestra ventanas en vivo) | `hyprctl` (viene con Hyprland); `grim` 1.5+ para las imágenes en vivo |
-| **Sway** / i3 | sí | `swaymsg` (viene con Sway) |
-| **KDE Plasma 6** (Wayland) | sí | `kdotool`, que viene dentro de los paquetes |
-| **Cualquier sesión X11** (Linux Mint Cinnamon/MATE/Xfce, KDE o GNOME en X11...) | sí | `wmctrl` (el .deb lo instala) |
-| **GNOME en Wayland** (Ubuntu, Fedora Workstation) | no: GNOME no deja que una app enfoque otras ventanas | Todo lo demás funciona; los agentes de afuera abren en una terminal común. Para tener control de ventanas, elegí "Ubuntu on Xorg" al iniciar sesión. |
-
-Opcionales: **Claude Code** (`claude`) para agentes Claude con estado en vivo; **Python 3** para `paddock-run`; **playerctl** para "Now playing"; un emulador de terminal (`auto` elige el primero instalado: alacritty, kitty, ghostty, foot, wezterm, Konsole, GNOME Terminal, Ptyxis, Xfce Terminal, MATE Terminal, Tilix, Terminator, xterm); un llavero (GNOME Keyring, KWallet) para guardar cifradas las claves de voz y Notion.
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/img/board.webp" alt="Un tablero. Todos tus agentes."><br><b>Un tablero. Todos tus agentes.</b><br>Cada agente es una tarjeta con su nombre y su estado. Un clic y entrás a su ventana; Esc y volvés.</td>
+<td width="50%" valign="top"><img src="docs/img/states.webp" alt="Mirá quién te está esperando."><br><b>Mirá quién te está esperando.</b><br>Cuatro estados, un punto: trabajando, te necesita, terminó o detenido. Lo que pide tu atención se destaca solo.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/img/talk.webp" alt="A uno, o a todos a la vez."><br><b>A uno, o a todos a la vez.</b><br>Escribí @nombre para hablarle a un agente. Escribí @team para mandar un solo mensaje a todo el grupo.</td>
+<td width="50%" valign="top"><img src="docs/img/team.webp" alt="Que trabajen en equipo."><br><b>Que trabajen en equipo.</b><br>Conectalos para que se pasen lo que van haciendo. Uno coordina, los demás hacen su parte, y nadie se pisa.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/img/voice.webp" alt="Decilo, no lo escribas."><br><b>Decilo, no lo escribas.</b><br>Mantené la barra espaciadora, decí lo que necesitás y soltá. Paddock lo escribe y se lo manda al agente.</td>
+<td width="50%" valign="top"><img src="docs/img/any-agent.webp" alt="Cualquier IA que uses."><br><b>Cualquier IA que uses.</b><br>Claude Code, Codex, Gemini o una terminal común. Quince más a un clic: Aider, OpenCode, Goose, Copilot…</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/img/spaces.webp" alt="Un espacio para cada proyecto."><br><b>Un espacio para cada proyecto.</b><br>Abrí un espacio limpio para el trabajo, la casa o el estudio, y ordenalo con un clic: 2 lado a lado, 4 o 6 en cuadrícula.</td>
+<td width="50%" valign="top"><img src="docs/img/pit-wall.webp" alt="Mirá quién trabaja con quién."><br><b>Mirá quién trabaja con quién.</b><br>Un mapa muestra todos tus agentes y equipos, y cómo se conectan, de un vistazo.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/img/group.webp" alt="Abrí varios a la vez."><br><b>Abrí varios a la vez.</b><br>Tres o cuatro agentes juntos, ya agrupados como equipo.</td>
+<td width="50%" valign="top"><img src="docs/img/asks-before-deleting.webp" alt="Pregunta antes de borrar."><br><b>Pregunta antes de borrar.</b><br>Si un agente va a borrar algo, primero te pregunta. Respondés desde el tablero y sigue.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/img/dock.webp" alt="Tus apps, a mano."><br><b>Tus apps, a mano.</b><br>Una barra con tus programas: navegador, notas, chat. Se encienden los que están abiertos y cualquiera abre con un clic.</td>
+<td width="50%" valign="top"><img src="docs/img/add-app.webp" alt="Sumá cualquier app, con un clic."><br><b>Sumá cualquier app, con un clic.</b><br>El botón + muestra las apps que ya tenés, cada una con su ícono. Buscá, hacé clic y queda en tu barra.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/img/whiteboard.webp" alt="Notas y un lápiz."><br><b>Notas y un lápiz.</b><br>Pegá una nota o una lista al lado de un agente, o marcá con un círculo el que importa.</td>
+<td width="50%" valign="top"><img src="docs/img/preview.webp" alt="Mirá lo que hacen."><br><b>Mirá lo que hacen.</b><br>Una página hecha en tu compu aparece en vivo en el tablero, al lado del agente que la hace.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/img/memory.webp" alt="Una memoria para todos."><br><b>Una memoria para todos.</b><br>Escribí una vez lo que tus agentes tienen que saber, para todo o para un proyecto. Cada agente nuevo puede arrancar con eso.</td>
+<td width="50%" valign="top"><img src="docs/img/usage.webp" alt="Cuánto te queda del plan."><br><b>Cuánto te queda del plan.</b><br>Mirá cuánto usaste de tu plan de IA hoy y en la semana, y qué lo gasta.</td>
+</tr>
+</table>
 
 ## Instalación
 
@@ -116,6 +111,22 @@ export PATH="$PATH:/ruta/a/paddock/bin"   # agregalo a ~/.bashrc o ~/.zshrc
 ```
 
 En fish: `fish_add_path /ruta/a/paddock/bin`. Asegurate de que `~/.local/bin` también esté en el PATH.
+
+## Requisitos
+
+Paddock corre en cualquier distro Linux x86_64 de 2022 en adelante (glibc 2.35 o más nueva): Ubuntu 22.04+, Linux Mint 21+, Debian 12+, Fedora 39+, openSUSE Leap 15.6 y Tumbleweed, Arch y familia (Manjaro, EndeavourOS, CachyOS), Pop!_OS, Zorin, elementary. Funciona en Wayland y X11, y en GNOME, KDE Plasma, Cinnamon, Xfce, MATE, Hyprland y Sway.
+
+El tablero, sus consolas, la barra de órdenes, el pit wall, las notas y la voz funcionan en cualquier escritorio. El **control de ventanas** (tarjetas de agentes en otras terminales, saltar a su ventana, el dock de apps) depende de lo que permita el escritorio:
+
+| Escritorio | Control de ventanas | Necesita |
+|---|---|---|
+| **Hyprland** | completo (además abre agentes en un workspace elegido y muestra ventanas en vivo) | `hyprctl` (viene con Hyprland); `grim` 1.5+ para las imágenes en vivo |
+| **Sway** / i3 | sí | `swaymsg` (viene con Sway) |
+| **KDE Plasma 6** (Wayland) | sí | `kdotool`, que viene dentro de los paquetes |
+| **Cualquier sesión X11** (Linux Mint Cinnamon/MATE/Xfce, KDE o GNOME en X11...) | sí | `wmctrl` (el .deb lo instala) |
+| **GNOME en Wayland** (Ubuntu, Fedora Workstation) | no: GNOME no deja que una app enfoque otras ventanas | Todo lo demás funciona; los agentes de afuera abren en una terminal común. Para tener control de ventanas, elegí "Ubuntu on Xorg" al iniciar sesión. |
+
+Opcionales: **Claude Code** (`claude`) para agentes Claude con estado en vivo; **Python 3** para `paddock-run`; **playerctl** para "Now playing"; un emulador de terminal (`auto` elige el primero instalado: alacritty, kitty, ghostty, foot, wezterm, Konsole, GNOME Terminal, Ptyxis, Xfce Terminal, MATE Terminal, Tilix, Terminator, xterm); un llavero (GNOME Keyring, KWallet) para guardar cifradas las claves de voz y Notion.
 
 ## Uso
 
@@ -171,6 +182,47 @@ bind = SUPER, left, exec, sh -c '/ruta/a/paddock key focus left || hyprctl dispa
 | `paddock key full` | Super D |
 | `paddock key new` | Super Return |
 | `paddock key jump` | Super Shift Return |
+
+## Todas las funciones
+
+**Espejo de lo que corre en tu compu**
+- Las sesiones de Claude Code en cualquier terminal aparecen como tarjetas: número, nombre, carpeta, estado (Working, Needs you, Ready) y una vista en vivo de solo lectura armada desde la transcripción de la sesión (tus pedidos, el texto de Claude, una línea por herramienta y un bloque resaltado cuando pregunta algo o pide un permiso).
+- Las terminales comunes (shells) aparecen como tarjetas "Shell" (título de la ventana, carpeta, workspace), sin vista en vivo.
+- Las tarjetas se agrupan por proyecto: una tarjeta nueva se ubica junto a las del mismo proyecto (raíz git o carpeta). Las posiciones que fijás arrastrando se guardan y nunca se mueven solas.
+- Clic en una tarjeta (encabezado o cuerpo) para saltar a su terminal real y maximizarla. Arrastrar la mueve. Doble clic en el nombre lo renombra. `paddock back` te devuelve al tablero.
+- Cada agente tiene además un nombre corto inventado (Kira, Vex, Nox...), estable por sesión, y un encabezado que dice en qué está trabajando.
+
+**Barra de órdenes**
+- Escribí `@nombre` (o `@equipo`) y un texto para mandarle una orden a ese agente. Funciona con agentes iniciados con `paddock-run`; las demás tarjetas son de solo lectura y la barra lo avisa.
+- Si el destino te está preguntando algo (Needs you), la barra contesta: un dígito 1-9, o `y` / `n`, se envía como una sola tecla sin Enter; cualquier otro texto se escribe y se envía.
+
+**Abrir agentes sin salir de lo que hacés**
+- Con **T** (o Ctrl T) se abre Claude Code en una terminal nueva en segundo plano, sin robar el foco. Aparece enseguida una tarjeta "Starting..." que se convierte en la tarjeta real cuando Claude registra la sesión.
+- Si preferís, los agentes nuevos también pueden abrirse dentro del tablero como consolas (terminales reales con xterm.js y node-pty).
+
+**Dock de apps**
+- Una fila de íconos abajo a la izquierda: encendido si la app corre, apagado si no, con una insignia de workspace. La primera vez sugiere las apps comunes que ya tenés instaladas (navegadores, VS Code, Discord, Slack, Telegram, Spotify, Obsidian); la lista se edita en Settings › Apps.
+- Cualquier otra app con una ventana abierta aparece sola en el dock, con el ícono tomado de su archivo `.desktop`.
+- Clic en un ícono: una app oculta se trae al workspace actual, una abierta se enfoca donde está, una cerrada se lanza. `paddock back` (o tu propio atajo) la devuelve.
+- **Bloques en el tablero:** una app puede vivir en el tablero como un bloque, al lado de tus agentes, con una imagen en vivo de su ventana (necesita `grim` 1.5+). Clic y la app viene a vos. Se activa en cualquier app con "Board block" en Settings (App icons). Mientras está abierta, una app bloque no sale en el dock.
+- **Sonando ahora:** mientras algo suena, el comienzo del dock de apps muestra tapa, tema y anterior / pausa / siguiente; un clic ahí (o Widgets › Now playing) pone una tarjeta grande con artista y avance. Sirve para lo que esté sonando (Spotify, un navegador, mpv: cualquier reproductor MPRIS, vía `playerctl`).
+- Cuando aparece una tarjeta nueva fuera de la vista (un agente, una terminal, un bloque de app), una pastilla chica en el borde apunta hacia ella; un clic te lleva.
+- **Preview:** una tarjeta en vivo de una página servida en esta compu (`localhost`, `127.0.0.1` o `[::1]`, cualquier puerto) o de un archivo `.html` local (escribí `~/sitio/index.html` o tocá Open file…; se recarga sola cuando cambia un archivo de su carpeta), con campo de dirección, Back, Reload, abrir en el navegador y el inspector (DevTools). Cuando una consola imprime una dirección local (`Local: http://localhost:5173/`) o un archivo `.html` que existe, su encabezado ofrece "Preview :5173" (nada se abre solo); un agente puede abrir una con `paddock preview 5173` o `paddock preview sitio/index.html`. Una preview abierta desde una consola queda unida a ella con un hilo rojo. Se agrega desde el menú del clic derecho o el cajón de widgets. Otras direcciones se rechazan; los links a internet se abren en tu navegador.
+
+**Widgets y tu propia pantalla**
+- Un cajón en el borde derecho pone widgets en el tablero: Agents (quién te necesita, quién trabaja; un clic salta), Git (rama, cambios, últimos commits), Focus (tu única cosa de hoy), Countdown, Clock (cualquier zona horaria, 12/24 h), Timer, Calendar, System y Network. Cada uno tiene sus opciones (el botón ⋯ o clic derecho) y crece con su tarjeta.
+- **Customize** (el pincel): escondé cualquier bloque, reordená herramientas y botones, y arrastrá las barras flotantes (Spaces, dock, barra de órdenes, zoom, atajos) a donde quieras; nunca quedan una encima de otra.
+- **Perfiles:** guardá la pantalla como "Code", "Study" o lo que quieras y cambiá con un clic (o clic derecho en el pincel).
+- Una bienvenida corta la primera vez (bóveda, agentes, cuánto querés en pantalla, widgets de inicio) y un recorrido guiado que se repite desde Shortcuts (`?`).
+- Agregá, quitá o desactivá íconos en Settings (App icons).
+
+**Tablero y consolas**
+- Lienzo infinito con desplazamiento, pellizco y zoom con la rueda, workspaces como pestañas, presets.
+- Consolas: Claude Code, Codex, Gemini y Shell vienen listos. **Add agent…** en el selector agrega un agente de terminal conocido con un clic (GitHub Copilot CLI, Aider, OpenCode, Amp, Factory Droid, Cline, Kilo Code, Qwen Code, Kimi Code, Crush, Auggie, Kiro CLI, Mistral Vibe, Goose, Freebuff) y muestra su comando oficial de instalación si falta; cualquier otro es tu propio comando en Settings. El estado sale de los hooks propios de Claude por sesión (tu configuración global de Claude no se toca) o de la salida de la terminal en los otros agentes. Las sesiones vuelven al reabrir la app.
+- Equipos (seleccionar consolas con Shift, Ctrl G), muro de boxes (Pit wall) (**M**), consolas orquestadoras que manejan otras consolas con `paddock`, traspaso entre consolas y loops (repetir una instrucción cada N minutos, cuando está Ready o ante un patrón; el tope de rondas es obligatorio).
+- Pizarra opcional: notas, listas, kanban, lápiz, imágenes (activá "Show whiteboard tools" en Settings), diagramas de repos exportables a PNG o `.excalidraw`, y una nube de notas de una bóveda de Obsidian o de cualquier carpeta de `.md`.
+- Medidor del plan de Claude (uso de 5 horas y semanal), gráfico de tokens leído de tus logs locales, perfiles para dos cuentas del mismo CLI y un chip de Git por consola (Pull, Commit, Push, siempre con confirmación).
+- Notas de memoria y dictado (mantené **Space** fuera de una terminal; el transcriptor es un comando local o tu propia clave compatible con OpenAI, guardada cifrada).
 
 ## Línea de comandos
 
