@@ -77,6 +77,7 @@ test('leerSesiones: only live interactive sessions (same pid AND same start time
   assert.ok(cache.size >= 6, 'parsed files are cached');
   // a file that changes is read again; a deleted one leaves the cache
   escribirSesion(claude, sesion(111, { status: 'busy' }));
+  const futuro = new Date(Date.now() + 5000); fs.utimesSync(path.join(claude, 'sessions', '111.json'), futuro, futuro);   // same-millisecond rewrite on fast disks
   fs.unlinkSync(path.join(claude, 'sessions', '400.json'));
   const l2 = X.leerSesiones(path.join(claude, 'sessions'), { proc, cache });
   assert.deepStrictEqual(l2.map((s) => [s.pid, s.status]), [[111, 'busy']]);
