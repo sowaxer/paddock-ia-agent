@@ -43,6 +43,8 @@ contextBridge.exposeInMainWorld('paddock', {
     alSalir: oyente('pty:salida'),
   },
   hooks: { alEvento: oyente('hook:evento') },
+  // Consoles working in the same repo (claude-coord files) and the git root of a folder
+  coord: { alCambiar: oyente('coord:repos'), leer: () => ipcRenderer.invoke('coord:repos'), proyectoDe: (cwd) => ipcRenderer.invoke('proyecto:de', String(cwd)) },
   // Plan usage (from Claude's statusline), token charts, profiles and git of a console's folder
   plan: { alUso: oyente('plan:uso') },
   rendimiento: { medir: (lista) => ipcRenderer.invoke('rendimiento:medir', lista) },

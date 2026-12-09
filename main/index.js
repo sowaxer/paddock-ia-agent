@@ -12,6 +12,8 @@ const { leerBoveda, mirarBoveda } = require('./boveda');
 const { crearGestor, entornoPara } = require('./pty');
 const H = require('./hooks');
 const { crearServidor } = require('./servidor-hooks');
+const { crearVigia } = require('./coord');
+const TM = require('./terminales');
 const T = require('./tablero');
 const P = require('./presets');
 const { ID_SESION } = require('./estado');
@@ -68,6 +70,7 @@ let ventana = null;
 let pathTexto = G.armarPath();
 let dejarDeMirar = () => {};
 let servidorHooks = null;   // { ruta, cerrar } of the socket where hook.js events arrive
+let vigiaCoord = null;      // watcher of the claude-coord files (consoles working in the same repo)
 let archivoHooks = '';      // hooks JSON for `claude --settings`
 const datos = () => app.getPath('userData');
 
@@ -211,8 +214,9 @@ function mirar() {
 async function iniciarHooks() {
   try {
     archivoHooks = H.escribirSettings(datos(), { exe: process.execPath, script: path.join(__dirname, 'hook.js'), statusline: path.join(__dirname, 'statusline.js') });
-    servidorHooks = await crearServidor({ ruta: H.rutaSocket(datos()), alEvento: (e) => enviar('hook:evento', e), alPeticion: (m) => manejadorExternas.peticion(m) || puente.pedir(m), alUso: (u) => enviar('plan:uso', u) });
+    servidorHooks = await crearServidor({ ruta: H.rutaSocket(datos()), alEvento: (e) => { enviar('hook:evento', e); if (vigiaCoord && e.sessionId) vigiaCoord.nota(e.sessionId, e.consola); }, alPeticion: (m) => manejadorExternas.peticion(m) || puente.pedir(m), alUso: (u) => enviar('plan:uso', u) });
     if (!servidorHooks) archivoHooks = '';
+    if (!vigiaCoord) { vigiaCoord = crearVigia({ alCambiar: (l) => enviar('coord:repos', l) }); vigiaCoord.iniciar(); }
   } catch { archivoHooks = ''; servidorHooks = null; }
 }
 
@@ -283,6 +287,8 @@ function registrarIpc() {
   manejar('ajustes:leer', () => { const ags = G.leerAgentes(datos()); return { ajustes: A.leerAjustes(datos()), agentes: conInstalado(ags), perfiles: conRuta(PF.leerPerfiles(datos(), ags)), terminales: terminalesInstaladas() }; });
   manejar('perfiles:guardar', (lista) => conRuta(PF.guardarPerfiles(datos(), lista, G.leerAgentes(datos()))));
   // Git of a console's folder (read-only except the three confirmed actions)
+  manejar('coord:repos', () => (vigiaCoord ? vigiaCoord.actual() : []));
+  manejar('proyecto:de', (cwd) => (typeof cwd === 'string' && cwd.length < 4096 ? TM.proyectoDe(cwd) : ''));
   manejar('git:estado', (cwd) => GIT.estadoGit(cwd, { env: { ...process.env, PATH: pathTexto } }));
   manejar('git:log', (cwd) => GIT.logGit(cwd, 5, { env: { ...process.env, PATH: pathTexto } }));
   // git push: a native confirmation first (out of the page's reach). Test mode skips the dialog.
@@ -777,7 +783,7 @@ else {
       crearVentana();
     });
   });
-  app.on('window-all-closed', () => { externas.parar(); appsMain.parar(); gestor.cerrarTodas(); dejarDeMirar(); if (servidorHooks) { servidorHooks.cerrar(); servidorHooks = null; } if (process.platform !== 'darwin' || PADDOCK_PRUEBA) app.quit(); });
+  app.on('window-all-closed', () => { externas.parar(); appsMain.parar(); gestor.cerrarTodas(); dejarDeMirar(); if (vigiaCoord) { vigiaCoord.parar(); vigiaCoord = null; } if (servidorHooks) { servidorHooks.cerrar(); servidorHooks = null; } if (process.platform !== 'darwin' || PADDOCK_PRUEBA) app.quit(); });
   let saliendo = false;
   app.on('before-quit', (ev) => {
     // Quit is held ~300 ms so consoles that ignored SIGHUP get SIGKILL before the process goes away (the timer in pty.cerrar would not run).

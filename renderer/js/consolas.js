@@ -5,6 +5,7 @@ import { h, base, corta, NS } from './dom.js';
 import { S } from './strings.js';
 import { icono, fichaAgente } from './iconos.js';
 import { crearTerminal } from './terminal.js';
+import { cajaAgrupada, claveProyecto } from './grupos.js';
 import { lugarLibre, cableNube, nombreLibre, vecinaEn, TAM, MIN, solapan } from './geometria.js';
 import { ESTADOS, SILENCIO_MS, estadoPorSalida, estadoAlSalir, estadoPorHook, proximaQueNecesita } from './estados.js';
 import { crearCola, decidirEntrega, respuestaPara, textoCola, prepararOrden } from './cola.js';
@@ -17,7 +18,7 @@ const ZONA = { izq: 92, arriba: 58, der: 16, abajo: 84 }; // space taken by the 
 export function crearConsolas({ mundo, cables, tablero, ajustes, agentes, home, confirmar, alCambiar, alGuardar, alPegar, avisar,
   espacioActivo = () => 1, irAEspacio = () => {}, alCaja = () => {}, alMarcar = () => {}, reservados = () => [],
   alEstado = () => {}, alDatos = () => {}, alSeleccion = () => {}, alMenu = () => {}, alConectar = () => {}, alCerrada = () => {},
-  perfiles = () => [], alAviso = () => {}, alGit = () => {}, alCreada = () => {}, alFoco = () => {}, cajasExtra = () => [] }) {
+  perfiles = () => [], alAviso = () => {}, alGit = () => {}, alCreada = () => {}, alFoco = () => {}, cajasExtra = () => [], miembrosExtra = () => [] }) {
   const lista = [];       // in stacking order (last one on top)
   const porPty = new Map();
   const porId = new Map();
@@ -428,12 +429,18 @@ export function crearConsolas({ mundo, cables, tablero, ajustes, agentes, home, 
   // op (restoring the board or a preset): { id, caja, nombre, sessionId, retomable, espacio, equipo, rol }
   function crear(agente, cwd, cerca, op = {}) {
     const espacio = op.espacio || espacioActivo();
-    const caja = op.caja ? { ...op.caja } : lugarLibre([...lista.filter((x) => x.espacio === espacio).map((x) => x.caja), ...cajasExtra(espacio)], TAM, cerca || tablero.centroMundo());
+    // Project = git root of the folder (resolved in the background, the folder itself until then). With no wanted place (a drop point, a preset
+    // slot or "next to this console" win), a new console sits next to its project's consoles and cards, or on a fresh side of the core.
+    const miembros = [...lista.filter((x) => x.espacio === espacio).map((x) => ({ proyecto: x.proyecto || x.cwd, caja: x.caja })), ...miembrosExtra(espacio)];
+    const proyecto = claveProyecto(cwd, miembros.map((m) => m.proyecto));
+    const ocupadas = [...lista.filter((x) => x.espacio === espacio).map((x) => x.caja), ...cajasExtra(espacio)];
+    const caja = op.caja ? { ...op.caja } : cerca ? lugarLibre(ocupadas, TAM, cerca) : cajaAgrupada({ proyecto, miembros, ocupadas });
     const id = op.id || siguienteId;
     siguienteId = Math.max(siguienteId, id + 1);
-    const c = { id, agente, cwd, caja, nombre: nombreLibre([...lista.map((x) => x.nombre), ...reservados()], op.nombre), pty: null, espacio, equipo: op.equipo || null, rol: String(op.rol || '').slice(0, 16), desde: Date.now(), ultimoMensaje: '', estado: 'listo', codigo: 0,
+    const c = { id, agente, cwd, proyecto, caja, nombre: nombreLibre([...lista.map((x) => x.nombre), ...reservados()], op.nombre), pty: null, espacio, equipo: op.equipo || null, rol: String(op.rol || '').slice(0, 16), desde: Date.now(), ultimoMensaje: '', estado: 'listo', codigo: 0,
       sessionId: op.sessionId || null, preparar: op.preparar === true, perfil: op.perfil || '', memoria: typeof op.memoria === 'boolean' ? op.memoria : null, git: null, uso: null, limite: null, limTail: '', orq: op.orq === true, conectadas: new Set(op.conectadas || []), briefing: '', creadoEn: Date.now(), ultimoDato: 0, cola: crearCola(), mensaje: '', ultimaSalida: null, reloj: null, antes: null, cartel: null, pendiente: false };
     porId.set(id, c);
+    if (window.paddock.coord) window.paddock.coord.proyectoDe(cwd).then((r) => { if (r) c.proyecto = r; }).catch(() => {});
     c.colaEl = h('span', { class: 'cola-ord', hidden: true, 'aria-live': 'polite' });
     c.chip = h('span', { class: 'chip' }, h('i'), h('span', {}, ESTADOS.listo));
     c.nombreEl = h('b', { class: 'nombre', title: S.consola.nombreTitulo }, c.nombre);
@@ -441,6 +448,7 @@ export function crearConsolas({ mundo, cables, tablero, ajustes, agentes, home, 
     c.sub = h('span', { class: 'sub' }, agente.nombre);
     c.perfilEl = h('span', { class: 'perfil-cab', hidden: true });
     c.gitEl = h('button', { class: 'git-chip', hidden: true, 'aria-label': S.git.panel, on: { click: (e) => { e.stopPropagation(); alGit(c, e.currentTarget); } } });
+    c.repoEl = h('span', { class: 'repo-chip', hidden: true });   // "2 in repo": another Claude session works in the same git repo (see app.js)
     c.ctxEl = h('i', { class: 'ctx-barra', hidden: true });
     c.insignias = h('span', { class: 'insignias' });   // loop / handoff badges (filled by their modules)
     c.orqEl = c.orq ? h('span', { class: 'insignia-orq', title: S.orq.insigniaTitulo }, icono('conectar', 11), S.orq.insignia) : '';
@@ -449,7 +457,7 @@ export function crearConsolas({ mundo, cables, tablero, ajustes, agentes, home, 
     const botonT4 = (ic, titulo, fn) => h('button', { class: 'b-cab2', title: titulo, 'aria-label': titulo, on: { click: (e) => { e.stopPropagation(); fn(e.currentTarget); } } }, icono(ic, 14));
     // Connect and ⋯ menu buttons live in their own group so the original four keep their positions in .botones
     c.numEl = h('span', { class: 'num-cab', hidden: true });
-    c.cab = h('header', { class: 'cab' }, fichaAgente(agente, 18), c.numEl, c.nombreEl, c.orqEl, c.rolEl, c.perfilEl, c.sub, h('span', { class: 'hueco' }), c.colaEl, c.insignias, c.gitEl, c.chip,
+    c.cab = h('header', { class: 'cab' }, fichaAgente(agente, 18), c.numEl, c.nombreEl, c.orqEl, c.rolEl, c.perfilEl, c.sub, h('span', { class: 'hueco' }), c.colaEl, c.insignias, c.repoEl, c.gitEl, c.chip,
       h('span', { class: 'botones botones-t4' }, c.orq ? botonT4('conectar', S.orq.conectarTitulo, () => alConectar(c)) : '', botonT4('menu', S.menuCab.boton, (el) => alMenu(c, el))),
       h('span', { class: 'botones' }, boton('etiqueta', S.consola.rol, () => editarRol(c)), boton('reiniciar', S.consola.reiniciar, () => reiniciar(c)), boton('duplicar', S.consola.duplicar, () => duplicar(c)), boton('cerrar', S.consola.cerrar, () => cerrar(c))));
     c.cab.append(c.ctxEl);

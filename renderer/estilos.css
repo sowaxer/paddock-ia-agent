@@ -634,6 +634,8 @@ body.conectando .equipo-etq { cursor: pointer; }
 .form-agente select { height: 28px; padding: 0 8px; border-radius: 8px; background: var(--fondo); border: 1px solid var(--borde-2); color: var(--tx); outline: none; }
 .form-agente select:focus { border-color: var(--acento); }
 
+.repo-chip { flex: none; display: inline-flex; align-items: center; height: 16px; padding: 0 7px; border-radius: 8px; font: 600 11px/16px var(--sans); color: #7FDCE6; background: rgba(76, 195, 208, 0.14); border: 1px solid rgba(76, 195, 208, 0.45); white-space: nowrap; }
+.repo-chip[hidden] { display: none; }
 .git-chip { flex: none; display: inline-flex; align-items: center; gap: 5px; height: 18px; padding: 0 7px 0 6px; border-radius: 8px; border: 1px solid var(--borde-2); color: var(--tx-2); font: 600 11px/1 var(--mono); max-width: 190px; transition: border-color 0.15s, color 0.15s; }
 .git-chip[hidden] { display: none; }
 .git-chip:hover { color: var(--tx); border-color: var(--borde-3); }
@@ -2513,13 +2515,21 @@ body.hay-espera .banner-retomar { top: 96px; }
   filter: var(--sombra) drop-shadow(0 0 calc(3 * var(--g)) rgba(237, 230, 224, 0.7)) drop-shadow(0 0 calc(10 * var(--g)) rgba(237, 230, 224, 0.3)); animation: guiones-par 2.4s linear infinite; }
 .hilo-par-chispa { stroke: #fff; stroke-width: max(calc(4 * var(--g)), 4.5px); stroke-dasharray: 0.01 99.99; animation-name: chispa-par; animation-duration: 2.4s; filter: drop-shadow(0 0 calc(3 * var(--g)) #fff) drop-shadow(0 0 calc(12 * var(--g)) rgba(237, 230, 224, 0.7)); }
 .hilo-par-chispa.vuelta { animation-direction: reverse; }
+/* Terminal ↔ terminal with a Claude session in the same git repo: fine teal strands, packets crossing */
+.hilo-repo { fill: none; stroke: #4CC3D0; stroke-width: max(calc(2 * var(--g)), 2.2px); stroke-dasharray: max(calc(4 * var(--g)), 4px) max(calc(7 * var(--g)), 7px); stroke-linecap: round; marker-start: url(#puerto-cian); marker-end: url(#puerto-cian); pointer-events: none;
+  filter: var(--sombra) drop-shadow(0 0 calc(3 * var(--g)) rgba(76, 195, 208, 0.7)) drop-shadow(0 0 calc(10 * var(--g)) rgba(76, 195, 208, 0.3)); animation: guiones-par 2s linear infinite; }
+.hilo-repo-chispa { fill: none; stroke: #D8FBFF; stroke-width: max(calc(4 * var(--g)), 4.5px); stroke-linecap: round; pointer-events: none; stroke-dasharray: 0.01 99.99; animation: chispa-par 2s linear infinite;
+  filter: drop-shadow(0 0 calc(3 * var(--g)) #fff) drop-shadow(0 0 calc(12 * var(--g)) rgba(76, 195, 208, 0.8)); }
+.hilo-repo-chispa.vuelta { animation-direction: reverse; }
+#puerto-cian .puerto-punto { fill: #4CC3D0; } #puerto-cian .puerto-halo { fill: rgba(76, 195, 208, 0.25); } #puerto-cian .puerto-brillo { fill: #E6FDFF; }
 @keyframes chispa-par { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
 @keyframes guiones-par { to { stroke-dashoffset: calc(-24px / var(--z, 1)); } }
 html.claro .cable, html.claro .cable.listo, html.claro .cable.trabajando { stroke: var(--acento); }
 html.claro .cable-pulso, html.claro .hilo-nota-chispa { stroke: var(--acento); }
 html.claro .hilo-par { stroke: rgba(40, 40, 46, 0.6); }
-body.modo-foco .hilo-nota-chispa, body.modo-foco .hilo-par-chispa { visibility: hidden; }
-@media (prefers-reduced-motion: reduce) { .cable, .hilo-par, .hilo-nota-chispa, .hilo-par-chispa, #puerto-ambar .puerto-halo { animation: none; } .hilo-nota-chispa, .hilo-par-chispa { display: none; } }
+html.claro .hilo-repo { stroke: #17909C; }
+body.modo-foco .hilo-nota-chispa, body.modo-foco .hilo-par-chispa, body.modo-foco .hilo-repo-chispa { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { .cable, .hilo-par, .hilo-repo, .hilo-nota-chispa, .hilo-par-chispa, .hilo-repo-chispa, #puerto-ambar .puerto-halo { animation: none; } .hilo-nota-chispa, .hilo-par-chispa, .hilo-repo-chispa { display: none; } }
 /* With WebGL the lines are drawn in the cloud canvas (lineas3d.js): the SVG paths stay as data and hit areas only. */
-#cables.gl path.cable, #cables.gl .cable-pulso, #cables.gl .hilo-nota, #cables.gl .hilo-nota-chispa, #cables.gl .hilo-par, #cables.gl .hilo-par-chispa {
+#cables.gl path.cable, #cables.gl .cable-pulso, #cables.gl .hilo-nota, #cables.gl .hilo-nota-chispa, #cables.gl .hilo-par, #cables.gl .hilo-par-chispa, #cables.gl .hilo-repo, #cables.gl .hilo-repo-chispa {
   stroke: none !important; filter: none !important; marker: none !important; animation: none !important; }

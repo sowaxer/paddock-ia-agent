@@ -262,6 +262,7 @@ export const S = {
         ['Dim embers, almost still', 'Ended or paused: the process stopped; the link stays so you can restart it.'],
         ['Fine thread from a console into the cloud', 'The console is using that note (it named the .md file); the note lights up inside the core.'],
         ['White double helix between two consoles', 'Same work: both consoles are using the same note.'],
+        ['Teal strands between two consoles', 'Same repo: both have a Claude session working in the same git repo in the last 10 minutes, so watch for edit conflicts. The header shows an "N in repo" badge.'],
         ['Red dashed line with a RELAY label', 'A handoff: information is being passed from one console to another.'],
         ['Solid red cable from an orchestrator', 'The orchestrator is connected to that console and can send it orders.'],
       ]],
@@ -585,6 +586,10 @@ export const S = {
   },
 
   // ---- orchestrator, header menu, relay, forward, loops
+  repo: {
+    insignia: (n) => `${n} in repo`,
+    titulo: (repo, otras, fuera) => `Same repo (${repo}): ${[...otras, ...(fuera ? [`${fuera} outside Paddock`] : [])].join(', ')}`,
+  },
   orq: {
     insignia: 'Orchestrator', insigniaTitulo: 'Orchestrator: drives other consoles with the paddock command',
     selectorFila: 'Orchestrator', selectorAyuda: 'Can open other consoles and hand them work',

@@ -12,6 +12,16 @@ export function anclaGrupo(k, tam = TAM, centro = CENTRO, aire = 90) {
   return { x: Math.round(Math.cos(a) * rx), y: Math.round(Math.sin(a) * ry * 0.75) };
 }
 
+// Project key of a folder before its git root is known (sync): a known project root that contains it, else the folder itself.
+// conocidos = project roots already resolved for the consoles/cards of the space.
+export function claveProyecto(cwd, conocidos = []) {
+  const c = String(cwd || '').replace(/\/+$/, '');
+  if (!c) return '';
+  let mejor = '';
+  for (const r of conocidos) { if (r && (c === r || c.startsWith(r + '/')) && r.length > mejor.length) mejor = r; }
+  return mejor || c;
+}
+
 const centroDe = (c) => ({ x: c.x + c.w / 2, y: c.y + c.h / 2 });
 
 // A new card of `proyecto`. miembros = [{ proyecto, caja }] (the cards already on this space), ocupadas = every box of the space

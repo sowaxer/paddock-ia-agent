@@ -22,6 +22,8 @@ export function crearHilos({ cables, consolas, obsidian }) {
   const usos = new Map();   // console id → { notas: number[], t }
   const trazos = new Map(); // `${console}:${nota}` → { g, base, chispa }
   const pares = new Map();  // `${a}|${b}` → { g, base, ida, vuelta } (terminals working on the same note)
+  const repos = new Map();  // same shape: consoles with a Claude session in the same git repo (teal)
+  let parRepo = [];         // [[idA, idB]] from repos-core.analizar
   let raf = 0;
 
   function notasDe(c) {
@@ -71,6 +73,16 @@ export function crearHilos({ cables, consolas, obsidian }) {
       el.d(cableEntre(A.caja, B.caja).d);
     }
     for (const [k, el] of pares) if (!juntos.has(k)) { el.g.remove(); pares.delete(k); }
+    const juntosRepo = new Set();
+    for (const [ia, ib] of parRepo) {
+      const A = consolas.porId(ia), B = consolas.porId(ib);
+      if (!A || !B || !consolas.visible(A) || !consolas.visible(B)) continue;
+      const k = `${ia}|${ib}`; juntosRepo.add(k);
+      let el = repos.get(k);
+      if (!el) { el = trazo(['hilo-repo', 'hilo-repo-chispa', 'hilo-repo-chispa vuelta']); repos.set(k, el); }
+      el.d(cableEntre(A.caja, B.caja).d);
+    }
+    for (const [k, el] of repos) if (!juntosRepo.has(k)) { el.g.remove(); repos.delete(k); }
     raf = requestAnimationFrame(dibujar);
   }
   // One line = a group of stacked paths sharing the same d: the base, then spark layers (pathLength 100 for the dash math).
@@ -85,14 +97,14 @@ export function crearHilos({ cables, consolas, obsidian }) {
     return { g, d: (d) => { if (d === ultimo) return; ultimo = d; for (const p of ps) p.setAttribute('d', d); } };
   }
   raf = requestAnimationFrame(dibujar);
-  return { pares: () => pares.size, cuantos: () => trazos.size, usos: () => new Map([...usos].map(([k, v]) => [k, v.notas])), cableNube };
+  return { repos: (p) => { parRepo = p || []; }, mismoRepo: () => repos.size, pares: () => pares.size, cuantos: () => trazos.size, usos: () => new Map([...usos].map(([k, v]) => [k, v.notas])), cableNube };
 }
 
 // Port dots: a filled dot where a line meets a card, with a thin cut in the background color so it sits on the border.
 function puertos(svg) {
   if (svg.querySelector('#puerto')) return;
   const defs = document.createElementNS(NS, 'defs');
-  for (const id of ['puerto', 'puerto-ambar', 'puerto-rojo', 'puerto-gris', 'puerto-hueso']) {
+  for (const id of ['puerto', 'puerto-ambar', 'puerto-rojo', 'puerto-gris', 'puerto-hueso', 'puerto-cian']) {
     const m = document.createElementNS(NS, 'marker');
     for (const [k, v] of [['id', id], ['viewBox', '-8 -8 16 16'], ['markerWidth', '5'], ['markerHeight', '5'], ['refX', '0'], ['refY', '0'], ['markerUnits', 'strokeWidth'], ['orient', 'auto']]) m.setAttribute(k, v);
     const halo = document.createElementNS(NS, 'circle'); halo.setAttribute('r', '7.5'); halo.setAttribute('class', 'puerto-halo');

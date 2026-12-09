@@ -25,6 +25,7 @@ import { crearMenuCab } from './menucab.js';
 import { crearTraspaso } from './traspaso.js';
 import { crearRelay } from './relay.js';
 import { crearHilos } from './hilos.js';
+import { analizar as analizarRepos } from './repos-core.js';
 import { crearReenvio } from './reenvio.js';
 import { crearLoops } from './loops.js';
 import { crearFreno, accionFreno, congelables, congeladas } from './pausa-core.js';
@@ -135,6 +136,7 @@ const consolas = crearConsolas({
   alCreada: (c) => { setTimeout(() => { if (gitUi) gitUi.actualizar(c); }, 700); avisarNueva({ tipo: 'consola', c }); },
   alFoco: () => { if (externasUi) externasUi.desenfocar(); },   // One focus for consoles and outside cards
   cajasExtra: (esp) => [...(externasUi ? externasUi.tarjetas() : [])].filter((c) => c.espacio === esp).map((c) => c.caja),
+  miembrosExtra: (esp) => [...(externasUi ? externasUi.tarjetas() : [])].filter((c) => c.espacio === esp && !c.fin).map((c) => ({ proyecto: c.proyecto, caja: c.caja })),
   alDatos: (c, d) => { if (loops) loops.motor.alDatos(c.id, d); if (ofertasVista) ofertasVista.alDatos(c, d); },
   alSeleccion: (c, t) => { if (reenvio) reenvio.cambio(c, t); },
   alMenu: (c, el) => { if (menuCab) menuCab.abrir(c, el); },
@@ -497,6 +499,25 @@ async function alternarPausa() {
 }
 const relay = crearRelay({ cables: $('#cables'), consolas });
 const hilos = crearHilos({ cables: $('#cables'), consolas, obsidian });
+// Consoles with a Claude session in the same git repo (main/coord.js): a teal line between each pair and an "N in repo" badge in the header.
+let reposActivos = [];
+function pintarRepos() {
+  const { pares, por } = analizarRepos(reposActivos, (id) => !!consolas.porId(id));
+  hilos.repos(pares);
+  for (const c of consolas.lista()) {
+    const i = por.get(c.id);
+    c.repoEl.hidden = !i;
+    if (!i) continue;
+    c.repoEl.textContent = S.repo.insignia(i.total);
+    c.repoEl.title = S.repo.titulo(i.nombre, i.otras.map((id) => consolas.porId(id).nombre), i.fuera);
+  }
+}
+if (window.paddock.coord) {
+  const nuevos = (l) => { reposActivos = Array.isArray(l) ? l : []; pintarRepos(); };
+  window.paddock.coord.alCambiar(nuevos);
+  window.paddock.coord.leer().then(nuevos).catch(() => {});
+  setInterval(pintarRepos, 2000);   // consoles opened or closed since the last event
+}
 traspaso = crearTraspaso({ consolas, avisar: avisoT4, relay });
 reenvio = crearReenvio({ consolas, equipos: () => equipos.lista(), avisar: avisoT4, relay });
 let ultimoTraspaso = null; // outcome of the last handoff (read by the automatic test)
