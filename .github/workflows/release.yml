@@ -211,7 +211,7 @@ jobs:
           test "$(cat /tmp/kde.rc 2>/dev/null)" = 0
 
   publish:
-    needs: [build, smoke]
+    needs: [build, smoke, escritorios]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
