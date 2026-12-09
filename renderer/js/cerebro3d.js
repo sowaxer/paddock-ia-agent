@@ -9,7 +9,7 @@ let semilla = 7;
 const azar = () => ((semilla = (semilla * 16807) % 2147483647) / 2147483647);
 const gradoDe = (c) => { const g = new Array(c.notas.length).fill(0); c.enlaces.forEach(([a, b]) => { g[a]++; g[b]++; }); return g; };
 
-const C = { N: 620, gr: 0.75, alfa: 0.52, turb: 0.24, vel: 1.5, calor: 0.55, nucleo: 0.15, giro: 4.5 };
+const C = { N: 620, gr: 0.75, alfa: 0.52, turb: 0.24, vel: 1.5, calor: 0.4, nucleo: 0.15, giro: 4.5 };
 
 // Shared GLSL. Vertex: depth cue, screen pos, pointer pull, impact ring. Both: value noise and the blackbody ramp.
 const COMUN = /* glsl */ `uniform float t, px, hov, onda; uniform vec2 res, mouse;
@@ -25,10 +25,13 @@ const COMUN = /* glsl */ `uniform float t, px, hov, onda; uniform vec2 res, mous
   float ruido(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f);
     return mix(mix(mix(hs(i), hs(i + vec3(1,0,0)), f.x), mix(hs(i + vec3(0,1,0)), hs(i + vec3(1,1,0)), f.x), f.y),
                mix(mix(hs(i + vec3(0,0,1)), hs(i + vec3(1,0,1)), f.x), mix(hs(i + vec3(0,1,1)), hs(i + vec3(1,1,1)), f.x), f.y), f.z); }
+  // Blackbody ramp, kept red: orange only in the hottest spots.
   vec3 fuego(float h){ h = clamp(h, 0., 3.2);
-    return h < 1. ? mix(vec3(.18,.0,.0), vec3(1.,.07,.05), h) : h < 2. ? mix(vec3(1.,.07,.05), vec3(1.,.32,.08), h - 1.) : mix(vec3(1.,.32,.08), vec3(1.,.82,.55), min(1., h - 2.)); }`;
+    return h < 1. ? mix(vec3(.18,.0,.0), vec3(1.,.04,.04), h) : h < 2. ? mix(vec3(1.,.04,.04), vec3(1.,.16,.07), h - 1.) : mix(vec3(1.,.16,.07), vec3(1.,.7,.55), min(1., h - 2.)); }`;
 // Fragment shaders can't use the vertex-only helpers (they read modelViewMatrix).
 const FRAG = 'uniform float t, px, hov, onda; uniform vec2 res, mouse;\n' + COMUN.slice(COMUN.indexOf('float hs'));
+// Noise and the blackbody ramp alone (no uniforms), shared with the energy lines (lineas3d.js).
+export const GLSL_FUEGO = COMUN.slice(COMUN.indexOf('float hs'));
 const ADD = { blending: THREE.AdditiveBlending, transparent: true, depthWrite: false };
 
 // Strands (modo 0) and real links (modo 1, pinned at their two notes so they keep pointing at them).
@@ -56,7 +59,7 @@ function matHebras(U, grosor, flujo, modo) {
         float p = exp(-pow((fract(vu - t*.42*fl + vs*7.) - .5)*14., 2.)) + .6*exp(-pow((fract(vu - t*.66*fl + vs*3.) - .5)*20., 2.));
         float calor = ${C.calor.toFixed(2)} + .25*vc + 1.5*p*fl + 1.1*vn + 2.2*vr + .8*vx;
         float luz = mix(.35, 1., vp*vp) * (1. + 1.2*p*fl) * (1. + .8*vn) * (1. + 2.*vr) * (1. + .45*vx);
-        float fl2 = ruido(vec3(vu*9. - t*1.5, t*4.5, vs*20.)); luz *= .4 + 1.25*fl2; calor += .5*fl2; // flicker like fire
+        float fl2 = ruido(vec3(vu*9. - t*1.5, t*4.5, vs*20.)); luz *= .4 + 1.25*fl2; calor += .3*fl2; // flicker like fire
         gl_FragColor = vec4(fuego(calor) * va * luz * smoothstep(1.98, 1.1, abs(vy)), 1.); }` });
 }
 function lineas(tramos, mat) {
@@ -100,7 +103,7 @@ function nucleo(U) {
         float rayos = pow(abs(sin(ang*6. + n*4. + t*.35)), 26.) * exp(-max(l - R, 0.)*7.) * smoothstep(R*.9, R*1.2, l) * (.5 + .5*n2);
         float halo = exp(-l*l*30.)*.35 + exp(-l*l*4.)*.07;
         float fade = smoothstep(1., .75, l);
-        vec3 col = fuego(3.2)*cuerpo*1.5 + fuego(2. + .8*n)*corona*.9 + fuego(1.8)*rayos*.4 + fuego(1.15)*halo;
+        vec3 col = fuego(2.55)*cuerpo*1.5 + fuego(1.35 + .5*n)*corona*.9 + fuego(1.2)*rayos*.4 + fuego(1.02)*halo;   // red plasma, only the very centre runs hot
         gl_FragColor = vec4(col * fade * ${(C.nucleo * 4.4).toFixed(2)} * (1. + 1.1*lat + 1.4*golpe), 1.); }` });
   const g = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m); g.frustumCulled = false; g.renderOrder = -1;
   return g;
@@ -117,7 +120,7 @@ function brasas(U, n) {
         float d = 1. - (1. - f)*(1. - f), r = .12 + d*(1. + sem.z*1.5), y = (sem.x - .5)*(.5 + d*2.6) - f*f*.7, a = sem.w*6.283 + f*1.6;
         vec3 p = vec3(cos(a)*r, y, sin(a)*r); va = sin(3.1416*f) * mix(.3, 1., prof(p)) * (.4 + .6*sin(t*5. + sem.w*30.)); vh = sem.z;
         gl_PointSize = (1. + sem.z*2.4)*px; gl_Position = projectionMatrix*modelViewMatrix*vec4(p,1.); }`,
-    fragmentShader: /* glsl */ `${FRAG} varying float va, vh; void main(){ float r = length(gl_PointCoord - .5)*2.; gl_FragColor = vec4(fuego(1.6 + vh) * va * exp(-r*r*4.) * .55, 1.); }` });
+    fragmentShader: /* glsl */ `${FRAG} varying float va, vh; void main(){ float r = length(gl_PointCoord - .5)*2.; gl_FragColor = vec4(fuego(1.15 + vh*.8) * va * exp(-r*r*4.) * .55, 1.); }` });
   const p = new THREE.Points(g, m); p.frustumCulled = false;
   return p;
 }
@@ -143,9 +146,9 @@ function nodos(pos, tam, hub, U) {
       void main(){ vec2 q = (gl_PointCoord - .5)*3.; float r = length(q), R = mix(.62, .78, vh);
         float disco = smoothstep(R, R - .1, r), esf = sqrt(max(0., 1. - r*r/(R*R)));
         float br = exp(-r*r*mix(2.2, 1.3, vh))*mix(.16, .3, vh);
-        vec3 cuerpo = mix(fuego(1.7 + vn), fuego(3.1), esf*esf) * (.55 + .75*esf);
+        vec3 cuerpo = mix(fuego(1.25 + vn), fuego(2.5), esf*esf) * (.55 + .75*esf);
         vec3 col = mix(cuerpo, vec3(1.7) * (.6 + .5*esf), ve);
-        gl_FragColor = vec4(col * vb * disco + fuego(1.9 + vn) * vb * br + vec3(1., .08, .06) * ve * exp(-r*r*.8) * .9, 1.); }` });
+        gl_FragColor = vec4(col * vb * disco + fuego(1.2 + vn) * vb * br + vec3(1., .08, .06) * ve * exp(-r*r*.8) * .9, 1.); }` });
   const p = new THREE.Points(g, m); p.frustumCulled = false;
   return p;
 }

@@ -254,6 +254,17 @@ export const S = {
   ayuda: {
     titulo: 'Keyboard shortcuts', cerrar: 'Close', pestanaAtajos: 'Shortcuts', pestanaGuia: 'Guide',
     guia: [
+      ['Lines', [
+        ['Bright tuft, light running to the card', 'Working: data is flowing between the Obsidian core and that console right now.'],
+        ['Thin calm tuft, a slow pulse', 'Connected: the console is linked to the core and idle (ready for you).'],
+        ['Amber, flashing toward the core', 'Needs you: the console is waiting for an answer or a permission.'],
+        ['Red arcs that cut out', 'Error: the console hit a problem.'],
+        ['Dim embers, almost still', 'Ended or paused: the process stopped; the link stays so you can restart it.'],
+        ['Fine thread from a console into the cloud', 'The console is using that note (it named the .md file); the note lights up inside the core.'],
+        ['White double helix between two consoles', 'Same work: both consoles are using the same note.'],
+        ['Red dashed line with a RELAY label', 'A handoff: information is being passed from one console to another.'],
+        ['Solid red cable from an orchestrator', 'The orchestrator is connected to that console and can send it orders.'],
+      ]],
       ['Board', [
         ['Search everything', 'Press Ctrl K (Ctrl Shift E inside a terminal) and type a few letters: any action, console, space, note or agent, without remembering where its icon lives. Enter runs it.'],
         ['Terminal vs Agent', 'Two buttons on the left. Terminal opens a plain shell or one of the built-in coding agents: Claude Code, Codex or Gemini. Agent opens any other AI you added, like GitHub Copilot CLI or Aider; Add agent… adds more in one click.'],

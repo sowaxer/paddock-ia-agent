@@ -6,6 +6,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { crearColumna } from './cerebro3d.js';
+import { crearLineas3d } from './lineas3d.js';
 import { NUBE } from './geometria.js';
 
 const MEDIO_ALTO = 1.75; // half the column height, in scene units
@@ -20,6 +21,8 @@ export function crearNube({ lienzo, quieto }) {
   let raton = null, hovMeta = 0, ondaT0 = -1, inclX = 0, inclY = 0;
   const comp = new EffectComposer(render, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
   comp.addPass(new RenderPass(escena, camara));
+  const lineas = crearLineas3d({ quieto });   // the energy lines, drawn over the core with the same bloom and tone mapping
+  const pasoLineas = new RenderPass(lineas.escena, lineas.camara); pasoLineas.clear = false; comp.addPass(pasoLineas);
   comp.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), 0.6, 0.5, 0.45));
   comp.addPass(new OutputPass());
   let centro = null, ancho = 1, alto = 1, dpr = 1, vista = { ox: 0, oy: 0, z: 1 };
@@ -62,10 +65,11 @@ export function crearNube({ lienzo, quieto }) {
     const tx = raton && !quieto ? (raton[1] / alto - 0.5) * 0.25 : 0, ty = raton && !quieto ? (raton[0] / ancho - 0.5) * 0.35 : 0;
     inclX += (tx - inclX) * 0.05; inclY += (ty - inclY) * 0.05;
     U.onda.value = ondaT0 < 0 ? -1 : (ahora - ondaT0) / 1600; if (U.onda.value > 1) { U.onda.value = -1; ondaT0 = -1; }
+    lineas.actualizar(vista.ox, vista.oy, vista.z, ancho, alto, 8 + t);
     if (centro) { centro.grupo.rotation.set(inclX, centro.giroBase + t * 0.45 + inclY, 0); centro.grupo.updateMatrixWorld(); }
     comp.render();
     const moviendo = Math.abs(U.hov.value - hovMeta) > 0 || ondaT0 >= 0 || Math.abs(inclX - tx) > 0.001 || Math.abs(inclY - ty) > 0.001;
-    if ((!quieto || moviendo) && visible && centro) pedir();
+    if ((!quieto || moviendo) && visible && (centro || lineas.cuantas())) pedir();
   }
   function pedir() { if (!pendiente) { pendiente = true; requestAnimationFrame(cuadro); } }
   document.addEventListener('visibilitychange', () => { visible = !document.hidden; if (visible) pedir(); });

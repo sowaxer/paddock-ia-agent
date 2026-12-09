@@ -2469,25 +2469,28 @@ body.hay-espera .banner-retomar { top: 96px; }
 #cables { --g: calc(1px / var(--z, 1)); --sombra: drop-shadow(0 calc(5 * var(--g)) calc(7 * var(--g)) rgba(0, 0, 0, 0.75)); }
 .cable { stroke-linecap: round; marker-end: url(#puerto); animation: none; }
 /* Connected / idle: fine glowing dots that breathe */
-.cable, .cable.listo { stroke: color-mix(in srgb, var(--acento) 55%, #fff 45%); stroke-width: max(calc(2.6 * var(--g)), 3px); stroke-dasharray: 0.1 max(calc(9 * var(--g)), 10px); animation: respira-linea 4.2s ease-in-out infinite;
+.cable, .cable.listo { stroke: color-mix(in srgb, var(--acento) 55%, #fff 45%); stroke-width: max(calc(2.6 * var(--g)), 3px); stroke-dasharray: 0.1 calc(12 * var(--g)); animation: respira-linea 4.2s ease-in-out infinite, marcha 2.4s linear infinite;
   filter: var(--sombra) drop-shadow(0 0 calc(2 * var(--g)) var(--acento)) drop-shadow(0 0 calc(6 * var(--g)) color-mix(in srgb, var(--acento) 55%, transparent)); }
 /* Data flowing: neon beam (hot core + red glow layers) with packets of light running on .cable-pulso */
-.cable.trabajando { stroke: #FFD9D2; stroke-width: max(calc(1.8 * var(--g)), 2.2px); stroke-dasharray: none; animation: zumbido 2.6s ease-in-out infinite;
+.cable.trabajando { stroke: #FFD9D2; stroke-width: max(calc(2.2 * var(--g)), 2.6px); stroke-dasharray: none; animation: zumbido 0.9s ease-in-out infinite;
   filter: var(--sombra) drop-shadow(0 0 calc(1.5 * var(--g)) var(--acento)) drop-shadow(0 0 calc(4 * var(--g)) var(--acento)) drop-shadow(0 0 calc(12 * var(--g)) color-mix(in srgb, var(--acento) 55%, transparent)) drop-shadow(0 0 calc(30 * var(--g)) color-mix(in srgb, var(--acento) 25%, transparent)); }
 .cable.foco { stroke-width: max(calc(2.4 * var(--g)), 2.8px); }
 /* Needs you: amber dots, the bead beats */
-.cable.necesita { stroke: #FFE2A8; stroke-width: max(calc(2.6 * var(--g)), 3px); stroke-dasharray: 0.1 max(calc(9 * var(--g)), 10px); marker-end: url(#puerto-ambar); animation: none;
+.cable.necesita { stroke: #FFE2A8; stroke-width: max(calc(2.6 * var(--g)), 3px); stroke-dasharray: 0.1 calc(6 * var(--g)) 0.1 calc(18 * var(--g)); marker-end: url(#puerto-ambar); animation: marcha-doble 0.9s linear infinite, respira-linea 1.2s ease-in-out infinite;
   filter: var(--sombra) drop-shadow(0 0 calc(2 * var(--g)) var(--ambar)) drop-shadow(0 0 calc(7 * var(--g)) color-mix(in srgb, var(--ambar) 60%, transparent)); }
 /* Error: broken neon, two dry blinks */
-.cable.error { stroke: #FFD0CC; stroke-width: max(calc(1.8 * var(--g)), 2.2px); stroke-dasharray: max(calc(18 * var(--g)), 18px) max(calc(8 * var(--g)), 8px) max(calc(3 * var(--g)), 3px) max(calc(8 * var(--g)), 8px); marker-end: url(#puerto-rojo); animation: parpadeo-error 1.8s steps(1) infinite;
+.cable.error { stroke: #FFD0CC; stroke-width: max(calc(1.8 * var(--g)), 2.2px); stroke-dasharray: max(calc(18 * var(--g)), 18px) max(calc(8 * var(--g)), 8px) max(calc(3 * var(--g)), 3px) max(calc(8 * var(--g)), 8px); marker-end: url(#puerto-rojo); animation: parpadeo-error 1.8s steps(1) infinite, tiron 0.6s steps(3) infinite;
   filter: var(--sombra) drop-shadow(0 0 calc(2 * var(--g)) var(--rojo-fuerte)) drop-shadow(0 0 calc(8 * var(--g)) color-mix(in srgb, var(--rojo-fuerte) 60%, transparent)); }
 /* Ended / paused: a quiet thin grey hairline */
-.cable.detenida, .cable.pausada { stroke: rgba(150, 150, 158, 0.45); stroke-width: max(calc(1.2 * var(--g)), 1.4px); stroke-dasharray: none; marker-end: url(#puerto-gris); animation: none; filter: var(--sombra); }
+.cable.detenida, .cable.pausada { stroke: color-mix(in srgb, var(--acento) 45%, #3a1512); stroke-width: max(calc(2 * var(--g)), 2.4px); stroke-dasharray: none; marker-end: url(#puerto-gris); animation: zumbido 5s ease-in-out infinite; filter: var(--sombra) drop-shadow(0 0 calc(5 * var(--g)) color-mix(in srgb, var(--acento) 30%, transparent)); }
 /* Packets of light: small white-hot beads with a wide glow (three per line), only while data flows */
 .cable-pulso { stroke: #fff; stroke-width: max(calc(4 * var(--g)), 4.5px); stroke-dasharray: 0.01 33.32; stroke-linecap: round; animation: chispas 1.6s linear infinite;
   filter: drop-shadow(0 0 calc(2 * var(--g)) #fff) drop-shadow(0 0 calc(6 * var(--g)) #FFB3A8) drop-shadow(0 0 calc(16 * var(--g)) var(--acento)) drop-shadow(0 0 calc(32 * var(--g)) color-mix(in srgb, var(--acento) 50%, transparent)); }
 .cable:not(.trabajando) + .cable-pulso { display: none; }
 @keyframes chispas { from { stroke-dashoffset: 33.33; } to { stroke-dashoffset: 0; } }
+@keyframes marcha { from { stroke-dashoffset: 0; } to { stroke-dashoffset: calc(-12px / var(--z, 1)); } }
+@keyframes marcha-doble { from { stroke-dashoffset: 0; } to { stroke-dashoffset: calc(-24px / var(--z, 1)); } }
+@keyframes tiron { 0% { stroke-dashoffset: 0; } 50% { stroke-dashoffset: calc(-6px / var(--z, 1)); } 100% { stroke-dashoffset: calc(3px / var(--z, 1)); } }
 @keyframes respira-linea { 0%, 100% { stroke-opacity: 0.5; } 50% { stroke-opacity: 1; } }
 @keyframes zumbido { 0%, 100% { stroke-opacity: 0.85; } 50% { stroke-opacity: 1; } }
 @keyframes parpadeo-error { 0%, 30%, 60%, 100% { stroke-opacity: 1; } 15%, 45% { stroke-opacity: 0.25; } }
@@ -2497,16 +2500,16 @@ body.hay-espera .banner-retomar { top: 96px; }
 .puerto-brillo { fill: #FFE9E4; }
 #puerto-ambar .puerto-punto { fill: var(--ambar); } #puerto-ambar .puerto-halo { fill: color-mix(in srgb, var(--ambar) 35%, transparent); animation: late-puerto 1.2s ease-in-out infinite; transform-origin: center; }
 #puerto-rojo .puerto-punto { fill: var(--rojo-fuerte); } #puerto-rojo .puerto-halo { fill: color-mix(in srgb, var(--rojo-fuerte) 35%, transparent); }
-#puerto-gris .puerto-punto { fill: #6A6A72; } #puerto-gris .puerto-halo, #puerto-gris .puerto-brillo { fill: none; }
+#puerto-gris .puerto-punto { fill: color-mix(in srgb, var(--acento) 45%, #3a1512); } #puerto-gris .puerto-halo, #puerto-gris .puerto-brillo { fill: none; }
 #puerto-hueso .puerto-punto { fill: #EDE6E0; } #puerto-hueso .puerto-halo { fill: rgba(237, 230, 224, 0.22); } #puerto-hueso .puerto-brillo { fill: #fff; }
 @keyframes late-puerto { 0%, 100% { transform: scale(1); opacity: 0.6; } 50% { transform: scale(1.5); opacity: 1; } }
 /* Terminal → note: a fine neon thread out of the cloud, with light packets flowing into the card */
-.hilo-nota { fill: none; stroke: #FFC9C0; stroke-width: max(calc(1.4 * var(--g)), 1.6px); stroke-linecap: round; marker-end: url(#puerto); pointer-events: none;
+.hilo-nota { fill: none; stroke: #FFC9C0; stroke-width: max(calc(2 * var(--g)), 2.2px); stroke-linecap: round; marker-end: url(#puerto); pointer-events: none;
   filter: var(--sombra) drop-shadow(0 0 calc(2 * var(--g)) var(--acento)) drop-shadow(0 0 calc(8 * var(--g)) color-mix(in srgb, var(--acento) 50%, transparent)); }
 .hilo-nota-chispa, .hilo-par-chispa { fill: none; stroke-linecap: round; pointer-events: none; animation: chispas 1.6s linear infinite; }
 .hilo-nota-chispa { stroke: #fff; stroke-width: max(calc(3.4 * var(--g)), 3.8px); stroke-dasharray: 0.01 33.32; filter: drop-shadow(0 0 calc(2 * var(--g)) #fff) drop-shadow(0 0 calc(10 * var(--g)) var(--acento)); }
 /* Terminal ↔ terminal working on the same note: bone-white neon dashes, two light packets crossing */
-.hilo-par { fill: none; stroke: #F4EEE8; stroke-width: max(calc(1.6 * var(--g)), 1.8px); stroke-dasharray: max(calc(14 * var(--g)), 14px) max(calc(10 * var(--g)), 10px); stroke-linecap: round; marker-start: url(#puerto-hueso); marker-end: url(#puerto-hueso); pointer-events: none;
+.hilo-par { fill: none; stroke: #F4EEE8; stroke-width: max(calc(2 * var(--g)), 2.2px); stroke-dasharray: max(calc(14 * var(--g)), 14px) max(calc(10 * var(--g)), 10px); stroke-linecap: round; marker-start: url(#puerto-hueso); marker-end: url(#puerto-hueso); pointer-events: none;
   filter: var(--sombra) drop-shadow(0 0 calc(3 * var(--g)) rgba(237, 230, 224, 0.7)) drop-shadow(0 0 calc(10 * var(--g)) rgba(237, 230, 224, 0.3)); animation: guiones-par 2.4s linear infinite; }
 .hilo-par-chispa { stroke: #fff; stroke-width: max(calc(4 * var(--g)), 4.5px); stroke-dasharray: 0.01 99.99; animation-name: chispa-par; animation-duration: 2.4s; filter: drop-shadow(0 0 calc(3 * var(--g)) #fff) drop-shadow(0 0 calc(12 * var(--g)) rgba(237, 230, 224, 0.7)); }
 .hilo-par-chispa.vuelta { animation-direction: reverse; }
@@ -2517,15 +2520,6 @@ html.claro .cable-pulso, html.claro .hilo-nota-chispa { stroke: var(--acento); }
 html.claro .hilo-par { stroke: rgba(40, 40, 46, 0.6); }
 body.modo-foco .hilo-nota-chispa, body.modo-foco .hilo-par-chispa { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { .cable, .hilo-par, .hilo-nota-chispa, .hilo-par-chispa, #puerto-ambar .puerto-halo { animation: none; } .hilo-nota-chispa, .hilo-par-chispa { display: none; } }
-/* Plasma strands around every line (drawn by hilos.js): thin hot threads in the core's blackbody colors, braided and crackling */
-.hebras { pointer-events: none; mix-blend-mode: screen; }
-.hebra { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke: #FF6A4A; stroke-width: max(calc(1.1 * var(--g)), 1.2px); stroke-opacity: 0.75;
-  filter: drop-shadow(0 0 calc(2 * var(--g)) var(--acento)) drop-shadow(0 0 calc(6 * var(--g)) color-mix(in srgb, var(--acento) 45%, transparent)); }
-.hebras.h-trabajando .hebra:nth-child(1), .hebras.h-hilo-nota .hebra:nth-child(1) { stroke: #FFC2A8; stroke-opacity: 0.9; }
-.hebras.h-trabajando .hebra:nth-child(2) { stroke: #FF7A3D; }
-.hebras.h-trabajando .hebra:nth-child(3) { stroke: #E5484D; stroke-width: max(calc(0.8 * var(--g)), 1px); }
-.hebras.h-listo .hebra, .hebras:not(.h-trabajando):not(.h-necesita):not(.h-error):not(.h-hilo-nota):not(.h-hilo-par) .hebra { stroke-opacity: 0.4; }
-.hebras.h-necesita .hebra { stroke: #FFC56B; filter: drop-shadow(0 0 calc(4 * var(--g)) var(--ambar)); }
-.hebras.h-error .hebra { stroke: var(--rojo-fuerte); filter: drop-shadow(0 0 calc(4 * var(--g)) var(--rojo-fuerte)); }
-.hebras.h-hilo-par .hebra { stroke: #F4EEE8; stroke-opacity: 0.55; filter: drop-shadow(0 0 calc(4 * var(--g)) rgba(237, 230, 224, 0.6)); }
-html.claro .hebras { mix-blend-mode: normal; }
+/* With WebGL the lines are drawn in the cloud canvas (lineas3d.js): the SVG paths stay as data and hit areas only. */
+#cables.gl path.cable, #cables.gl .cable-pulso, #cables.gl .hilo-nota, #cables.gl .hilo-nota-chispa, #cables.gl .hilo-par, #cables.gl .hilo-par-chispa {
+  stroke: none !important; filter: none !important; marker: none !important; animation: none !important; }
