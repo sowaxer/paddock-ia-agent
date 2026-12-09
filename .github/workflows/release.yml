@@ -119,6 +119,95 @@ jobs:
             let out = ''; p.onData((d) => { out += d; });
             p.onExit(() => { if (!out.includes('paddock-pty-ok')) { console.error('pty output:', out); process.exit(1); } console.log('node-pty OK'); process.exit(0); });
             setTimeout(() => { console.error('pty timeout'); process.exit(1); }, 10000);"
+      - name: Opens its window (X11 on Xvfb)
+        shell: sh
+        run: |
+          set -e
+          if command -v apt-get >/dev/null; then DEBIAN_FRONTEND=noninteractive apt-get install -y xvfb xdotool imagemagick >/dev/null
+          elif command -v dnf >/dev/null; then dnf install -y xorg-x11-server-Xvfb xdotool >/dev/null
+          elif command -v zypper >/dev/null; then zypper --non-interactive install xorg-x11-server-Xvfb xdotool >/dev/null
+          else pacman -S --noconfirm xorg-server-xvfb xdotool >/dev/null; fi
+          Xvfb :99 -screen 0 1600x1000x24 >/dev/null 2>&1 &
+          sleep 2
+          export DISPLAY=:99
+          "$DIR/paddock-terminal-dashboard" --no-sandbox > /tmp/app.log 2>&1 &   # containers run as root: Chromium needs --no-sandbox there
+          APP=$!
+          i=0; until xdotool search --class paddock-terminal-dashboard >/dev/null 2>&1 || [ $i -ge 45 ]; do i=$((i+1)); sleep 1; done
+          if ! xdotool search --class paddock-terminal-dashboard >/dev/null 2>&1; then echo "No Paddock window after 45 s"; cat /tmp/app.log; exit 1; fi
+          sleep 10
+          kill -0 $APP || { echo "Paddock quit after opening"; cat /tmp/app.log; exit 1; }
+          echo "Paddock window: $(xdotool search --class paddock-terminal-dashboard | head -1), still running after 10 s"
+          mkdir -p /tmp/capturas
+          if command -v import >/dev/null; then import -window root "/tmp/capturas/${{ matrix.tipo }}-$(echo '${{ matrix.imagen }}' | tr ':/' '__').png"; fi
+          kill $APP || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: captura-${{ strategy.job-index }}
+          path: /tmp/capturas/
+          if-no-files-found: ignore
+
+  # Window control on REAL desktops, with the installed app's own code (prueba/probar-escritorio.js):
+  # X11 = what Linux Mint (Cinnamon, MATE, Xfce) and any Xorg session use; KDE = Plasma 6 on Wayland (KWin, headless).
+  escritorios:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { escritorio: x11, imagen: 'ubuntu:24.04' }
+          - { escritorio: kde, imagen: 'archlinux:latest' }
+    container: ${{ matrix.imagen }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: paquetes
+          path: paquetes
+      - name: X11 desktop (Xvfb + Openbox, like Mint's window managers) and the real jump
+        if: matrix.escritorio == 'x11'
+        shell: sh
+        run: |
+          set -e
+          apt-get update >/dev/null
+          DEBIAN_FRONTEND=noninteractive apt-get install -y ./paquetes/paddock-terminal-dashboard-amd64.deb xvfb openbox xterm x11-utils xdotool >/dev/null
+          command -v wmctrl   # comes with the .deb (Recommends)
+          DIR=$(dirname "$(readlink -f /usr/bin/paddock-terminal-dashboard)")
+          Xvfb :99 -screen 0 1600x1000x24 >/dev/null 2>&1 &
+          sleep 2
+          export DISPLAY=:99 XDG_SESSION_TYPE=x11
+          openbox >/dev/null 2>&1 &
+          sleep 1
+          "$DIR/paddock-terminal-dashboard" --no-sandbox > /tmp/app.log 2>&1 &
+          xterm >/dev/null 2>&1 &
+          sleep 8
+          ELECTRON_RUN_AS_NODE=1 "$DIR/paddock-terminal-dashboard" prueba/probar-escritorio.js x11 "$DIR" xterm
+      - name: KDE Plasma 6 on Wayland (KWin virtual) and the real jump
+        if: matrix.escritorio == 'kde'
+        shell: sh
+        run: |
+          set -e
+          pacman -Syu --noconfirm kwin foot dbus gtk3 nss alsa-lib libxss libxtst libsecret libnotify mesa xdg-utils python ttf-dejavu >/dev/null
+          mkdir -p /opt/p && tar xzf paquetes/paddock-terminal-dashboard-x64.tar.gz -C /opt/p
+          DIR=$(dirname "$(find /opt/p -name paddock-terminal-dashboard.bin | head -1)")
+          test -x "$DIR/resources/app.asar.unpacked/bin/kdotool"
+          export XDG_RUNTIME_DIR=/tmp/xdg KDE_SESSION_VERSION=6 XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=KDE
+          mkdir -p -m 700 "$XDG_RUNTIME_DIR"
+          cat > /tmp/sesion.sh <<EOS
+          #!/bin/sh
+          export WAYLAND_DISPLAY=wayland-paddock
+          "$DIR/paddock-terminal-dashboard" --no-sandbox --ozone-platform=wayland > /tmp/app.log 2>&1 &
+          foot >/dev/null 2>&1 &
+          sleep 10
+          ELECTRON_RUN_AS_NODE=1 "$DIR/paddock-terminal-dashboard" "$PWD/prueba/probar-escritorio.js" kde "$DIR" foot
+          echo \$? > /tmp/kde.rc
+          EOS
+          chmod +x /tmp/sesion.sh
+          dbus-run-session -- kwin_wayland --virtual --no-lockscreen --socket wayland-paddock --exit-with-session /tmp/sesion.sh || true
+          echo "--- Paddock log ---"; tail -20 /tmp/app.log || true
+          test "$(cat /tmp/kde.rc 2>/dev/null)" = 0
 
   publish:
     needs: [build, smoke]
