@@ -28,7 +28,10 @@ jobs:
       - name: System tools (rpmbuild for the .rpm)
         run: sudo apt-get update && sudo apt-get install -y rpm
       - name: Install
-        run: npm ci
+        run: |
+          npm ci
+          node node_modules/electron/install.js   # the Electron binary (its postinstall does not run under npm's script policy)
+          test -x node_modules/electron/dist/electron
       - name: Unit tests
         run: npm test
       - name: kdotool (window control on KDE Plasma 6 Wayland), pinned by sha256
@@ -41,7 +44,7 @@ jobs:
           printf '\n\n==== kdotool %s (Apache-2.0, https://github.com/jinliu/kdotool) ====\n\n' "$KDOTOOL_VERSION" >> THIRD-PARTY-LICENSES.txt
           cat bin/kdotool.LICENSE >> THIRD-PARTY-LICENSES.txt
       - name: Build AppImage, deb, rpm and tar.gz
-        run: npm run dist:todo
+        run: npm run dist:todo -- --publish never   # publishing is the last job, only for v* tags
       - name: Every native file loads on glibc 2.35
         run: node prueba/glibc.js dist/linux-unpacked --max 2.35 --excepto kdotool
       - name: Stable file names (for releases/latest/download links) and checksums
