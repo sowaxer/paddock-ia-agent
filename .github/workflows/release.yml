@@ -125,7 +125,7 @@ jobs:
           set -e
           if command -v apt-get >/dev/null; then DEBIAN_FRONTEND=noninteractive apt-get install -y xvfb xdotool imagemagick >/dev/null
           elif command -v dnf >/dev/null; then dnf install -y xorg-x11-server-Xvfb xdotool >/dev/null
-          elif command -v zypper >/dev/null; then zypper --non-interactive install xorg-x11-server-Xvfb xdotool >/dev/null
+          elif command -v zypper >/dev/null; then zypper --non-interactive install xorg-x11-server-Xvfb xdotool dejavu-fonts >/dev/null   # the Tumbleweed image has no fonts: Chromium aborts without one
           else pacman -S --noconfirm xorg-server-xvfb xdotool >/dev/null; fi
           Xvfb :99 -screen 0 1600x1000x24 >/dev/null 2>&1 &
           sleep 2
@@ -190,6 +190,7 @@ jobs:
         run: |
           set -e
           pacman -Syu --noconfirm kwin foot dbus gtk3 nss alsa-lib libxss libxtst libsecret libnotify mesa xdg-utils python ttf-dejavu >/dev/null
+          setcap -r /usr/bin/kwin_wayland   # it ships CAP_SYS_NICE; Docker does not allow it, so exec fails with EPERM
           mkdir -p /opt/p && tar xzf paquetes/paddock-terminal-dashboard-x64.tar.gz -C /opt/p
           DIR=$(dirname "$(find /opt/p -name paddock-terminal-dashboard.bin | head -1)")
           test -x "$DIR/resources/app.asar.unpacked/bin/kdotool"
