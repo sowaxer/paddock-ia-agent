@@ -175,7 +175,7 @@
         "libuuid1",
         "libsecret-1-0",
         "libgbm1",
-        "libasound2"
+        "libasound2t64 | libasound2"
       ],
       "recommends": [
         "python3",
