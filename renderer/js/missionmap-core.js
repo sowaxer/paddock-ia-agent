@@ -11,11 +11,11 @@ export const GRUPOS = [
   { clave: 'detenida', estados: ['detenida', 'error'] },
 ];
 
-// Every word of the filter must appear somewhere in the item (name, agent, folder, team, space, message).
+// Every word of the filter must appear somewhere in the item (name, agent, folder, team, space, message, what you asked).
 export function coincide(item, filtro) {
   const q = String(filtro || '').toLowerCase().split(/\s+/).filter(Boolean);
   if (!q.length) return true;
-  const campos = [item.nombre, item.agente, item.carpeta, item.equipo, item.espacio, item.mensaje, S.estados[item.estado]].join(' ').toLowerCase();
+  const campos = [item.nombre, item.agente, item.carpeta, item.equipo, item.espacio, item.mensaje, item.pedido, S.estados[item.estado]].join(' ').toLowerCase();
   return q.every((w) => campos.includes(w));
 }
 

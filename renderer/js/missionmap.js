@@ -8,7 +8,7 @@ import { COLORES_EQUIPO } from './teams-core.js';
 import { textoDisparador, textoVueltas } from './loops-core.js';
 
 // What you asked: the last user prompt worth reading (skips short replies like "yes"), first line only.
-function pedidoDe(c) {
+export function pedidoDe(c) {
   const e = c && c.vista && c.vista.entradas;
   if (!e) return '';
   let corto = '';
@@ -48,11 +48,11 @@ export function crearMapa({ consolas, espacios, equipos, home, alIr, loops = nul
   // list every second, without the last message (`mensajes: false`), which is the only costly part.
   function items({ mensajes = true } = {}) {
     const eqPorId = new Map(espacios.todosLosEquipos().map((q) => [q.id, q]));
-    const fuera = externas ? externas.paraMapa().map((i) => ({ ...i, espacio: (espacios.porId(i.espacioId) || { nombre: '' }).nombre, externa: true })) : [];
+    const fuera = externas ? externas.paraMapa().map((i) => ({ ...i, pedido: pedidoDe(i.c), espacio: (espacios.porId(i.espacioId) || { nombre: '' }).nombre, externa: true })) : [];
     return [...consolas.ordenadas().map((c) => ({
       id: c.id, nombre: c.nombre, agente: c.agente.nombre, carpeta: c.cwd || '', rol: c.rol || '',
       equipo: c.equipo && eqPorId.get(c.equipo) ? eqPorId.get(c.equipo).nombre : '', equipoColor: c.equipo && eqPorId.get(c.equipo) ? eqPorId.get(c.equipo).color : -1,
-      espacio: (espacios.porId(c.espacio) || { nombre: '' }).nombre, estado: c.estado, desde: c.desde, mensaje: mensajes ? mensajeDe(c) : '', c,
+      espacio: (espacios.porId(c.espacio) || { nombre: '' }).nombre, estado: c.estado, desde: c.desde, mensaje: mensajes ? mensajeDe(c) : '', pedido: mensajes ? pedidoDe(c) : '', c,
     })), ...fuera];
   }
   const grupos = () => agruparMapa(items(), filtro);
@@ -66,8 +66,8 @@ export function crearMapa({ consolas, espacios, equipos, home, alIr, loops = nul
           i.equipo ? h('span', { class: 'mapa-eq', style: { '--eq': COLORES_EQUIPO[i.equipoColor % COLORES_EQUIPO.length][0] } }, h('i'), i.equipo) : '',
           h('span', { class: 'hueco' }), h('time', {}, duracion(ahora - i.desde))),
         h('small', { class: 'mapa-l2' }, sub),
-        (() => { const p = pedidoDe(i.c); return p ? h('small', { class: 'mapa-pedido', title: p }, h('b', {}, S.mapa.pedido), p) : ''; })(),
-        h('small', { class: 'mapa-l3' + (i.mensaje ? '' : ' vacio'), title: i.mensaje || '' }, i.mensaje ? [h('b', {}, S.mapa.ahora), i.mensaje] : S.mapa.sinMensaje)));
+        i.pedido ? h('small', { class: 'mapa-pedido', title: i.pedido }, h('b', {}, S.mapa.pedido), i.pedido) : '',
+        h('small', { class: 'mapa-l3' + (i.mensaje ? '' : ' vacio'), title: i.mensaje || '' }, i.mensaje ? [h('b', {}, S.mapa.ahora), i.mensaje] : (i.estado === 'listo' && !i.pedido ? S.mapa.libre : S.mapa.sinMensaje))));
   }
   // Loops section: active and paused loops, plus the ones that ended in the last minutes (dimmed, with the outcome).
   const RECIENTE = 10 * 60 * 1000;
@@ -96,7 +96,7 @@ export function crearMapa({ consolas, espacios, equipos, home, alIr, loops = nul
     total.textContent = S.mapa.total(todos.length, espacios.lista.length);
     // Rows are rebuilt only when something changed; otherwise just the "time in state" labels tick (so clicks never get lost).
     const ls = filasLoops();
-    const f = JSON.stringify([filtro, ls.map(({ l, c }) => [l.id, l.estado, l.fase, l.vueltas, l.tope, l.motivo, l.ultimoObjetivo, c ? c.nombre : '']), gs.map((g) => g.items.map((i) => [i.id, i.estado, i.nombre, i.rol, i.equipo, i.espacio, i.mensaje, i.carpeta]))]);
+    const f = JSON.stringify([filtro, ls.map(({ l, c }) => [l.id, l.estado, l.fase, l.vueltas, l.tope, l.motivo, l.ultimoObjetivo, c ? c.nombre : '']), gs.map((g) => g.items.map((i) => [i.id, i.estado, i.nombre, i.rol, i.equipo, i.espacio, i.mensaje, i.pedido, i.carpeta]))]);
     if (f === firma) { for (const g of gs) for (const i of g.items) { const t = cuerpo.querySelector(`.mapa-fila[data-id="${i.id}"] time`); if (t) t.textContent = duracion(ahora - i.desde); } return; }
     firma = f;
     const seccionLoops = ls.length ? h('section', { class: 'mapa-grupo mapa-loops', 'data-grupo': 'loops' },
