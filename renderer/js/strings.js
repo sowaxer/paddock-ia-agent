@@ -563,7 +563,7 @@ export const S = {
     grupos: { necesita: 'Needs you', trabajando: 'Working', pausada: 'Paused', listo: 'Ready', detenida: 'Stopped' },
     vacio: 'No consoles yet. Press Ctrl+T to open one.', sinResultados: 'No console matches the filter.',
     total: (n, e) => `${n} ${plural(n, 'console', 'consoles')} · ${e} ${plural(e, 'space', 'spaces')}`,
-    sinMensaje: 'No message yet', ir: (n) => `Go to ${n}`,
+    sinMensaje: 'No message yet', pedido: 'Asked: ', ahora: 'Now: ', ir: (n) => `Go to ${n}`,
     ordenar: 'Sort', ordenarTitulo: 'Sort the cards of this space by state (S)',
   },
 

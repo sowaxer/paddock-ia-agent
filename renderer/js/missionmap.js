@@ -7,6 +7,20 @@ import { agruparMapa, ultimaLinea } from './missionmap-core.js';
 import { COLORES_EQUIPO } from './teams-core.js';
 import { textoDisparador, textoVueltas } from './loops-core.js';
 
+// What you asked: the last user prompt worth reading (skips short replies like "yes"), first line only.
+function pedidoDe(c) {
+  const e = c && c.vista && c.vista.entradas;
+  if (!e) return '';
+  let corto = '';
+  for (let i = e.length - 1; i >= 0; i--) {
+    if (e[i].k !== 'u') continue;
+    const t = String(e[i].t).split('\n').map((x) => x.trim()).filter(Boolean)[0] || '';
+    if (t.length >= 20) return t;
+    if (!corto) corto = t;
+  }
+  return corto;
+}
+
 // Last meaningful line: hook message first, then the end of the terminal.
 function mensajeDe(c) {
   if (c.mensaje) return ultimaLinea(c.mensaje);
@@ -52,7 +66,8 @@ export function crearMapa({ consolas, espacios, equipos, home, alIr, loops = nul
           i.equipo ? h('span', { class: 'mapa-eq', style: { '--eq': COLORES_EQUIPO[i.equipoColor % COLORES_EQUIPO.length][0] } }, h('i'), i.equipo) : '',
           h('span', { class: 'hueco' }), h('time', {}, duracion(ahora - i.desde))),
         h('small', { class: 'mapa-l2' }, sub),
-        h('small', { class: 'mapa-l3' + (i.mensaje ? '' : ' vacio') }, i.mensaje || S.mapa.sinMensaje)));
+        (() => { const p = pedidoDe(i.c); return p ? h('small', { class: 'mapa-pedido', title: p }, h('b', {}, S.mapa.pedido), p) : ''; })(),
+        h('small', { class: 'mapa-l3' + (i.mensaje ? '' : ' vacio'), title: i.mensaje || '' }, i.mensaje ? [h('b', {}, S.mapa.ahora), i.mensaje] : S.mapa.sinMensaje)));
   }
   // Loops section: active and paused loops, plus the ones that ended in the last minutes (dimmed, with the outcome).
   const RECIENTE = 10 * 60 * 1000;
