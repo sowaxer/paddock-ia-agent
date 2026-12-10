@@ -314,7 +314,7 @@ externasUi = crearExternasTarjetas({
   espacioActivo: () => espacios.activo, z: () => consolas.siguienteZ(), alCaja: () => { if (equipos) equipos.dibujar(); },
   usados: () => [...consolas.ordenadas().map((c) => c.nombre), ...(equipos ? espacios.todosLosEquipos().map((q) => q.nombre) : [])],
   ocupadas: (esp) => [...consolas.delEspacio(esp).map((c) => c.caja), ...externasUi.tarjetas().filter((c) => c.espacio === esp).map((c) => c.caja)],
-  alCambiar: () => { barra(); asegurarFoco(); encuadreDeArranque(); }, alGuardar: () => guardarLuego(), alFoco: () => { consolas.enfocar(null); }, avisar: avisoT4, notificar: (t, x) => window.paddock.avisar(t, x), alNueva: (c) => avisarNueva({ tipo: 'externa', c }),
+  alCambiar: () => { barra(); asegurarFoco(); encuadreDeArranque(); }, alGuardar: () => guardarLuego(), alFoco: () => { consolas.enfocar(null); }, avisar: avisoT4, notificar: (t, x, id) => window.paddock.avisar(t, x, id), alNueva: (c) => avisarNueva({ tipo: 'externa', c }),
   dictar: (d) => voz.dictarEn(d), pararDictado: () => voz.parar(),
 });
 // Right-click on an app block of the board: back to the dock (or its settings).
@@ -656,7 +656,8 @@ $('#b-pausa').addEventListener('click', () => alternarPausa());   // the "N acti
 $('#necesitan').addEventListener('click', () => saltarSiguiente());
 $('#retomar-todas').addEventListener('click', () => consolas.retomarTodas());
 $('#b-ayuda').addEventListener('click', () => ayuda.abrir());
-window.paddock.alSaltar(() => saltarSiguiente());
+// Click on a notification: that outside card (where its answer buttons are), or the next one that needs you.
+window.paddock.alSaltar((id) => { const c = id ? externasUi.porId(String(id)) : null; if (c && !c.fin) { saltarAExterna(c); setTimeout(() => { if (c.lineaEl && !c.lineaEl.hidden) c.escEl.focus(); }, 350); } else saltarSiguiente(); });
 // Canvas right-click › App (the rail button is gone; the dock opens an app and adds its block): the apps of the dock (open windows and favorites) → shown on the board as a live block; one already there → jump to it.
 function menuApps(x, y) {   // opens downwards from (x, y)
   const conf = estado.ajustes.apps || [];

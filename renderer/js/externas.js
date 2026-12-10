@@ -9,6 +9,7 @@ import { icono, fichaAgente } from './iconos.js';
 import { monograma } from './apps-core.js';
 import { S, duracion } from './strings.js';
 import { confirmar } from './dialogo.js';
+import { pedidoDe } from './missionmap.js';
 import { desdeEstado } from './prioridad-core.js';
 import { cableNube, nombreLibre, MIN } from './geometria.js';
 import { etiquetaEstado, nuevasQueNecesitan, reconciliar, cajaParaTarjeta, estadoTarjeta, numeroTarjeta, elegirAlias, puedeRecibir, esClic, saltaAlSoltar, idEfimero, renombrarPendientes, esAgente, GRACIA_MS } from './externas-core.js';
@@ -38,6 +39,7 @@ export function crearExternasTarjetas({ mundo, cables, tablero, home, ajustes, a
     c.cable.setAttribute('class', `cable ${estadoTarjeta(c, c.fin)}` + (c === enfocada ? ' foco' : '') + (visible(c) ? '' : ' oculta'));
   }
   function colocar(c) {
+    c.el.classList.toggle('grande', c.caja.w >= 380 && c.caja.h >= 260);   // room for the Asked / Now lines
     c.el.style.transform = `translate(${c.caja.x}px, ${c.caja.y}px)`;
     c.el.style.width = c.caja.w + 'px'; c.el.style.height = c.caja.h + 'px';
     dibujarCable(c); alCaja(c);
@@ -108,8 +110,28 @@ export function crearExternasTarjetas({ mundo, cables, tablero, home, ajustes, a
         botones ? h('div', { class: 'v-resps' }, ...botones) : '', h('small', { class: 'v-sal' }, botones ? S.externas.oSaltar : S.externas.saltarResponder)));
     }
     cont.replaceChildren(...nodos);
+    pintarResumen(c);
     if (abajo) cont.scrollTop = cont.scrollHeight;
     c.sinVista = !v;
+  }
+
+  // How full its context is: "ctx 64%" (amber from 70%, a hint to /clear or /compact soon).
+  function pintarCtx(c) {
+    const v = c.vista, n = v && v.ctx, w = v && v.ventana;
+    c.ctxEl.hidden = !n || !w;
+    if (c.ctxEl.hidden) return;
+    const p = Math.min(100, Math.round((n / w) * 100));
+    c.ctxEl.textContent = S.externas.ctx(p); c.ctxEl.title = S.externas.ctxTitulo(Math.round(n / 1000), Math.round(w / 1000));
+    c.ctxEl.classList.toggle('lleno', p >= 70);
+  }
+  function pintarResumen(c) {
+    if (!c.resEl) return;
+    pintarCtx(c);
+    const ped = pedidoDe(c), ahora = lastLine(c);
+    const linea = (el, rotulo, t) => { el.replaceChildren(h('b', {}, rotulo), t); el.title = t; el.hidden = !t; };
+    linea(c.resPedEl, S.mapa.pedido, ped); linea(c.resAhoraEl, S.mapa.ahora, ahora);
+    c.resEl.hidden = !ped && !ahora;
+    c.el.classList.toggle('con-resumen', !c.resEl.hidden);
   }
 
   // ---------- the line to write ----------
@@ -118,7 +140,13 @@ export function crearExternasTarjetas({ mundo, cables, tablero, home, ajustes, a
     const el = c.escEl, a = el.selectionStart ?? el.value.length, b = el.selectionEnd ?? a;
     const antes = el.value.slice(0, a), pre = antes && !/\s$/.test(antes) ? ' ' : '';
     el.value = antes + pre + t + el.value.slice(b);
-    const p = a + pre.length + t.length; el.focus(); el.setSelectionRange(p, p);
+    const p = a + pre.length + t.length; el.focus(); el.setSelectionRange(p, p); ajustarAlto(c);
+  }
+  // The line grows with what you write (Shift+Enter adds a line), up to 6 lines; the live view moves up with it.
+  function ajustarAlto(c) {
+    const el = c.escEl; el.style.height = 'auto';
+    const alto = Math.min(Math.max(28, el.scrollHeight + 2), 120);
+    el.style.height = alto + 'px'; c.el.style.setProperty('--linea-h', alto + 'px');
   }
   const citarRuta = (r) => (/[\s'"\\]/.test(r) ? "'" + r.replace(/'/g, "'\\''") + "'" : r);
   // A picture (pasted or dropped without a path) → PNG in a private temp folder → its path.
@@ -237,7 +265,7 @@ export function crearExternasTarjetas({ mundo, cables, tablero, home, ajustes, a
   // alClic: a plain click (the pointer travelled less than 5 px) on the dragged element (jump to the terminal).
   function arrastre(el, c, alMover, alClic = null) {
     el.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0 || e.target.closest('button, input') || c.antes) return;
+      if (e.button !== 0 || e.target.closest('button, input, textarea') || c.antes) return;
       e.preventDefault(); e.stopPropagation();
       enfocar(c, false);
       const ini = { x: e.clientX, y: e.clientY, caja: { ...c.caja } };
@@ -305,7 +333,8 @@ export function crearExternasTarjetas({ mundo, cables, tablero, home, ajustes, a
     c.ordEl = h('span', { class: 'ext-ord', hidden: true, title: S.externas.recibeOrdenes, 'aria-label': S.externas.recibeOrdenes }, icono('enviar', 11), S.externas.ordenes);
     c.roEl = h('div', { class: 'ext-ro', title: S.externas.soloLecturaAyuda }, S.externas.soloLectura);
     // A line to write to the agent from the card itself (only when it takes orders: started with paddock-run). Enter sends, Esc leaves.
-    c.escEl = h('input', { class: 'ext-escribir', type: 'text', spellcheck: 'false', autocomplete: 'off', placeholder: S.externas.escribir, 'aria-label': S.externas.escribirAria(c.nombre) });
+    c.escEl = h('textarea', { class: 'ext-escribir', rows: '1', spellcheck: 'false', autocomplete: 'off', placeholder: S.externas.escribir, 'aria-label': S.externas.escribirAria(c.nombre) });
+    c.escEl.addEventListener('input', () => ajustarAlto(c));
     c.micEl = h('button', { class: 'ext-mic', type: 'button', title: S.externas.dictar, 'aria-label': S.externas.dictar, 'aria-pressed': 'false' }, icono('microfono', 14));
     c.lineaEl = h('div', { class: 'ext-linea', hidden: true }, c.escEl, c.micEl);
     c.hist = []; c.histI = -1; c.borrador = '';
@@ -338,14 +367,15 @@ export function crearExternasTarjetas({ mundo, cables, tablero, home, ajustes, a
     c.escEl.addEventListener('keydown', async (e) => {
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); c.escEl.blur(); c.el.focus(); return; }
       // Up / Down: what you sent to this agent before (like a shell)
-      if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) {
+      const v = c.escEl.value, enBorde = e.key === 'ArrowUp' ? !v.slice(0, c.escEl.selectionStart).includes('\n') : !v.slice(c.escEl.selectionEnd).includes('\n');
+      if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && enBorde && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) {
         e.preventDefault(); e.stopPropagation();
         if (!c.hist.length) return;
         if (c.histI === -1) { if (e.key === 'ArrowDown') return; c.borrador = c.escEl.value; c.histI = c.hist.length; }
         c.histI += e.key === 'ArrowUp' ? -1 : 1;
         if (c.histI < 0) c.histI = 0;
         if (c.histI >= c.hist.length) { c.histI = -1; c.escEl.value = c.borrador; } else c.escEl.value = c.hist[c.histI];
-        c.escEl.setSelectionRange(c.escEl.value.length, c.escEl.value.length);
+        c.escEl.setSelectionRange(c.escEl.value.length, c.escEl.value.length); ajustarAlto(c);
         return;
       }
       if (e.key !== 'Enter' || e.isComposing || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return;
@@ -355,12 +385,13 @@ export function crearExternasTarjetas({ mundo, cables, tablero, home, ajustes, a
       c.escEl.disabled = true;
       const r = await window.paddock.externas.enviar(c.id, texto).catch((er) => ({ ok: false, error: String((er && er.message) || er) }));
       c.escEl.disabled = false;
-      if (r && r.ok) { if (c.hist[c.hist.length - 1] !== texto) c.hist.push(texto); if (c.hist.length > 50) c.hist.shift(); c.histI = -1; c.borrador = ''; c.escEl.value = ''; if (r.enCola) avisar(S.externas.escribirCola(c.nombre), '', 3200); }
+      if (r && r.ok) { if (c.hist[c.hist.length - 1] !== texto) c.hist.push(texto); if (c.hist.length > 50) c.hist.shift(); c.histI = -1; c.borrador = ''; c.escEl.value = ''; ajustarAlto(c); if (r.enCola) avisar(S.externas.escribirCola(c.nombre), '', 3200); }
       else avisar(S.externas.escribirFallo(r && r.error), 'mal');
       c.escEl.focus();
     });
     c.sub = h('span', { class: 'sub' });
     c.wsEl = h('span', { class: 'ext-ws', hidden: true });
+    c.ctxEl = h('span', { class: 'ext-ctx', hidden: true });
     c.tiempoEl = h('time', { class: 'ext-tiempo' });
     c.chip = h('span', { class: 'chip' }, h('i'), h('span', {}, ''));
     c.irEl = h('button', { class: 'b-cab b-ir', on: { click: (e) => { e.stopPropagation(); saltar(c); } } }, icono('externa', 14));
@@ -372,11 +403,14 @@ export function crearExternasTarjetas({ mundo, cables, tablero, home, ajustes, a
       if (!r || !r.ok) avisar(S.externas.fallo(r && r.error), 'mal'); else avisar(S.externas.minimizada(c.nombre), '', 3200);
     } } }, icono('minimizar', 14)) : '';
     c.fuera = h('span', { class: 'ext-insignia', title: tipo === 'app' ? S.externas.fueraApp : S.externas.fuera }, icono('externa', 11));
-    c.cab = h('header', { class: 'cab' }, fichaAgente(ag, 18), c.numEl, c.nombreEl, c.tareaEl, c.fuera, c.ordEl, c.wsEl, c.sub, h('span', { class: 'hueco' }), c.tiempoEl, c.chip, h('span', { class: 'botones' }, c.minEl, c.irEl, c.cerrarEl));
+    c.cab = h('header', { class: 'cab' }, fichaAgente(ag, 18), c.numEl, c.nombreEl, c.tareaEl, c.fuera, c.ordEl, c.wsEl, c.sub, h('span', { class: 'hueco' }), c.ctxEl, c.tiempoEl, c.chip, h('span', { class: 'botones' }, c.minEl, c.irEl, c.cerrarEl));
     c.vivo = h('div', { class: 'ext-vivo', role: 'log', 'aria-live': 'off', 'aria-label': S.externas.aria });
+    // Big cards: what you asked and what it does now (same as the Pit wall), right under the header.
+    c.resPedEl = h('div', { class: 'r-linea' }); c.resAhoraEl = h('div', { class: 'r-linea' });
+    c.resEl = h('div', { class: 'ext-resumen', hidden: true }, c.resPedEl, c.resAhoraEl);
     c.vivo.style.fontSize = `${ajustes().letra}px`;
     c.asa = h('div', { class: 'asa', title: S.consola.redimensionar });
-    c.el = h('article', { class: 'consola externa entrando', tabindex: '0', 'data-estado': x.estado, 'data-id': 'ext:' + x.id, 'data-externa': x.id }, c.cab, h('div', { class: 'cuerpo' }, c.vivo, c.roEl, c.lineaEl), c.asa);
+    c.el = h('article', { class: 'consola externa entrando', tabindex: '0', 'data-estado': x.estado, 'data-id': 'ext:' + x.id, 'data-externa': x.id }, c.cab, h('div', { class: 'cuerpo' }, c.resEl, c.vivo, c.roEl, c.lineaEl), c.asa);
     c.el.style.zIndex = String(z());
     mundo.append(c.el);
     tarjetas.push(c);
@@ -417,7 +451,7 @@ export function crearExternasTarjetas({ mundo, cables, tablero, home, ajustes, a
     else if (como === 'home') v.scrollTop = 0; else if (como === 'end') v.scrollTop = v.scrollHeight;
   }
   function tecla(c, e) {
-    if (e.target !== c.el && e.target.closest('button, input')) return;
+    if (e.target !== c.el && e.target.closest('button, input, textarea')) return;
     if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
     const como = { PageUp: 'pgup', PageDown: 'pgdn', Home: 'home', End: 'end' }[e.key];
     if (e.key === 'Enter') { e.preventDefault(); saltar(c); }
@@ -434,7 +468,7 @@ export function crearExternasTarjetas({ mundo, cables, tablero, home, ajustes, a
 
   // ---------- the list from the main process ----------
   function poner(lista) {
-    for (const x of nuevasQueNecesitan(previa, lista)) notificar((porId(x.id) || x).nombre, S.externas.avisoNecesita(x.necesita));
+    for (const x of nuevasQueNecesitan(previa, lista)) notificar((porId(x.id) || x).nombre, S.externas.avisoNecesita(x.necesita), x.id);
     previa = lista; items = lista;
     for (const { de, a } of renombrarPendientes(tarjetas, lista)) {   // the pending card is the session now: same place, same card
       const c = porId(de); if (!c) continue;

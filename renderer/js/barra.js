@@ -31,7 +31,14 @@ export function crearBarra({ consolas, equipos = () => [], externas = () => [] }
 
   const nombres = () => [...consolas.ordenadas().map((c) => c.nombre), ...externas().map((x) => x.nombre), ...equipos().map((e) => e.nombre)];
   // Everything that can be mentioned: consoles first, then teams.
-  const destinosPosibles = () => [...consolas.ordenadas().map((c) => ({ tipo: 'consola', c, nombre: c.nombre })), ...externas().map((x) => ({ tipo: 'externa', x, nombre: x.nombre })), ...equipos().map((e) => ({ tipo: 'equipo', e, nombre: e.nombre }))];
+  // "@all": every console of Paddock and every outside agent that takes orders, as one team (one message to all of them).
+  const TODOS = 'all';
+  const destinosPosibles = () => {
+    const l = [...consolas.ordenadas().map((c) => ({ tipo: 'consola', c, nombre: c.nombre })), ...externas().map((x) => ({ tipo: 'externa', x, nombre: x.nombre })), ...equipos().map((e) => ({ tipo: 'equipo', e, nombre: e.nombre }))];
+    const miembros = [...consolas.ordenadas().filter((c) => !c.fin), ...externas().filter((x) => x.puedeOrdenes && !x.fin)];
+    if (miembros.length >= 2 && !l.some((d) => d.nombre.toLowerCase() === TODOS)) l.push({ tipo: 'equipo', e: { nombre: TODOS, color: 0, miembros }, nombre: TODOS });
+    return l;
+  };
 
   // accion = { texto, fn }: a small button inside the notice (e.g. "Open Settings")
   function mostrarAviso(texto, tipo = '', ms = 2600, accion = null) {

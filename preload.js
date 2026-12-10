@@ -72,7 +72,7 @@ contextBridge.exposeInMainWorld('paddock', {
   objetivo: { correr: (cwd, comando) => ipcRenderer.invoke('objetivo:correr', String(cwd), String(comando)) },
   tablero: { leer: () => ipcRenderer.invoke('tablero:leer'), guardar: (t) => ipcRenderer.send('tablero:guardar', t) },
   presets: { leer: () => ipcRenderer.invoke('presets:leer'), guardar: (l) => ipcRenderer.invoke('presets:guardar', l) },
-  avisar: (titulo, texto) => ipcRenderer.send('aviso:mostrar', String(titulo), String(texto)),
+  avisar: (titulo, texto, id) => ipcRenderer.send('aviso:mostrar', String(titulo), String(texto), id == null ? '' : String(id)),
   alSaltar: oyente('saltar:necesita'),
   portapapeles: { leer: () => ipcRenderer.invoke('portapapeles:leer'), escribir: (t) => ipcRenderer.send('portapapeles:escribir', String(t)) },
   ventana: { accion: (a) => ipcRenderer.send('ventana:accion', a), estado: () => ipcRenderer.invoke('ventana:estado'), alCambiar: oyente('ventana:estado') },

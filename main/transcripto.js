@@ -39,7 +39,7 @@ function textoPrompt(e) {
 }
 
 function nuevoTail() {
-  return { entradas: [], pendientes: new Map(), rev: 0, pos: 0, ino: null, resto: '', ruta: '', lecturas: 0, tituloUsuario: '', tituloIA: '', ultimoPrompt: '' };
+  return { entradas: [], pendientes: new Map(), rev: 0, pos: 0, ino: null, resto: '', ruta: '', lecturas: 0, tituloUsuario: '', tituloIA: '', ultimoPrompt: '', ctx: 0, ctxMax: 0 };
 }
 function empujar(t, e) { t.entradas.push(e); if (t.entradas.length > MAX_ENTRADAS) t.entradas.splice(0, t.entradas.length - MAX_ENTRADAS); t.rev++; }
 
@@ -63,6 +63,12 @@ function aplicar(t, e) {
     return;
   }
   if (e.type !== 'assistant') return;
+  // Context in use = what the last answer read (input + cached) plus what it wrote.
+  const u = e.message && e.message.usage;
+  if (u && typeof u === 'object') {
+    const n = ['input_tokens', 'cache_creation_input_tokens', 'cache_read_input_tokens', 'output_tokens'].reduce((s, k) => s + (Number.isFinite(u[k]) && u[k] > 0 ? u[k] : 0), 0);
+    if (n > 0 && n !== t.ctx) { t.ctx = n; if (n > t.ctxMax) t.ctxMax = n; t.rev++; }
+  }
   const c = e.message && e.message.content;
   if (typeof c === 'string') { if (c.trim()) empujar(t, { k: 'a', t: recorte(c, 1200) }); return; }
   if (!Array.isArray(c)) return;
@@ -199,6 +205,7 @@ function pedido(t, estado) {
 }
 
 // The view sent to the page.
-const vista = (t, estado) => ({ rev: t.rev, entradas: t.entradas.map((e) => ({ ...e })), pedido: pedido(t, estado) });
+// ctx: tokens in use; ventana: 200k unless the session has gone past that (then it runs with the 1M window).
+const vista = (t, estado) => ({ rev: t.rev, entradas: t.entradas.map((e) => ({ ...e })), pedido: pedido(t, estado), ...(t.ctx ? { ctx: t.ctx, ventana: t.ctxMax > 200000 ? 1000000 : 200000 } : {}) });
 
 module.exports = { palabras, tareaDe, tieneConversacion, MAX_ENTRADAS, INICIO_BYTES, detalle, resumenHerramienta, textoPrompt, nuevoTail, aplicar, aplicarTexto, leerNuevo, rutaTranscripto, pedido, vista, preguntasDe };

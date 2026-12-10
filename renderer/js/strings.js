@@ -360,7 +360,7 @@ export const S = {
         ['Select text in a terminal', 'A floating button forwards it as an order to another console'],
       ]],
       ['Order bar', [
-        ['/  ·  Ctrl Shift B', 'Go to the order bar (Ctrl Shift B also works inside a terminal). “@Kira text” also reaches outside cards marked “orders” (started with paddock-run); “read-only” ones cannot take orders'],
+        ['/  ·  Ctrl Shift B', 'Go to the order bar (Ctrl Shift B also works inside a terminal). “@Kira text” also reaches outside cards marked “orders” (started with paddock-run); “read-only” ones cannot take orders. Several names (“@Kira @Vex text”) or “@all” send the same text to many at once'],
         ['@', 'Pick a console or team (↑ ↓ and Enter; you can mention several)'],
         ['↑ ↓', 'Order history'],
         ['Esc', 'Leave the bar'],
@@ -742,7 +742,7 @@ export const S = {
     sinActividad: 'No activity to show yet.',
     pidePermiso: 'Needs your permission', pidePregunta: 'Asks you a question', saltarResponder: 'Press Enter to jump and answer in the terminal',
     cerrarTarjeta: 'Remove this card', lista: 'Outside sessions', renombrar: 'Double-click to rename',
-    ordenes: 'orders', escribir: 'Write to this agent… (Enter sends, Shift+Enter new line)', escribirAria: (n) => `Write to ${n}`, escribirCola: (n) => `${n} is busy: your message waits in line`, escribirFallo: (e) => e || 'Could not send it to that terminal.', dictar: 'Hold to dictate to this agent', imagenFallo: (e) => `Could not attach that picture${e ? `: ${e}` : '.'}`, imagenGrande: 'The picture is too big.', archivoFallo: 'Could not read where that file is.', respSi: 'Yes', respSiempre: "Yes, don't ask again", respNo: 'No', oSaltar: 'Or press Enter to jump to the terminal', recibeOrdenes: 'Can receive orders: it was started with paddock-run (@name text in the order bar, or paddock send)',
+    ordenes: 'orders', escribir: 'Write to this agent… (Enter sends, Shift+Enter new line)', escribirAria: (n) => `Write to ${n}`, escribirCola: (n) => `${n} is busy: your message waits in line`, escribirFallo: (e) => e || 'Could not send it to that terminal.', dictar: 'Hold to dictate to this agent', imagenFallo: (e) => `Could not attach that picture${e ? `: ${e}` : '.'}`, imagenGrande: 'The picture is too big.', archivoFallo: 'Could not read where that file is.', respSi: 'Yes', ctx: (p) => `ctx ${p}%`, ctxTitulo: (k, w) => `Context in use: ${k}k of ${w}k tokens. Near the top, /compact or /clear keeps it fast.`, respSiempre: "Yes, don't ask again", respNo: 'No', oSaltar: 'Or press Enter to jump to the terminal', recibeOrdenes: 'Can receive orders: it was started with paddock-run (@name text in the order bar, or paddock send)',
     soloLectura: 'read-only', soloLecturaAyuda: 'This agent was not started with paddock-run, so Paddock can only watch it. Start new ones with Ctrl+T, or run: paddock-run claude',
     abiertaFuera: (ws) => (ws ? `Opened in a new terminal on workspace ${ws}` : 'Opened in a new terminal'),
     fallaFuera: (e) => `${e || 'Could not open an outside terminal.'} Opening it inside Paddock instead.`,
