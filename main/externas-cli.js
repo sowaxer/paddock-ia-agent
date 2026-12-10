@@ -17,7 +17,7 @@ function crearManejador({ externas, zoom, hypr, proc = '/proc' }) {
     if (!x) return { ok: false, error: 'There is no outside session with that number. Try: paddock outside' };
     if (!hypr.disponible) return { ok: false, error: sinEscritorio(hypr, 'Jumping') };
     if (!x.ventana) return { ok: false, error: `Could not find the terminal window of "${x.nombre}".` };
-    try { await zoom.ir(x.ventana.address, x.tipo === 'app' ? { maximizar: false } : undefined); } catch (e) { return { ok: false, error: String(e && e.message || e) }; }
+    try { await zoom.ir(x.ventana.address); } catch (e) { return { ok: false, error: String(e && e.message || e) }; }
     externas.tick({ forzar: true }).catch(() => {});
     return { ok: true, datos: datosDe(x) };
   }

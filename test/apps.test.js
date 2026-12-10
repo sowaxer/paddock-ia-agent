@@ -116,7 +116,7 @@ test('apps automáticas: any non-terminal window, grouped by class, no duplicate
   assert.deepStrictEqual(AP.estadoApps([], [win('0x1', 'Foot', 'f')], () => false, { clasesTerminal: ['foot'] }), []);
 });
 
-test('apps automáticas: the poller lists them and a click brings the window (hidden → active workspace, focus, no maximize); a vanished one is an error', async () => {
+test('apps automáticas: the poller lists them and a click brings the window (hidden → active workspace, focus, maximize); a vanished one is an error', async () => {
   const h = hyprFalso({ clientes: [PANEL, win('0x61', 'mpv', 'video', 'special:fondo', { workspace: { id: -98, name: 'special:fondo' } }), win('0x62', 'Alacritty', 't')], ws: '2' });
   const { apps, lanzados } = montar(h, { clasesTerminal: () => ['alacritty'], nombreDe: (c) => `App ${c}` });
   const l = await apps.tick();
@@ -124,7 +124,7 @@ test('apps automáticas: the poller lists them and a click brings the window (hi
   assert.deepStrictEqual(l.filter((x) => x.auto).map((x) => [x.id, x.nombre, x.estado]), [['auto-mpv', 'App mpv', 'hidden']]);
   assert.deepStrictEqual(await apps.ir(a.id), { ok: true });
   assert.strictEqual(h.activa, '0x61'); assert.strictEqual(h.clientes[1].workspace.name, '2');
-  assert.ok(!h.log.some((x) => /maximized/.test(x) && /set/.test(x)), 'never maximized');
+  assert.ok(h.log.some((x) => /maximized/.test(x) && /set/.test(x)), 'maximized, like a terminal');
   assert.strictEqual(lanzados.length, 0, 'an automatic entry is never launched');
   h.clientes.splice(1, 1);
   assert.deepStrictEqual(await apps.ir('auto-mpv'), { ok: false, error: 'That app is not set up.' });
@@ -157,7 +157,7 @@ const montar = (h, extra = {}) => {
   return { apps, zoom, lanzados, urls, archivo: path.join(d, 'z.json') };
 };
 
-test('ir: a hidden window comes to the active workspace first, then focus (NOT maximized); zoom remembers where to give it back', async () => {
+test('ir: a hidden window comes to the active workspace first, then focus and maximize; zoom remembers where to give it back', async () => {
   const h = hyprFalso({ clientes: [PANEL, win('0xa1', 'chat-app', 'Chat', 'special:fondo')], ws: '2' });
   const { apps, zoom, archivo } = montar(h);
   const r = await apps.ir('chat-app');
@@ -165,22 +165,23 @@ test('ir: a hidden window comes to the active workspace first, then focus (NOT m
   const mv = h.log.findIndex((x) => x === 'dispatch hl.dsp.window.move({ workspace = "2", window = "address:0xa1", follow = false })');
   const fo = h.log.findIndex((x) => x.startsWith('dispatch hl.dsp.focus({ window = "address:0xa1"'));
   assert.ok(mv >= 0 && fo > mv, 'moved before focusing');
-  assert.strictEqual(h.clientes[1].fullscreen, 0, 'apps are not maximized');
-  assert.ok(!h.log.some((x) => /fullscreen/.test(x)));
+  assert.strictEqual(h.clientes[1].fullscreen, 1, 'apps open maximized, never split');
   assert.strictEqual(h.activa, '0xa1');
   const z = JSON.parse(fs.readFileSync(archivo, 'utf8'));
-  assert.strictEqual(z.devolverA, 'special:fondo'); assert.strictEqual(z.puse, false);
+  assert.strictEqual(z.devolverA, 'special:fondo'); assert.strictEqual(z.puse, true);
   await zoom.volver();   // Super+B / paddock back
   assert.strictEqual(h.clientes[1].workspace.name, 'special:fondo', 'back where it lived');
+  assert.strictEqual(h.clientes[1].fullscreen, 0, 'the maximize Paddock put is undone');
   assert.strictEqual(h.activa, '0xccc3', 'the panel has the focus');
   assert.ok(!fs.existsSync(archivo));
 });
 
-test('ir: an open window is just focused where it is (no move, no maximize); a process app does nothing', async () => {
+test('ir: an open window is focused and maximized where it is (no move); a process app does nothing', async () => {
   const h = hyprFalso({ clientes: [PANEL, win('0xb2', 'vivaldi', 'x', '3')] });
   const { apps, archivo } = montar(h, { proceso: () => true });
   assert.deepStrictEqual(await apps.ir('vivaldi'), { ok: true });
-  assert.ok(!h.log.some((x) => /window\.move|fullscreen/.test(x)));
+  assert.ok(!h.log.some((x) => /window\.move/.test(x)));
+  assert.strictEqual(h.clientes[1].fullscreen, 1);
   assert.strictEqual(h.activa, '0xb2');
   assert.strictEqual(JSON.parse(fs.readFileSync(archivo, 'utf8')).devolverA, undefined);
   const antes = h.log.length;
@@ -194,7 +195,7 @@ test('ir: a closed app is launched (detached, with the app PATH) and focused whe
   const { apps, lanzados } = montar(h, { env: () => env });
   setTimeout(() => h.clientes.push(win('0xa1', 'chat-app', 'Chat', '4')), 20);
   assert.deepStrictEqual(await apps.ir('chat-app'), { ok: true });
-  assert.deepStrictEqual(lanzados, [['chat-app', env]]); assert.strictEqual(h.activa, '0xa1'); assert.strictEqual(h.clientes[1].fullscreen, 0);
+  assert.deepStrictEqual(lanzados, [['chat-app', env]]); assert.strictEqual(h.activa, '0xa1'); assert.strictEqual(h.clientes[1].fullscreen, 1);
   setTimeout(() => h.clientes.push(win('0xc3', 'spotify', 'Spotify', '5')), 20);
   assert.deepStrictEqual(await apps.ir('spotify'), { ok: true });
   assert.deepStrictEqual(lanzados[1], ['spotify-launcher', env]);
@@ -306,5 +307,6 @@ test('ir: with several windows of one app, a click while one has the focus bring
   await apps.ir('vivaldi'); assert.strictEqual(h.activa, '0xd1', 'from elsewhere: the first window');
   await apps.ir('vivaldi'); assert.strictEqual(h.activa, '0xd2', 'again: the next one');
   await apps.ir('vivaldi'); assert.strictEqual(h.activa, '0xd1', 'wraps around, the scratchpad one is skipped');
-  assert.ok(!h.log.some((x) => /window\.move|fullscreen/.test(x)));
+  assert.ok(!h.log.some((x) => /window\.move/.test(x)));
+  assert.deepStrictEqual([h.clientes[1].fullscreen, h.clientes[2].fullscreen], [1, 0], 'only the focused one stays maximized');
 });

@@ -269,7 +269,7 @@ function crearApps({ hypr, zoom, leerApps = () => defectoApps(), alCambiar = () 
         if (r !== 'ok') return { ok: false, error: `The desktop did not move ${a.nombre}.` };
         devolverA = e.ws; movida = { address: e.address, ws: e.ws };
       }
-      try { await zoom.ir(e.address, { maximizar: false, ...(devolverA ? { devolverA } : {}) }); }   // like a Super+key shortcut: focus, never maximize
+      try { await zoom.ir(e.address, devolverA ? { devolverA } : undefined); }   // focus and maximize, like a terminal card: never split the screen
       catch (x) {
         if (movida && DIRECCION.test(movida.address)) { try { await hypr.run(['dispatch', `hl.dsp.window.move({ workspace = "${movida.ws}", window = "address:${movida.address}", follow = false })`]); } catch {} }   // back to the scratchpad it came from
         throw x;

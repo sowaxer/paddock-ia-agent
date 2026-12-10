@@ -209,7 +209,9 @@ export function crearExternasTarjetas({ mundo, cables, tablero, home, ajustes, a
     if (!c.wsEl.hidden) { c.wsEl.textContent = S.externas.espacio(c.ventana.wsNombre || c.ventana.ws); c.wsEl.title = S.externas.espacioTitulo(c.ventana.ws, c.ventana.wsNombre); }
     c.irEl.disabled = !c.ventana || !!c.fin;
     c.irEl.title = c.irEl.ariaLabel = c.ventana ? (c.tipo === 'app' ? S.externas.irApp : S.externas.irBoton) : S.externas.sinVentana;
-    c.cerrarEl.hidden = !c.fin;
+    // A terminal card (Shell, Claude, starting) can always be closed from its ✕: live, it closes the real window (asks first); ended, it just goes.
+    c.cerrarEl.hidden = !(c.fin || (c.ventana && c.tipo !== 'app'));
+    c.cerrarEl.title = c.cerrarEl.ariaLabel = c.fin ? S.externas.cerrarTarjeta : S.externas.cerrarVentanaBoton;
     c.nombreEl.textContent = c.tipo === 'shell' ? (c.titulo || S.externas.shellEtiqueta) : c.nombre; c.nombreEl.title = c.tipo ? (c.titulo || '') : S.externas.renombrar;
     if (c.tipo === 'app') { c.tareaEl.textContent = c.titulo && c.titulo !== c.nombre ? '· ' + c.titulo : ''; c.tareaEl.title = c.titulo; c.tareaEl.hidden = !c.tareaEl.textContent; }   // an app block: its window title
     else { c.tareaEl.textContent = c.tarea && c.tipo !== 'pendiente' ? '· ' + c.tarea : ''; c.tareaEl.title = c.tarea || ''; c.tareaEl.hidden = !c.tarea || c.tipo === 'pendiente'; }
@@ -431,7 +433,7 @@ export function crearExternasTarjetas({ mundo, cables, tablero, home, ajustes, a
     c.tiempoEl = h('time', { class: 'ext-tiempo' });
     c.chip = h('span', { class: 'chip' }, h('i'), h('span', {}, ''));
     c.irEl = h('button', { class: 'b-cab b-ir', on: { click: (e) => { e.stopPropagation(); saltar(c); } } }, icono('externa', 14));
-    c.cerrarEl = h('button', { class: 'b-cab', hidden: true, title: S.externas.cerrarTarjeta, 'aria-label': S.externas.cerrarTarjeta, on: { click: (e) => { e.stopPropagation(); quitar(c); } } }, icono('cerrar', 14));
+    c.cerrarEl = h('button', { class: 'b-cab', hidden: true, title: S.externas.cerrarTarjeta, 'aria-label': S.externas.cerrarTarjeta, on: { click: (e) => { e.stopPropagation(); if (c.fin) quitar(c); else cerrarVentana(c); } } }, icono('cerrar', 14));
     // An app card: Minimize hides the window (the app keeps running, e.g. music keeps playing); its dock icon brings it back.
     c.minEl = tipo === 'app' ? h('button', { class: 'b-cab b-min', title: S.externas.minimizar, 'aria-label': S.externas.minimizar, on: { click: async (e) => {
       e.stopPropagation();
