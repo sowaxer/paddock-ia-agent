@@ -566,7 +566,7 @@ export const S = {
     sinMensaje: 'No message yet', libre: 'Free, no task yet',
     sinVer: 'Done', sinVerTitulo: 'Finished while you were away. Open it to clear the mark.',
     juntas: (n) => `${n} in this folder`, juntasTitulo: (n) => `${n} sessions work in this same folder: they can step on each other's changes`,
-    porCarpeta: 'By project', porCarpetaTitulo: 'Group sessions by folder', porEstado: 'By state', porEstadoTitulo: 'Group sessions by state', pedido: 'Asked: ', ahora: 'Now: ', ir: (n) => `Go to ${n}`,
+    porCarpeta: 'By project', porCarpetaTitulo: 'Group sessions by folder', porEstado: 'By state', porEstadoTitulo: 'Group sessions by state', pedido: 'Asked: ', ahora: 'Now: ', respuesta: 'Answer: ', sinTitulo: 'No title yet', ir: (n) => `Go to ${n}`,
     ordenar: 'Sort', ordenarTitulo: 'Sort the cards of this space by state (S)',
   },
 

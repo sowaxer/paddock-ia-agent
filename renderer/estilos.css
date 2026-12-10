@@ -461,7 +461,8 @@ button.pildora { cursor: default; }
 .mapa-l2, .mapa-l3 { display: block; font-size: 11px; color: var(--tx-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mapa-l3 { font-family: var(--mono); font-size: 11px; color: var(--tx-2); }
 .mapa-pedido { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 11.5px; color: var(--tx); margin-top: 2px; }
-.mapa-pedido b, .mapa-l3 b { font-family: var(--sans); font-weight: 600; color: var(--tx-3); }
+.mapa-respuesta { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 11.5px; color: var(--tx-2); margin-top: 1px; }
+.mapa-pedido b, .mapa-l3 b, .mapa-respuesta b { font-family: var(--sans); font-weight: 600; color: var(--tx-3); }
 .mapa-sinver { flex: none; padding: 1px 6px; border-radius: 99px; font: 600 10px/1.4 var(--sans); color: var(--verde); background: color-mix(in srgb, var(--verde) 16%, transparent); }
 .mapa-fila.sin-ver { background: color-mix(in srgb, var(--verde) 7%, transparent); box-shadow: inset 2px 0 0 var(--verde); }
 .mapa-fila.sin-ver:hover { background: color-mix(in srgb, var(--verde) 12%, transparent); }

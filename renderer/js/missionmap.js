@@ -69,11 +69,42 @@ export function crearMapa({ consolas, espacios, equipos, home, alIr, loops = nul
     return todos;
   }
   const visto = (id) => sinVer.delete(id);
+
+  // One-sentence summaries (outside sessions with a conversation): what you asked and what it answered. Asked again only
+  // when the conversation changes; the answer only once the agent stopped working, so a running turn costs nothing.
+  const resumenes = new Map();   // id → { clave, claveP, p, r }
+  function datosResumen(i) {
+    const e = i.c && i.c.vista && i.c.vista.entradas;
+    if (!e) return null;
+    const pedidos = e.filter((x) => x.k === 'u').slice(-3).map((x) => String(x.t));
+    if (!pedidos.length) return null;
+    let respuesta = '';
+    if (i.estado !== 'trabajando') for (let j = e.length - 1; j >= 0 && e[j].k !== 'u'; j--) if (e[j].k === 'a') { respuesta = String(e[j].t); break; }
+    return { titulo: (i.c && i.c.tarea) || '', pedidos, respuesta };
+  }
+  function resumir(i) {
+    if (!i.externa || typeof window === 'undefined' || !window.paddock || !window.paddock.resumen) return;
+    const d = datosResumen(i);
+    if (!d) return;
+    const clave = JSON.stringify(d), claveP = JSON.stringify(d.pedidos), viejo = resumenes.get(i.id);
+    if (viejo && viejo.clave === clave) return;
+    const nuevo = { clave, claveP, p: viejo && viejo.claveP === claveP ? viejo.p : '', r: '' };
+    resumenes.set(i.id, nuevo);
+    window.paddock.resumen(d).then((x) => {
+      if (resumenes.get(i.id) !== nuevo || !x) return;
+      nuevo.p = x.p; nuevo.r = x.r; firma = ''; pintar();
+    }).catch(() => {});
+  }
   const agrupar = (xs) => (porCarpeta ? agruparPorCarpeta(xs, filtro) : agruparMapa(xs, filtro));
   const grupos = () => agrupar(items());
 
   function fila(i, ahora) {
-    const sub = [i.agente + (i.rol ? ` · ${i.rol}` : ''), base(i.carpeta) || '/', espacios.lista.length > 1 ? i.espacio : ''].filter(Boolean).join(' · ');
+    // Outside sessions: the session's own title and the project instead of "Outside · <home folder>".
+    const enCasa = String(i.carpeta || '').replace(/\/+$/, '') === String(home || '').replace(/\/+$/, '');
+    const sub = (i.externa ? [i.c && i.c.tarea, enCasa ? '' : base(i.carpeta), espacios.lista.length > 1 ? i.espacio : '']
+      : [i.agente + (i.rol ? ` · ${i.rol}` : ''), base(i.carpeta) || '/', espacios.lista.length > 1 ? i.espacio : '']).filter(Boolean).join(' · ') || S.mapa.sinTitulo;
+    const rs = resumenes.get(i.id) || {};
+    const pedido = rs.p || i.pedido, respuesta = i.estado !== 'trabajando' && rs.r;
     const juntas = porCarpetaN.get(String(i.carpeta || '').replace(/\/+$/, '')) || 0;
     return h('button', { class: 'mapa-fila' + (i.externa ? ' externa' : '') + (i.sinVer ? ' sin-ver' : ''), 'data-id': String(i.id), 'data-estado': i.estado, title: `${S.mapa.ir(i.nombre)} — ${corta(i.carpeta, home)}`, on: { click: () => { visto(i.id); firma = ''; alIr(i.c); } } },
       fichaAgente(i.c.agente, 20),
@@ -84,8 +115,9 @@ export function crearMapa({ consolas, espacios, equipos, home, alIr, loops = nul
           i.equipo ? h('span', { class: 'mapa-eq', style: { '--eq': COLORES_EQUIPO[i.equipoColor % COLORES_EQUIPO.length][0] } }, h('i'), i.equipo) : '',
           h('span', { class: 'hueco' }), h('time', {}, duracion(ahora - i.desde))),
         h('small', { class: 'mapa-l2' }, sub),
-        i.pedido ? h('small', { class: 'mapa-pedido', title: i.pedido }, h('b', {}, S.mapa.pedido), i.pedido) : '',
-        h('small', { class: 'mapa-l3' + (i.mensaje ? '' : ' vacio'), title: i.mensaje || '' }, i.mensaje ? [h('b', {}, S.mapa.ahora), i.mensaje] : (i.estado === 'listo' && !i.pedido ? S.mapa.libre : S.mapa.sinMensaje))));
+        pedido ? h('small', { class: 'mapa-pedido', title: i.pedido }, h('b', {}, S.mapa.pedido), pedido) : '',
+        respuesta ? h('small', { class: 'mapa-respuesta', title: i.mensaje || '' }, h('b', {}, S.mapa.respuesta), respuesta)
+          : h('small', { class: 'mapa-l3' + (i.mensaje ? '' : ' vacio'), title: i.mensaje || '' }, i.mensaje ? [h('b', {}, S.mapa.ahora), i.mensaje] : (i.estado === 'listo' && !i.pedido ? S.mapa.libre : S.mapa.sinMensaje))));
   }
   // Loops section: active and paused loops, plus the ones that ended in the last minutes (dimmed, with the outcome).
   const RECIENTE = 10 * 60 * 1000;
@@ -112,10 +144,11 @@ export function crearMapa({ consolas, espacios, equipos, home, alIr, loops = nul
     if (!abierto) return;
     const ahora = Date.now(), todos = items(), gs = agrupar(todos);
     porCarpetaN = cuentaPorCarpeta(todos, home);
+    for (const i of todos) resumir(i);
     total.textContent = S.mapa.total(todos.length, espacios.lista.length);
     // Rows are rebuilt only when something changed; otherwise just the "time in state" labels tick (so clicks never get lost).
     const ls = filasLoops();
-    const f = JSON.stringify([filtro, porCarpeta, ls.map(({ l, c }) => [l.id, l.estado, l.fase, l.vueltas, l.tope, l.motivo, l.ultimoObjetivo, c ? c.nombre : '']), gs.map((g) => g.items.map((i) => [i.id, i.estado, i.nombre, i.rol, i.equipo, i.espacio, i.mensaje, i.pedido, i.carpeta, i.sinVer, porCarpetaN.get(String(i.carpeta || '').replace(/\/+$/, '')) || 0]))]);
+    const f = JSON.stringify([filtro, porCarpeta, ls.map(({ l, c }) => [l.id, l.estado, l.fase, l.vueltas, l.tope, l.motivo, l.ultimoObjetivo, c ? c.nombre : '']), gs.map((g) => g.items.map((i) => [i.id, i.estado, i.nombre, i.rol, i.equipo, i.espacio, i.mensaje, i.pedido, i.carpeta, i.sinVer, (resumenes.get(i.id) || {}).p, (resumenes.get(i.id) || {}).r, i.c && i.c.tarea, porCarpetaN.get(String(i.carpeta || '').replace(/\/+$/, '')) || 0]))]);
     if (f === firma) { for (const g of gs) for (const i of g.items) { const t = cuerpo.querySelector(`.mapa-fila[data-id="${i.id}"] time`); if (t) t.textContent = duracion(ahora - i.desde); } return; }
     firma = f;
     const seccionLoops = ls.length ? h('section', { class: 'mapa-grupo mapa-loops', 'data-grupo': 'loops' },

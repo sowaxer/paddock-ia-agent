@@ -36,6 +36,7 @@ const { crearEscritorio, sinEscritorio } = require('./escritorio');
 const { crearManejador } = require('./externas-cli');
 const AP = require('./apps');
 const { crearMusica } = require('./musica');
+const { crearResumen } = require('./resumen');
 let musica = crearMusica({ traer: (u, o) => require('electron').net.fetch(u, o) });   // swapped by ponerMusica in the visual tests
 const { crearApps } = AP;
 const IA = require('./iconos-app');
@@ -69,6 +70,7 @@ nativeTheme.themeSource = 'dark';
 
 let ventana = null;
 let pathTexto = G.armarPath();
+const resumenes = crearResumen({ comando: () => G.buscarComando('claude', pathTexto) || 'claude', env: () => ({ ...process.env, PATH: pathTexto }) });
 let dejarDeMirar = () => {};
 let servidorHooks = null;   // { ruta, cerrar } of the socket where hook.js events arrive
 let vigiaCoord = null;      // watcher of the claude-coord files (consoles working in the same repo)
@@ -669,6 +671,8 @@ function registrarIpc() {
   manejar('musica:tapa', (url) => musica.tapa(String(url)));
   manejar('externas:lista', () => externas.lista());
   manejar('externas:vista', (id) => externas.vistaDe(String(id)));
+  // Pit wall: what you asked and what the agent answered, one sentence each (Claude Haiku through the user's `claude`).
+  manejar('resumen:pedir', (d) => resumenes.pedir({ titulo: String((d && d.titulo) || ''), pedidos: Array.isArray(d && d.pedidos) ? d.pedidos.map(String).slice(-3) : [], respuesta: String((d && d.respuesta) || '') }));
   // A board block of an app (ap-<app id>): brought like a dock click (out of a scratchpad, focused, never maximized).
   manejar('externas:ir', async (id) => {
     if (typeof id === 'string' && id.startsWith('ap-')) { const r = await appsMain.ir(id.slice(3)); externas.tick({ forzar: true }).catch(() => {}); return r; }

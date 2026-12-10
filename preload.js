@@ -63,6 +63,8 @@ contextBridge.exposeInMainWorld('paddock', {
     agregarPropia: (o) => ipcRenderer.invoke('apps:agregarPropia', { nombre: String((o && o.nombre) || ''), comando: String((o && o.comando) || ''), url: String((o && o.url) || '') }),
     quitar: (id) => ipcRenderer.invoke('apps:quitar', String(id)), deshacerQuitar: (id) => ipcRenderer.invoke('apps:deshacerQuitar', id == null ? '' : String(id)), mover: (id, dir) => ipcRenderer.invoke('apps:mover', String(id), Number(dir)) },
   externas: { lista: () => ipcRenderer.invoke('externas:lista'), alCambiar: oyente('externas:lista'), vista: (id) => ipcRenderer.invoke('externas:vista', String(id)), alVista: oyente('externas:vista'), ir: (id) => ipcRenderer.invoke('externas:ir', String(id)), miniatura: (id) => ipcRenderer.invoke('externas:miniatura', String(id)), volver: () => ipcRenderer.invoke('externas:volver'), cerrar: (id) => ipcRenderer.invoke('externas:cerrar', String(id)), enviar: (id, texto, tipo) => ipcRenderer.invoke('externas:enviar', String(id), String(texto), tipo === 'keys' ? 'keys' : 'text') },
+  // One-sentence summaries for the Pit wall ({ p, r } or null).
+  resumen: (d) => ipcRenderer.invoke('resumen:pedir', d),
   // Path on disk of a dropped file ('' when it has none).
   rutaArchivo: (f) => webUtils.getPathForFile(f),
   musica: { estado: () => ipcRenderer.invoke('musica:estado'), accion: (id, que) => ipcRenderer.invoke('musica:accion', String(id), String(que)), tapa: (url) => ipcRenderer.invoke('musica:tapa', String(url)) },
