@@ -739,7 +739,7 @@ export const S = {
     sinActividad: 'No activity to show yet.',
     pidePermiso: 'Needs your permission', pidePregunta: 'Asks you a question', saltarResponder: 'Press Enter to jump and answer in the terminal',
     cerrarTarjeta: 'Remove this card', lista: 'Outside sessions', renombrar: 'Double-click to rename',
-    ordenes: 'orders', recibeOrdenes: 'Can receive orders: it was started with paddock-run (@name text in the order bar, or paddock send)',
+    ordenes: 'orders', escribir: 'Write to this agent… (Enter sends)', escribirAria: (n) => `Write to ${n}`, escribirCola: (n) => `${n} is busy: your message waits in line`, escribirFallo: (e) => e || 'Could not send it to that terminal.', recibeOrdenes: 'Can receive orders: it was started with paddock-run (@name text in the order bar, or paddock send)',
     soloLectura: 'read-only', soloLecturaAyuda: 'This agent was not started with paddock-run, so Paddock can only watch it. Start new ones with Ctrl+T, or run: paddock-run claude',
     abiertaFuera: (ws) => (ws ? `Opened in a new terminal on workspace ${ws}` : 'Opened in a new terminal'),
     fallaFuera: (e) => `${e || 'Could not open an outside terminal.'} Opening it inside Paddock instead.`,

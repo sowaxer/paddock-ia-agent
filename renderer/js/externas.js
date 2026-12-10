@@ -123,6 +123,7 @@ export function crearExternasTarjetas({ mundo, cables, tablero, home, ajustes, a
     c.el.setAttribute('aria-label', `${c.tipo === 'shell' ? (c.titulo || S.externas.shellEtiqueta) : c.nombre} · ${etiquetaEstado(c)}`);
     c.fuera.hidden = !!c.tipo; c.el.classList.toggle('sin-vista', !!c.tipo); c.el.dataset.tipo = c.tipo || 'claude';
     c.ordEl.hidden = !puedeRecibir(c); c.roEl.hidden = !!c.tipo || puedeRecibir(c) || !!c.fin; c.el.classList.toggle('con-ordenes', puedeRecibir(c));
+    c.escEl.hidden = !puedeRecibir(c); c.escEl.setAttribute('aria-label', S.externas.escribirAria(c.nombre));
     c.sub.textContent = c.tipo === 'app' ? '' : base(c.carpeta) || '/'; c.sub.title = c.tipo === 'app' ? '' : corta(c.carpeta, home);
     c.el.title = '';
     dibujarCable(c);
@@ -265,6 +266,21 @@ export function crearExternasTarjetas({ mundo, cables, tablero, home, ajustes, a
     c.tareaEl = h('span', { class: 'ext-tarea', hidden: true });
     c.ordEl = h('span', { class: 'ext-ord', hidden: true, title: S.externas.recibeOrdenes, 'aria-label': S.externas.recibeOrdenes }, icono('enviar', 11), S.externas.ordenes);
     c.roEl = h('div', { class: 'ext-ro', title: S.externas.soloLecturaAyuda }, S.externas.soloLectura);
+    // A line to write to the agent from the card itself (only when it takes orders: started with paddock-run). Enter sends, Esc leaves.
+    c.escEl = h('input', { class: 'ext-escribir', type: 'text', hidden: true, spellcheck: 'false', autocomplete: 'off', placeholder: S.externas.escribir, 'aria-label': S.externas.escribirAria(c.nombre) });
+    c.escEl.addEventListener('keydown', async (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); c.escEl.blur(); c.el.focus(); return; }
+      if (e.key !== 'Enter' || e.isComposing || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return;
+      e.preventDefault(); e.stopPropagation();
+      const texto = c.escEl.value.trim();
+      if (!texto || c.escEl.disabled) return;
+      c.escEl.disabled = true;
+      const r = await window.paddock.externas.enviar(c.id, texto).catch((er) => ({ ok: false, error: String((er && er.message) || er) }));
+      c.escEl.disabled = false;
+      if (r && r.ok) { c.escEl.value = ''; if (r.enCola) avisar(S.externas.escribirCola(c.nombre), '', 3200); }
+      else avisar(S.externas.escribirFallo(r && r.error), 'mal');
+      c.escEl.focus();
+    });
     c.sub = h('span', { class: 'sub' });
     c.wsEl = h('span', { class: 'ext-ws', hidden: true });
     c.tiempoEl = h('time', { class: 'ext-tiempo' });
@@ -282,7 +298,7 @@ export function crearExternasTarjetas({ mundo, cables, tablero, home, ajustes, a
     c.vivo = h('div', { class: 'ext-vivo', role: 'log', 'aria-live': 'off', 'aria-label': S.externas.aria });
     c.vivo.style.fontSize = `${ajustes().letra}px`;
     c.asa = h('div', { class: 'asa', title: S.consola.redimensionar });
-    c.el = h('article', { class: 'consola externa entrando', tabindex: '0', 'data-estado': x.estado, 'data-id': 'ext:' + x.id, 'data-externa': x.id }, c.cab, h('div', { class: 'cuerpo' }, c.vivo, c.roEl), c.asa);
+    c.el = h('article', { class: 'consola externa entrando', tabindex: '0', 'data-estado': x.estado, 'data-id': 'ext:' + x.id, 'data-externa': x.id }, c.cab, h('div', { class: 'cuerpo' }, c.vivo, c.roEl, c.escEl), c.asa);
     c.el.style.zIndex = String(z());
     mundo.append(c.el);
     tarjetas.push(c);

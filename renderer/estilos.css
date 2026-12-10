@@ -2533,3 +2533,12 @@ body.modo-foco .hilo-nota-chispa, body.modo-foco .hilo-par-chispa, body.modo-foc
 /* With WebGL the lines are drawn in the cloud canvas (lineas3d.js): the SVG paths stay as data and hit areas only. */
 #cables.gl path.cable, #cables.gl .cable-pulso, #cables.gl .hilo-nota, #cables.gl .hilo-nota-chispa, #cables.gl .hilo-par, #cables.gl .hilo-par-chispa, #cables.gl .hilo-repo, #cables.gl .hilo-repo-chispa {
   stroke: none !important; filter: none !important; marker: none !important; animation: none !important; }
+
+/* Outside card that takes orders: a line to write to it at the bottom; the live view stops above it. */
+.consola.externa.con-ordenes .ext-vivo { bottom: 38px; }
+.ext-escribir { position: absolute; left: 8px; right: 8px; bottom: 6px; height: 28px; z-index: 2; box-sizing: border-box; padding: 0 10px; border-radius: 8px;
+  font: 500 12.5px/1 var(--mono); color: var(--tx-vivo); background: var(--hover); border: 1px solid var(--borde-2); outline: none; }
+.ext-escribir::placeholder { color: var(--tx-3); }
+.ext-escribir:focus { border-color: var(--acento, #E5484D); }
+.ext-escribir:disabled { opacity: 0.6; }
+.ext-escribir[hidden] { display: none; }
