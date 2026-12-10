@@ -8,7 +8,7 @@ const limpio = (n, max = 24) => String(n ?? '').replace(/\s+/g, ' ').trim().slic
 
 export function crearEspacios(datos = {}) {
   const lista = (datos.espacios && datos.espacios.length ? datos.espacios : [{ id: 1, nombre: `${S.espacios.nombreBase} 1`, cwd: '', vista: null, equipos: [] }])
-    .map((e) => ({ id: e.id, nombre: e.nombre, cwd: e.cwd || '', vista: e.vista ? { ...e.vista } : null, equipos: (e.equipos || []).map((q) => ({ ...q })) }));
+    .map((e) => ({ id: e.id, nombre: e.nombre, cwd: e.cwd || '', vista: e.vista ? { ...e.vista } : null, equipos: (e.equipos || []).map((q) => ({ ...q })), sinAuto: Array.isArray(e.sinAuto) ? [...e.sinAuto] : [] }));
   let activo = lista.some((e) => e.id === datos.activo) ? datos.activo : lista[0].id;
   let sigEspacio = Math.max(datos.siguienteEspacio || 1, ...lista.map((e) => e.id + 1));
   let sigEquipo = Math.max(datos.siguienteEquipo || 1, ...lista.flatMap((e) => e.equipos.map((q) => q.id + 1)), 1);
@@ -58,6 +58,6 @@ export function crearEspacios(datos = {}) {
     },
     nuevoEquipoId: () => sigEquipo++,
     todosLosEquipos: () => lista.flatMap((e) => e.equipos.map((q) => ({ ...q, espacio: e.id }))),
-    serializar: () => ({ activo, siguienteEspacio: sigEspacio, siguienteEquipo: sigEquipo, espacios: lista.map((e) => ({ id: e.id, nombre: e.nombre, cwd: e.cwd, vista: e.vista, equipos: e.equipos })) }),
+    serializar: () => ({ activo, siguienteEspacio: sigEspacio, siguienteEquipo: sigEquipo, espacios: lista.map((e) => ({ id: e.id, nombre: e.nombre, cwd: e.cwd, vista: e.vista, equipos: e.equipos, ...(e.sinAuto && e.sinAuto.length ? { sinAuto: e.sinAuto } : {}) })) }),
   };
 }

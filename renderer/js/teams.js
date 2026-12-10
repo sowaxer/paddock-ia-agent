@@ -5,12 +5,16 @@ import { icono } from './iconos.js';
 import { S } from './strings.js';
 import { ESTADOS } from './estados.js';
 import { COLORES_EQUIPO, marcoEquipo, contarEstados, idsEnRect, nombreEquipoLibre, nombreUnico, colorLibre, agruparEn, desagrupar, podarEquipos } from './teams-core.js';
+import { planAutoGrupos, nombreProyecto, cadena } from './autogrupos-core.js';
 
 // puedePodar(): false while the saved board is still being restored (consoles come back one by one, so teams look empty).
 export function crearEquipos({ externas = () => null, nodos = () => null, mundo, tablero, consolas, espacios, alCambiar, alGuardar, puedePodar = () => true }) {
   const sel = new Set();                 // ids of the selected consoles (always of the active workspace)
+  let suave = 0;
+  const alCambiarSuave = () => { if (!suave) suave = setTimeout(() => { suave = 0; alCambiar(); }, 0); };   // barra() calls refrescar(): never re-enter it
   const marcos = new Map();              // team id → { el, etq, nombre, contadores }
   let menu = null, editando = false;
+  const sueltos = new Set();             // keys ('c:<id>' / 'x:<id>') the user took out of an automatic team: they stay out
 
   const actual = () => espacios.actual();
   const miembros = (t, espacioId = espacios.activo) => consolas.delEspacio(espacioId).filter((c) => c.equipo === t.id);
@@ -87,7 +91,8 @@ export function crearEquipos({ externas = () => null, nodos = () => null, mundo,
     return eq;
   }
   function desagruparEquipo(id) {
-    const esp = actual();
+    const esp = actual(), t = buscar(id);
+    if (t && t.auto && t.proyecto) esp.sinAuto = [...new Set([...(esp.sinAuto || []), t.proyecto])];   // ungrouped by hand: it stays apart
     for (const c of miembrosExt({ id }, esp.id)) externas().asignarEquipo(c, null);
     for (const c of miembrosNodo({ id }, esp.id)) nodos().asignarEquipo(c, null);
     desagrupar(consolas.delEspacio(esp.id), esp.equipos, id);
@@ -130,6 +135,8 @@ export function crearEquipos({ externas = () => null, nodos = () => null, mundo,
       Object.assign(m.el.style, { transform: `translate(${r.x}px, ${r.y}px)`, width: r.w + 'px', height: r.h + 'px' });
       m.el.style.setProperty('--eq', COLORES_EQUIPO[t.color % COLORES_EQUIPO.length][0]);
       if (!editando && m.nombre.textContent !== t.nombre) m.nombre.textContent = t.nombre;
+      m.el.classList.toggle('auto', !!t.auto);
+      m.etq.title = t.auto ? S.equipos.autoTitulo(t.proyecto) : S.equipos.etiquetaTitulo;
       const n = contarEstados(ms.map((c) => c.estado));
       const firma = Object.entries(n).map(([k, v]) => `${k}${v}`).join();
       if (m.firma !== firma) {
@@ -141,9 +148,57 @@ export function crearEquipos({ externas = () => null, nodos = () => null, mundo,
   }
   // Prunes empty teams of every workspace and redraws.
   function refrescar() {
+    if (puedePodar()) autoAgrupar();
     if (puedePodar()) for (const e of espacios.lista) podarEquipos([...consolas.delEspacio(e.id), ...todasExt().filter((c) => c.espacio === e.id && c.equipo), ...todosNodos().filter((c) => c.espacio === e.id && c.equipo)], e.equipos);
     for (const id of [...sel]) if (!consolas.porId(id)) sel.delete(id);
     dibujar(); pintarSel();
+  }
+
+  // ---------- automatic teams ----------
+  // Live agents of a workspace with their project: Paddock consoles (not plain shells) and outside Claude sessions.
+  function agentesDe(espacioId) {
+    const cs = consolas.delEspacio(espacioId).filter((c) => c.agente && c.agente.id !== 'shell' && (!consolas.vivo || consolas.vivo(c)))
+      .map((c) => ({ key: 'c:' + c.id, proyecto: c.proyecto || c.cwd || '', equipo: c.equipo || null, c, ext: false }));
+    const xs = todasExt().filter((c) => c.espacio === espacioId && !c.fin && !c.tipo)
+      .map((c) => ({ key: 'x:' + c.id, proyecto: c.proyecto || c.carpeta || '', equipo: c.equipo || null, c, ext: true }));
+    return [...cs, ...xs];
+  }
+  function ponerEquipo(m, id) { if (m.ext) externas().asignarEquipo(m.c, id, { auto: true }); else m.c.equipo = id; }
+  // Two or more agents on the same project form a team by themselves (named after the project); see autogrupos-core.js.
+  function autoAgrupar() {
+    let cambio = false;
+    for (const esp of espacios.lista) {
+      const ms = agentesDe(esp.id), porKey = new Map(ms.map((m) => [m.key, m]));
+      const plan = planAutoGrupos({ miembros: ms, equipos: esp.equipos, vetados: esp.sinAuto || [], sueltos: [...sueltos] });
+      for (const s of plan.soltar) {
+        for (const k of s.keys) ponerEquipo(porKey.get(k), null);
+        if (s.disolver) {   // ended cards of that team leave it too
+          for (const c of todasExt()) if (c.equipo === s.equipo) externas().asignarEquipo(c, null, { auto: true });
+          const i = esp.equipos.findIndex((e) => e.id === s.equipo); if (i >= 0) esp.equipos.splice(i, 1);
+        }
+        cambio = true;
+      }
+      for (const a of plan.asignar) { for (const k of a.keys) ponerEquipo(porKey.get(k), a.equipo); cambio = true; }
+      for (const n of plan.crear) {
+        const eq = { id: espacios.nuevoEquipoId(), nombre: nombreUnico(nombresUsados(), nombreProyecto(n.proyecto).slice(0, 20)), color: colorLibre(esp.equipos), auto: true, proyecto: n.proyecto };
+        esp.equipos.push(eq);
+        for (const k of n.keys) ponerEquipo(porKey.get(k), eq.id);
+        cambio = true;
+      }
+    }
+    if (cambio) { alCambiarSuave(); alGuardar(); }
+  }
+  // Lines between the members of each automatic team of the active workspace: [{ k, a: caja, b: caja }].
+  function lineasAuto() {
+    const out = [];
+    for (const t of actual().equipos) {
+      if (!t.auto) continue;
+      const items = [...miembros(t).filter((c) => consolas.visible(c)).map((c) => ({ key: 'c:' + c.id, caja: c.caja })),
+        ...miembrosExt(t).filter((c) => externas().visible(c)).map((c) => ({ key: 'x:' + c.id, caja: c.caja }))];
+      const caja = new Map(items.map((i) => [i.key, i.caja]));
+      for (const [a, b] of cadena(items)) out.push({ k: `${a}|${b}`, a: caja.get(a), b: caja.get(b) });
+    }
+    return out;
   }
 
   // Dragging the label moves every console of the team by the same amount.
@@ -226,7 +281,7 @@ export function crearEquipos({ externas = () => null, nodos = () => null, mundo,
         class: 'muestra' + (i === t.color ? ' activa' : ''), title: nom, 'aria-label': nom, style: { '--m': c }, on: { click: () => { cerrarMenu(); colorear(t.id, i); } } }))),
       item(S.equipos.seleccionarMiembros, 'puntero', () => seleccionar(miembros(t).map((c) => c.id), false)),
       ...libres.map((c) => item(S.equipos.anadir(c.nombre), 'mas', () => asignarExt(c, t.id))),
-      ...miembrosExt(t).map((c) => item(S.equipos.quitarDe(c.nombre), 'cerrar', () => asignarExt(c, null))),
+      ...miembrosExt(t).map((c) => item(S.equipos.quitarDe(c.nombre), 'cerrar', () => { if (t.auto) sueltos.add('x:' + c.id); asignarExt(c, null); })),
       ...musicas.filter((n) => !n.equipo).map((n) => item(S.equipos.anadir(S.equipos.musica), 'musica', () => asignarNodo(n, t.id))),
       ...miembrosNodo(t).map((n) => item(S.equipos.quitarDe(S.equipos.musica), 'cerrar', () => asignarNodo(n, null))),
       item(S.equipos.desagrupar, 'cerrar', () => desagruparEquipo(t.id)),
@@ -238,7 +293,7 @@ export function crearEquipos({ externas = () => null, nodos = () => null, mundo,
   }
 
   return {
-    asignarExt, asignarNodo, marcar, limpiar, seleccionar, iniciarLazo, agrupar, desagrupar: desagruparEquipo, renombrar, colorear, moverBloque, lista, dibujar, refrescar,
+    asignarExt, asignarNodo, lineasAuto, marcar, limpiar, seleccionar, iniciarLazo, agrupar, desagrupar: desagruparEquipo, renombrar, colorear, moverBloque, lista, dibujar, refrescar,
     // Sort (prioridad.js): the teams of the active space with every member that moves with them, and the move of one member.
     bloquesActivo: () => actual().equipos.map((t) => ({ id: t.id, miembros: [...miembros(t), ...miembrosExt(t), ...miembrosNodo(t)] })).filter((b) => b.miembros.length),
     moverMiembro: mover,

@@ -16,7 +16,7 @@ export function titulosMd(texto) {
   return [...out];
 }
 
-export function crearHilos({ cables, consolas, obsidian }) {
+export function crearHilos({ cables, consolas, obsidian, paresProyecto = () => [] }) {
   const grupo = document.createElementNS(NS, 'g'); grupo.setAttribute('class', 'hilos-notas'); cables.prepend(grupo);
   puertos(cables);
   const usos = new Map();   // console id → { notas: number[], t }
@@ -81,6 +81,17 @@ export function crearHilos({ cables, consolas, obsidian }) {
       let el = repos.get(k);
       if (!el) { el = trazo(['hilo-repo', 'hilo-repo-chispa', 'hilo-repo-chispa vuelta']); repos.set(k, el); }
       el.d(cableEntre(A.caja, B.caja).d);
+    }
+    // Same project (automatic teams): consoles and outside cards; a console pair already joined above is not drawn twice.
+    let extra = [];
+    try { extra = paresProyecto() || []; } catch {}
+    for (const p of extra) {
+      const num = p.k.replace(/c:/g, '');
+      if (!p.a || !p.b || juntosRepo.has(num) || juntosRepo.has(p.k)) continue;
+      juntosRepo.add(p.k);
+      let el = repos.get(p.k);
+      if (!el) { el = trazo(['hilo-repo', 'hilo-repo-chispa', 'hilo-repo-chispa vuelta']); repos.set(p.k, el); }
+      el.d(cableEntre(p.a, p.b).d);
     }
     for (const [k, el] of repos) if (!juntosRepo.has(k)) { el.g.remove(); repos.delete(k); }
     raf = requestAnimationFrame(dibujar);

@@ -499,7 +499,7 @@ async function alternarPausa() {
   } finally { frenando = false; pintarFreno(); barra(); }
 }
 const relay = crearRelay({ cables: $('#cables'), consolas });
-const hilos = crearHilos({ cables: $('#cables'), consolas, obsidian });
+const hilos = crearHilos({ cables: $('#cables'), consolas, obsidian, paresProyecto: () => (equipos ? equipos.lineasAuto() : []) });
 // Consoles with a Claude session in the same git repo (main/coord.js): a teal line between each pair and an "N in repo" badge in the header.
 let reposActivos = [];
 function pintarRepos() {

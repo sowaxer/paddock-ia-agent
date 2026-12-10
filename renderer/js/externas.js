@@ -519,7 +519,8 @@ export function crearExternasTarjetas({ mundo, cables, tablero, home, ajustes, a
     // live outside agents (Claude sessions and ones still starting), for the "active" pill; shells and app blocks are not agents
     activas: () => items.filter((x) => !x.tipo || x.tipo === 'pendiente').length,
     serializar: () => [...memoria].filter(guardable).slice(-100).map(([id, m]) => ({ id, caja: { ...m.caja }, espacio: m.espacio, ...(m.nombre ? { nombre: m.nombre } : {}), ...(m.equipo ? { equipo: m.equipo } : {}) })),
-    asignarEquipo: (c, equipoId) => { c.equipo = equipoId || null; if (c.equipo) c.fijada = true; recordar(c); alGuardar(); },
+    // auto: an automatic team (same project) does not pin the card, so it still goes away when its session ends.
+    asignarEquipo: (c, equipoId, { auto = false } = {}) => { c.equipo = equipoId || null; if (c.equipo && !auto) c.fijada = true; recordar(c); alGuardar(); },
     mover: (c, x, y) => { c.caja = { ...c.caja, x: Math.round(x), y: Math.round(y) }; c.fijada = true; colocar(c); recordar(c); alGuardar(); },
     letra: (px) => tarjetas.forEach((c) => { c.vivo.style.fontSize = `${px}px`; }),
     ruedaPropia: (e) => !!(enfocada && e.target.closest && e.target.closest('.consola') === enfocada.el && e.target.closest('.ext-vivo')),
