@@ -16,6 +16,18 @@ export function crearEquipos({ externas = () => null, nodos = () => null, mundo,
   const marcos = new Map();              // team id → { el, etq, nombre, contadores }
   let menu = null, editando = false;
   const sueltos = new Set();             // keys ('c:<id>' / 'x:<id>') the user took out of an automatic team: they stay out
+  // Automatic teams must not flicker: a session that drops out of the list for a moment, or whose sub-group changes for a moment,
+  // would take its team apart and build it again, and every rebuild lays the cards out again (they jump under the pointer, a click misses).
+  // So a member leaves (or a team comes apart) only after the reason has lasted ESPERA_SOLTAR ms, and nothing is moved while the
+  // pointer is down or just after (the layout waits for the next quiet moment).
+  const ESPERA_SOLTAR = 15000, QUIETO_MS = 1200;
+  const soltarDesde = new Map();         // `${team}|${keys}|${disolver}` → first time the plan asked for it
+  const porAcomodar = new Map();         // team id → workspace id, layouts waiting for a quiet moment
+  let punteroAbajo = false, ultimoPuntero = 0, reintento = 0;
+  addEventListener('pointerdown', () => { punteroAbajo = true; ultimoPuntero = Date.now(); }, true);
+  addEventListener('pointerup', () => { punteroAbajo = false; ultimoPuntero = Date.now(); }, true);
+  addEventListener('pointercancel', () => { punteroAbajo = false; ultimoPuntero = Date.now(); }, true);
+  const quieto = () => !punteroAbajo && !document.body.classList.contains('arrastrando') && Date.now() - ultimoPuntero > QUIETO_MS;
 
   const actual = () => espacios.actual();
   const miembros = (t, espacioId = espacios.activo) => consolas.delEspacio(espacioId).filter((c) => c.equipo === t.id);
@@ -175,8 +187,12 @@ export function crearEquipos({ externas = () => null, nodos = () => null, mundo,
       const crudos = agentesDe(esp.id), { clave, nombre } = clavesAuto({ miembros: crudos, equipos: esp.equipos });
       const ms = crudos.map((m) => ({ ...m, proyecto: clave.get(m.key) ?? m.proyecto })), porKey = new Map(ms.map((m) => [m.key, m]));
       const plan = planAutoGrupos({ miembros: ms, equipos: esp.equipos, vetados: esp.sinAuto || [], sueltos: [...sueltos] });
-      const acomodar = new Set();
+      const acomodar = new Set(), ahora = Date.now(), vistos = new Set();
       for (const s of plan.soltar) {
+        const k = `${esp.id}|${s.equipo}|${s.keys.join(',')}|${s.disolver ? 1 : 0}`; vistos.add(k);
+        if (!soltarDesde.has(k)) soltarDesde.set(k, ahora);
+        if (ahora - soltarDesde.get(k) < ESPERA_SOLTAR) continue;   // not yet: it may come back on the next poll
+        soltarDesde.delete(k);
         for (const k of s.keys) ponerEquipo(porKey.get(k), null);
         if (s.disolver) {   // ended cards of that team leave it too
           for (const c of todasExt()) if (c.equipo === s.equipo) externas().asignarEquipo(c, null, { auto: true });
@@ -195,8 +211,11 @@ export function crearEquipos({ externas = () => null, nodos = () => null, mundo,
         for (const k of n.keys) ponerEquipo(porKey.get(k), eq.id);
         acomodar.add(eq.id); cambio = true;
       }
-      for (const id of acomodar) acomodarEquipo(esp.id, id);
+      for (const k of [...soltarDesde.keys()]) if (k.startsWith(esp.id + '|') && !vistos.has(k)) soltarDesde.delete(k);   // the reason went away
+      for (const id of acomodar) porAcomodar.set(id, esp.id);
     }
+    if (porAcomodar.size && quieto()) { for (const [id, e] of porAcomodar) acomodarEquipo(e, id); porAcomodar.clear(); cambio = true; }
+    else if (porAcomodar.size && !reintento) reintento = setTimeout(() => { reintento = 0; refrescar(); }, QUIETO_MS + 100);
     if (cambio) { alCambiarSuave(); alGuardar(); }
   }
   // Lays a team out in a grid of equal cells, as one block on a free spot near where it is now (other cards and team frames stay
