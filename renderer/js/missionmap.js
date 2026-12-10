@@ -61,6 +61,10 @@ export function crearMapa({ consolas, espacios, equipos, home, alIr, loops = nul
       espacio: (espacios.porId(c.espacio) || { nombre: '' }).nombre, estado: c.estado, desde: c.desde, mensaje: mensajes ? mensajeDe(c) : '', pedido: mensajes ? pedidoDe(c) : '', c,
     })), ...fuera];
     marcarSinVer(todos, previo, sinVer);
+    // The card that has the focus is the one you are looking at: it never stays marked as unread.
+    const ef = externas && externas.enfocada, cf = consolas.enfocada;
+    if (ef && ef.n != null) sinVer.delete(1e6 + ef.n);
+    if (cf) sinVer.delete(cf.id);
     for (const i of todos) i.sinVer = sinVer.has(i.id);
     return todos;
   }
