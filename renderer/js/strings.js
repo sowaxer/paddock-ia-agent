@@ -556,6 +556,8 @@ export const S = {
     colores: ['Red', 'Amber', 'Green', 'Blue', 'Violet', 'Pink'], etiquetaTitulo: 'Drag to move the whole team · right-click for options',
     nombreAria: 'Team name', musica: 'Now playing', anadir: (n) => `Add ${n} to the group`, quitarDe: (n) => `Take ${n} out of the group`, seleccionarMiembros: 'Select its consoles',
     autoTitulo: (p) => `Grouped by itself: these sessions work on the same project (${p}) · drag to move · right-click for options`,
+    autoTituloLazo: (p) => `Grouped by itself: these sessions talk to each other or edit the same files of ${p} · drag to move · right-click for options`,
+    acomodar: 'Tidy up',
   },
 
   // ---- pit wall

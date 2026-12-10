@@ -41,7 +41,7 @@ function textoPrompt(e) {
 }
 
 function nuevoTail() {
-  return { entradas: [], pendientes: new Map(), rev: 0, pos: 0, ino: null, resto: '', ruta: '', lecturas: 0, editados: new Map(), tituloUsuario: '', tituloIA: '', ultimoPrompt: '', ctx: 0, ctxMax: 0 };
+  return { entradas: [], pendientes: new Map(), rev: 0, pos: 0, ino: null, resto: '', ruta: '', lecturas: 0, editados: new Map(), contactos: new Map(), tituloUsuario: '', tituloIA: '', ultimoPrompt: '', ctx: 0, ctxMax: 0 };
 }
 function empujar(t, e) { t.entradas.push(e); if (t.entradas.length > MAX_ENTRADAS) t.entradas.splice(0, t.entradas.length - MAX_ENTRADAS); t.rev++; }
 
@@ -51,8 +51,16 @@ function aplicar(t, e) {
   // Titles Claude Code stores in the transcript: the one the user typed (/rename) wins over the generated one.
   if (e.type === 'custom-title') { t.tituloUsuario = corto(e.customTitle, 120); return; }
   if (e.type === 'ai-title' || e.type === 'agent-name') { const v = corto(e.type === 'ai-title' ? e.aiTitle : e.agentName, 120); if (v) t.tituloIA = v; return; }
+  if (e.type === 'attachment') {   // a message from another session that waited in the queue
+    const q = e.attachment && typeof e.attachment.prompt === 'string' ? e.attachment.prompt : '';
+    if (q.includes('from-name="')) for (const [, n] of q.matchAll(/from-name="([^"]{1,200})"/g)) contacto(t, n, e.timestamp);
+    return;
+  }
   if (e.type === 'user') {
     const m = e.message && e.message.content;
+    // A message from another Claude session arrives as text with from-name="<its title>": remember who talks to this one.
+    const crudo = typeof m === 'string' ? m : Array.isArray(m) ? m.map((b) => (b && typeof b.text === 'string' ? b.text : '')).join('\n') : '';
+    if (crudo.includes('from-name="')) for (const [, n] of crudo.matchAll(/from-name="([^"]{1,200})"/g)) contacto(t, n, e.timestamp);
     if (Array.isArray(m)) for (const b of m) {
       if (!b || b.type !== 'tool_result') continue;
       const p = t.pendientes.get(b.tool_use_id);
@@ -88,6 +96,7 @@ function aplicar(t, e) {
         t.editados.delete(ruta); t.editados.set(ruta, cuando);
         if (t.editados.size > MAX_EDITADOS) t.editados.delete(t.editados.keys().next().value);
       }
+      if (b.name === 'SendMessage' && b.input && typeof b.input.to === 'string') contacto(t, b.input.to, e.timestamp);
       if (id) {
         const inp = b.input && typeof b.input === 'object' ? b.input : {};
         t.pendientes.set(id, { nombre: b.name, resumen: entrada.t, orden: t.rev, ...(b.name === 'AskUserQuestion' ? { preguntas: preguntasDe(inp) } : { detalle: recorte(inp.command || inp.file_path || inp.url || inp.pattern || '', 300) }) });
@@ -95,6 +104,15 @@ function aplicar(t, e) {
       }
     }
   }
+}
+// Another session this one sent a message to or got one from (by its name, as ListAgents shows it), newest kept.
+function contacto(t, nombre, ts) {
+  const n = corto(String(nombre).replace(/\s*\[[0-9a-f]{4,}\]\s*$/i, ''), 120);
+  if (!n || n.startsWith('uds:') || n === '*') return;
+  if (!t.contactos) t.contactos = new Map();
+  t.contactos.delete(n); t.contactos.set(n, Date.parse(ts) || Date.now());
+  if (t.contactos.size > MAX_EDITADOS) t.contactos.delete(t.contactos.keys().next().value);
+  t.rev++;
 }
 // AskUserQuestion input → [{ pregunta, opciones: [{ label, descripcion }] }] (a few of each).
 function preguntasDe(inp) {
@@ -142,7 +160,7 @@ function leerNuevo(t, ruta) {
     return t.rev !== antes;
   } catch { return false; } finally { if (fd !== undefined) try { fs.closeSync(fd); } catch {} }
 }
-function reiniciar(t) { t.tituloUsuario = ''; t.tituloIA = ''; t.ultimoPrompt = ''; t.entradas = []; t.pendientes = new Map(); t.pos = 0; t.ino = null; t.resto = ''; t.dec = null; t.lecturas = 0; t.editados = new Map(); t.rev++; }
+function reiniciar(t) { t.tituloUsuario = ''; t.tituloIA = ''; t.ultimoPrompt = ''; t.entradas = []; t.pendientes = new Map(); t.pos = 0; t.ino = null; t.resto = ''; t.dec = null; t.lecturas = 0; t.editados = new Map(); t.contactos = new Map(); t.rev++; }
 
 // Where the transcript of a session lives. The folder name is the cwd with every non-alphanumeric character as "-"; when that
 // guess is wrong, every project folder is looked at once (the answer is cached by the caller).
@@ -214,6 +232,6 @@ function pedido(t, estado) {
 
 // The view sent to the page.
 // ctx: tokens in use; ventana: 200k unless the session has gone past that (then it runs with the 1M window).
-const vista = (t, estado) => ({ rev: t.rev, entradas: t.entradas.map((e) => ({ ...e })), pedido: pedido(t, estado), editados: [...(t.editados || new Map())], ...(t.ctx ? { ctx: t.ctx, ventana: t.ctxMax > 200000 ? 1000000 : 200000 } : {}) });
+const vista = (t, estado) => ({ rev: t.rev, entradas: t.entradas.map((e) => ({ ...e })), pedido: pedido(t, estado), editados: [...(t.editados || new Map())], contactos: [...(t.contactos || new Map())], ...(t.ctx ? { ctx: t.ctx, ventana: t.ctxMax > 200000 ? 1000000 : 200000 } : {}) });
 
 module.exports = { palabras, tareaDe, tieneConversacion, MAX_ENTRADAS, INICIO_BYTES, detalle, resumenHerramienta, textoPrompt, nuevoTail, aplicar, aplicarTexto, leerNuevo, rutaTranscripto, pedido, vista, preguntasDe };

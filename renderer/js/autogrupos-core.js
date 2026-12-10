@@ -75,3 +75,74 @@ export function urlsEnVista(vista, extraer) {
   for (const e of (vista && vista.entradas) || []) if (e && e.k === 'a') for (const u of extraer(e.t)) if (!out.includes(u)) out.push(u);
   return out;
 }
+
+// ---------- who works with whom inside a project ----------
+// Inside one project, sessions that talk to each other (SendMessage) or touch the same files form their own team, apart from the
+// rest of the project. Its key = project + SEP + an id, so planAutoGrupos treats it like any other "project".
+export const SEP = '\u0001';
+export const VENTANA_TEMA = 60 * 60 * 1000;
+const norm = (s) => String(s || '').toLowerCase().replace(/…$/, '').replace(/\s+/g, ' ').trim();
+const mismoNombre = (a, b) => { a = norm(a); b = norm(b); if (!a || !b) return false; if (a === b) return true; const [c, l] = a.length < b.length ? [a, b] : [b, a]; return c.length >= 12 && l.startsWith(c); };
+const esCluster = (p, proyecto) => typeof p === 'string' && p.startsWith(proyecto + SEP);
+
+// miembros = [{ key, proyecto, nombres: [title, …], contactos: [[name, ms]], editados: [[path, ms]] }]
+// → [{ a, b, tipo: 'msg' | 'tema', archivos }] (pairs of the same project only)
+export function vinculos(miembros, ahora = Date.now(), ventana = VENTANA_TEMA) {
+  const out = [];
+  for (let i = 0; i < miembros.length; i++) for (let j = i + 1; j < miembros.length; j++) {
+    const A = miembros[i], B = miembros[j];
+    if (!A.proyecto || A.proyecto !== B.proyecto) continue;
+    const habla = (X, Y) => (X.contactos || []).some(([n]) => (Y.nombres || []).some((y) => mismoNombre(n, y)));
+    if (habla(A, B) || habla(B, A)) { out.push({ a: A.key, b: B.key, tipo: 'msg', archivos: [] }); continue; }
+    // Only files of the project itself count: every session writing the same diary or notes elsewhere is not a shared topic.
+    const raiz = A.proyecto.replace(/\/+$/, '') + '/', delProy = (l) => (Array.isArray(l) ? l : []).filter(([p]) => String(p).startsWith(raiz));
+    const archivos = archivosEnComun(delProy(A.editados), delProy(B.editados), ahora, ventana);
+    if (archivos.length) out.push({ a: A.key, b: B.key, tipo: 'tema', archivos });
+  }
+  return out;
+}
+
+// Which automatic team key each member belongs to. A member already in a talk/topic team keeps it (no jumping around when the
+// time window runs out); the others go to their connected group (reusing a team one of them already has) or to the whole project.
+// equipos = the space's teams. → { clave: Map(key → team key), nombre: Map(team key → label) }
+export function clavesAuto({ miembros = [], equipos = [], ahora = Date.now() }) {
+  const porId = new Map(equipos.map((e) => [e.id, e])), clave = new Map(), nombre = new Map();
+  const padre = new Map(miembros.map((m) => [m.key, m.key]));
+  const raiz = (k) => { while (padre.get(k) !== k) k = padre.get(k); return k; };
+  const links = vinculos(miembros, ahora);
+  for (const l of links) padre.set(raiz(l.a), raiz(l.b));
+  const comp = new Map();
+  for (const m of miembros) (comp.get(raiz(m.key)) || comp.set(raiz(m.key), []).get(raiz(m.key))).push(m);
+  const pista = (ms) => {
+    const ks = new Set(ms.map((m) => m.key)), mios = links.filter((l) => ks.has(l.a) && ks.has(l.b));
+    if (mios.some((l) => l.tipo === 'msg')) return 'talking';
+    const cuenta = new Map(); for (const l of mios) for (const a of l.archivos) cuenta.set(a, (cuenta.get(a) || 0) + 1);
+    return [...cuenta].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0]))[0]?.[0] || 'topic';
+  };
+  for (const ms of comp.values()) {
+    const proy = ms[0].proyecto;
+    const enCluster = (m) => { const e = porId.get(m.equipo); return e && e.auto && esCluster(e.proyecto, proy) ? e : null; };
+    for (const m of ms) { const e = enCluster(m); if (e) { clave.set(m.key, e.proyecto); if (!nombre.has(e.proyecto)) nombre.set(e.proyecto, e.nombre); } }
+    const libres = ms.filter((m) => !clave.has(m.key));
+    if (ms.length >= 2 && proy) {
+      const yaEq = ms.map(enCluster).find(Boolean);
+      const k = yaEq ? yaEq.proyecto : proy + SEP + ms.map((m) => m.key).sort()[0];
+      if (!nombre.has(k)) nombre.set(k, `${nombreProyecto(proy)} · ${pista(ms)}`);
+      for (const m of libres) clave.set(m.key, k);
+    } else for (const m of libres) { clave.set(m.key, proy); if (proy && !nombre.has(proy)) nombre.set(proy, nombreProyecto(proy)); }
+  }
+  return { clave, nombre };
+}
+
+// ---------- tidy layout of a team ----------
+// The members in a grid of equal cells (cell = the biggest member), up to 3 per row, `gap` px apart, as one block placed on a free
+// spot near `ancla` (its current center). cajas = [{ key, w, h }] in the order they should read. → [{ key, x, y }]
+export function acomodar({ cajas = [], ocupadas = [], libre, ancla = { x: 0, y: 0 }, gap = 48, porFila = 3 }) {
+  if (!cajas.length) return [];
+  const cols = Math.min(porFila, Math.ceil(Math.sqrt(cajas.length)) + (cajas.length > 2 ? 0 : 1), cajas.length);
+  const filas = Math.ceil(cajas.length / cols);
+  const cw = Math.max(...cajas.map((c) => c.w)), ch = Math.max(...cajas.map((c) => c.h));
+  const tam = { w: cols * cw + (cols - 1) * gap, h: filas * ch + (filas - 1) * gap };
+  const p = libre(ocupadas, tam, ancla);
+  return cajas.map((c, i) => ({ key: c.key, x: Math.round(p.x + (i % cols) * (cw + gap)), y: Math.round(p.y + Math.floor(i / cols) * (ch + gap)) }));
+}
