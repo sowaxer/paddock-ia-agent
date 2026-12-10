@@ -2536,11 +2536,22 @@ body.modo-foco .hilo-nota-chispa, body.modo-foco .hilo-par-chispa, body.modo-foc
 #cables.gl path.cable, #cables.gl .cable-pulso, #cables.gl .hilo-nota, #cables.gl .hilo-nota-chispa, #cables.gl .hilo-par, #cables.gl .hilo-par-chispa, #cables.gl .hilo-repo, #cables.gl .hilo-repo-chispa {
   stroke: none !important; filter: none !important; marker: none !important; animation: none !important; }
 
-/* Outside card that takes orders: a line to write to it at the bottom; the live view stops above it. */
-.consola.externa.con-ordenes .ext-vivo { bottom: 38px; }
-.ext-escribir { position: absolute; left: 8px; right: 8px; bottom: 6px; height: 28px; z-index: 2; box-sizing: border-box; padding: 0 10px; border-radius: 8px;
+/* Outside card that takes orders: a line to write to it at the bottom (with a microphone); the live view stops above it. */
+.consola.externa.con-ordenes .ext-vivo { bottom: 40px; }
+.ext-linea { position: absolute; left: 8px; right: 8px; bottom: 6px; height: 28px; z-index: 2; display: flex; gap: 6px; }
+.ext-linea[hidden] { display: none; }
+.ext-escribir { flex: 1; min-width: 0; height: 100%; box-sizing: border-box; padding: 0 10px; border-radius: 8px;
   font: 500 12.5px/1 var(--mono); color: var(--tx-vivo); background: var(--hover); border: 1px solid var(--borde-2); outline: none; }
 .ext-escribir::placeholder { color: var(--tx-3); }
-.ext-escribir:focus { border-color: var(--acento, #E5484D); }
+.ext-escribir:focus { border-color: var(--acento); }
 .ext-escribir:disabled { opacity: 0.6; }
-.ext-escribir[hidden] { display: none; }
+.ext-mic { flex: none; width: 28px; height: 100%; display: grid; place-items: center; padding: 0; border-radius: 8px; color: var(--tx-3); background: var(--hover); border: 1px solid var(--borde-2); cursor: pointer; }
+.ext-mic:hover { color: var(--tx); }
+.ext-mic.grabando { color: #fff; background: var(--acento); border-color: var(--acento); }
+.ext-mic.transcribiendo { color: var(--acento); border-color: var(--acento); }
+/* Answer buttons inside a permission / question box */
+.ext-vivo .v-resps { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.ext-vivo .v-resp { padding: 4px 10px; border-radius: 6px; font: 600 12px/1.2 var(--sans); color: var(--tx); background: var(--hover); border: 1px solid var(--borde-2); cursor: pointer; }
+.ext-vivo .v-resp:hover { border-color: var(--tx-3); }
+.ext-vivo .v-resp.si { background: color-mix(in srgb, var(--acento) 22%, transparent); border-color: var(--acento); }
+.ext-vivo .v-resp.no { color: var(--tx-2); }

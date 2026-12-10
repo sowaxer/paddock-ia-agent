@@ -682,7 +682,7 @@ function registrarIpc() {
   manejar('externas:volver', () => (hypr.disponible ? zoom.volver().then(() => ({ ok: true }), (e) => ({ ok: false, error: String(e && e.message || e) })) : { ok: false, error: sinEscritorio(hypr, 'Going back') }));
 // Orders for outside sessions (through paddock-run), "can this conversation be resumed?", and opening an agent in an external terminal.
   manejar('externas:cerrar', (id) => manejadorExternas.cerrarPorId(id));
-  manejar('externas:enviar', (id, texto) => externas.enviarOrden(String(id), texto));
+  manejar('externas:enviar', (id, texto, tipo) => externas.enviarOrden(String(id), texto, tipo === 'keys' ? 'keys' : 'text'));
   manejar('sesion:resumible', (id, cwd) => typeof id === 'string' && ID_SESION.test(id) && sesionResumible(id, carpetaValida(cwd) ? cwd : '', null));
   manejar('agentes:abrir-fuera', async (agenteId, cwd, memoria) => {
     const ag = G.leerAgentes(datos()).find((a) => a.id === agenteId);

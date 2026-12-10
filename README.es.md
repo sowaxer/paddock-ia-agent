@@ -187,6 +187,7 @@ bind = SUPER, left, exec, sh -c '/ruta/a/paddock key focus left || hyprctl dispa
 
 **Espejo de lo que corre en tu compu**
 - Las sesiones de Claude Code en cualquier terminal aparecen como tarjetas: número, nombre, carpeta, estado (Working, Needs you, Ready) y una vista en vivo de solo lectura armada desde la transcripción de la sesión (tus pedidos, el texto de Claude, una línea por herramienta y un bloque resaltado cuando pregunta algo o pide un permiso).
+- Las tarjetas de agentes iniciados con `paddock-run` (todos los que abre Paddock) tienen una línea abajo para escribirle al agente sin salir del tablero: Enter envía, ↑ / ↓ traen lo que ya mandaste, una imagen pegada o archivos soltados entran como rutas y el micrófono dicta. Cuando el agente pide permiso o hace una pregunta, se responde con botones en la tarjeta.
 - Las terminales comunes (shells) aparecen como tarjetas "Shell" (título de la ventana, carpeta, workspace), sin vista en vivo.
 - Las tarjetas se agrupan por proyecto: una tarjeta nueva se ubica junto a las del mismo proyecto (raíz git o carpeta). Las posiciones que fijás arrastrando se guardan y nunca se mueven solas.
 - Clic en una tarjeta (encabezado o cuerpo) para saltar a su terminal real y maximizarla. Arrastrar la mueve. Doble clic en el nombre lo renombra. `paddock back` te devuelve al tablero.

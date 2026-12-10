@@ -1,7 +1,7 @@
 // Order bar: pill at the bottom center. "@" opens the list of consoles and teams; Enter sends the text to every
 // mentioned console (a team mention = all its consoles) or to the focused one when nothing is mentioned.
 // Up/Down walk the history when the list is closed.
-import { h } from './dom.js';
+import { h, base } from './dom.js';
 import { icono, fichaAgente } from './iconos.js';
 import { ESTADOS } from './estados.js';
 import { S } from './strings.js';
@@ -77,7 +77,7 @@ export function crearBarra({ consolas, equipos = () => [], externas = () => [] }
       if (d.tipo === 'externa') {
         const x = d.x, ok = !!x.puedeOrdenes;
         return h('button', { class: cls + ' externa-m' + (ok ? '' : ' solo-lectura'), role: 'option', 'aria-selected': String(i === sel), 'data-estado': x.estado, tabindex: '-1', title: ok ? S.orden.externaOk : S.orden.sinPaddockRun(x.nombre), on },
-          fichaAgente(x.agente, 18), h('b', {}, d.nombre), h('small', {}, x.tarea || S.externas.titulo), h('span', { class: 'mencion-estado' }, h('i'), ok ? S.externas.ordenes : S.externas.soloLectura));
+          fichaAgente(x.agente, 18), h('b', {}, d.nombre), h('small', {}, x.tarea || (x.carpeta ? `${S.externas.titulo} · ${base(x.carpeta)}` : S.externas.titulo)), h('span', { class: 'mencion-estado' }, h('i'), ok ? S.externas.ordenes : S.externas.soloLectura));
       }
       const c = d.c;
       return h('button', { class: cls, role: 'option', 'aria-selected': String(i === sel), 'data-estado': c.estado, tabindex: '-1', on },

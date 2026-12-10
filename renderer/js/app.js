@@ -315,6 +315,7 @@ externasUi = crearExternasTarjetas({
   usados: () => [...consolas.ordenadas().map((c) => c.nombre), ...(equipos ? espacios.todosLosEquipos().map((q) => q.nombre) : [])],
   ocupadas: (esp) => [...consolas.delEspacio(esp).map((c) => c.caja), ...externasUi.tarjetas().filter((c) => c.espacio === esp).map((c) => c.caja)],
   alCambiar: () => { barra(); asegurarFoco(); encuadreDeArranque(); }, alGuardar: () => guardarLuego(), alFoco: () => { consolas.enfocar(null); }, avisar: avisoT4, notificar: (t, x) => window.paddock.avisar(t, x), alNueva: (c) => avisarNueva({ tipo: 'externa', c }),
+  dictar: (d) => voz.dictarEn(d), pararDictado: () => voz.parar(),
 });
 // Right-click on an app block of the board: back to the dock (or its settings).
 $('#mundo').addEventListener('contextmenu', (e) => {

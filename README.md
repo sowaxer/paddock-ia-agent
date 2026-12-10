@@ -195,6 +195,7 @@ bind = SUPER, left, exec, sh -c '/path/to/paddock key focus left || hyprctl disp
 
 **Mirror of what runs on your computer**
 - Claude Code sessions in any terminal appear as cards: number, name, folder, state (Working, Needs you, Ready) and a live, read-only view built from the session transcript (your prompts, Claude's text, one line per tool call, and a highlighted block when it asks a question or a permission).
+- Cards of agents started with `paddock-run` (every agent Paddock opens) have a line at the bottom to write to the agent without leaving the board: Enter sends, Up / Down bring back what you sent, a pasted picture or dropped files go in as paths, and the microphone dictates. When the agent asks for permission or asks a question, answer it with buttons on the card.
 - Plain shell terminals appear as "Shell" cards (window title, folder, workspace), without a live view.
 - Cards are grouped by project: a new card is placed next to the cards of the same project (git root or folder). Positions you set by dragging are saved and never moved automatically.
 - Click a card (header or body) to jump to its real terminal and maximize it. Drag to move it. Double-click a name to rename it. `paddock back` returns you to the board.

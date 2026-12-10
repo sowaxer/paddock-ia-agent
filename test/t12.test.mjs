@@ -69,7 +69,8 @@ test('wiring, help, README, CSS', () => {
   assert.ok(app.includes("from './teclas-tablero.js'") && app.includes('teclaTablero(e);') && app.includes('alTablero();'));
   assert.ok(!/k === 'f'\) \{ if \(consolas\.enfocada\)/.test(app), 'plain F no longer enlarges');
   const t = leer('renderer/js/terminal.js'); assert.ok(t.includes("e.key === 'Escape') return false"), 'Ctrl+Shift+Esc is the app\'s, plain Esc is the program\'s');
-  const ext = leer('renderer/js/externas.js'); assert.ok(!/ArrowUp/.test(ext), 'arrows no longer scroll an outside card');
+  const ext = leer('renderer/js/externas.js'); const teclaExt = ext.slice(ext.indexOf('function tecla(c, e)'), ext.indexOf('function tecla(c, e)') + 600);
+  assert.ok(teclaExt.length > 100 && !/ArrowUp/.test(teclaExt), 'arrows no longer scroll an outside card (Up/Down only walk the history of its write line)');
   assert.ok(leer('renderer/js/consolas.js').includes("tabindex: '-1'"));
   assert.match(leer('renderer/estilos.css'), /\.consola\.foco \{ outline: 3px/);
   const hoja = JSON.stringify(S.ayuda.grupos);

@@ -19,6 +19,8 @@ export function crearVoz({ barra, ajustes, avisar, abrirAjustes }) {
   let fase = 'quieta';          // quieta | pidiendo | grabando | transcribiendo
   let rec = null, flujo = null, trozos = [], t0 = 0, mime = '';
   let ctx = null, analizador = null, raf = 0, tope = 0, holdReloj = 0, soltado = false, origenTecla = false;
+  // Where the text goes: null = the order bar; or a card's line { boton, campo, placeholder, alTexto }.
+  let destino = null;
   const { pildora, onda, boton } = barra.vozUi;
 
   const barras = [...onda.children];
@@ -32,6 +34,14 @@ export function crearVoz({ barra, ajustes, avisar, abrirAjustes }) {
   }
   function ponerFase(f) {
     fase = f;
+    if (destino) {
+      destino.boton.classList.toggle('grabando', f === 'grabando');
+      destino.boton.classList.toggle('transcribiendo', f === 'transcribiendo');
+      destino.boton.setAttribute('aria-pressed', String(f === 'grabando'));
+      destino.campo.placeholder = f === 'grabando' ? S.voz.grabando : f === 'transcribiendo' ? S.voz.transcribiendo : destino.placeholder;
+      if (f === 'quieta') destino = null;
+      return;
+    }
     pildora.classList.toggle('grabando', f === 'grabando');
     pildora.classList.toggle('transcribiendo', f === 'transcribiendo');
     boton.setAttribute('aria-pressed', String(f === 'grabando'));
@@ -74,6 +84,7 @@ export function crearVoz({ barra, ajustes, avisar, abrirAjustes }) {
   async function parar() {
     soltado = true;
     if (fase !== 'grabando' || !rec) return;
+    const d = destino;
     const r = rec, dur = performance.now() - t0;
     await new Promise((ok) => { r.onstop = ok; try { r.stop(); } catch { ok(); } });
     soltarRecursos();
@@ -88,8 +99,8 @@ export function crearVoz({ barra, ajustes, avisar, abrirAjustes }) {
     } catch (e) { res = { ok: false, error: S.voz.error }; }
     ponerFase('quieta');
     if (!res || !res.ok) { avisar(res && res.error ? res.error : S.voz.error, 'mal', 7000); return; }
-    barra.ponerTexto(res.texto);
-    avisar(S.voz.listo, '', 3200);
+    if (d) d.alTexto(res.texto); else barra.ponerTexto(res.texto);
+    if (!d) avisar(S.voz.listo, '', 3200);
   }
 
   // ---- hold Space ----
@@ -130,5 +141,12 @@ export function crearVoz({ barra, ajustes, avisar, abrirAjustes }) {
     if (fase === 'grabando') parar(); else empezar();
   });
 
-  return { empezar, parar, get fase() { return fase; } };
+  // Dictate into a card's line (its microphone button): same recording, the text lands in that line.
+  function dictarEn(d) {
+    if (fase !== 'quieta' || !d) return;
+    destino = d; soltado = false;
+    empezar();
+  }
+
+  return { empezar, parar, dictarEn, get fase() { return fase; } };
 }

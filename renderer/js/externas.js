@@ -18,7 +18,7 @@ const ZONA = { izq: 92, arriba: 58, der: 16, abajo: 84 };    // rail, top bar an
 const MAX_MOSTRADAS = 60;                                    // entries drawn per card
 
 export function crearExternasTarjetas({ mundo, cables, tablero, home, ajustes, agentes, guardadas = [], espacioActivo = () => 1, ocupadas = () => [],
-  z = () => 1, usados = () => [], alCambiar = () => {}, alGuardar = () => {}, alFoco = () => {}, avisar = () => {}, notificar = () => {}, alNueva = () => {}, alCaja = () => {} }) {
+  z = () => 1, usados = () => [], alCambiar = () => {}, alGuardar = () => {}, alFoco = () => {}, avisar = () => {}, notificar = () => {}, alNueva = () => {}, alCaja = () => {}, dictar = () => {}, pararDictado = () => {} }) {
   const tarjetas = [];
   const memoria = new Map(guardadas.map((g) => [g.id, { caja: { ...g.caja }, espacio: g.espacio, nombre: g.nombre || '', fija: true, equipo: g.equipo || null }]));   // sessionId → where its card was left
   let items = [], previa = null, enfocada = null;
@@ -96,11 +96,49 @@ export function crearExternasTarjetas({ mundo, cables, tablero, home, ajustes, a
         ? p.preguntas.map((q) => h('div', { class: 'v-preg' }, h('div', { class: 'v-q' }, q.pregunta),
           q.opciones.length ? h('ol', { class: 'v-ops' }, q.opciones.map((o) => h('li', {}, h('b', {}, o.label), o.descripcion ? h('small', {}, ' — ' + o.descripcion) : ''))) : ''))
         : [h('div', { class: 'v-q' }, p.texto), p.detalle && p.detalle !== p.texto ? h('div', { class: 'v-det' }, p.detalle) : '', p.espera && p.espera !== p.texto ? h('div', { class: 'v-det' }, p.espera) : ''];
-      nodos.push(h('div', { class: 'v-pedido ' + p.tipo, role: 'alert' }, h('b', { class: 'v-pt' }, p.tipo === 'pregunta' ? S.externas.pidePregunta : S.externas.pidePermiso), ...cuerpo, h('small', { class: 'v-sal' }, S.externas.saltarResponder)));
+      // Buttons answer from the card (one key through paddock-run): Yes = 1, Always = 2 (on a two-option prompt 2 is No: still safe), No = Esc.
+      // A single question: one button per option (its number). Several questions or none: jump to the terminal as before.
+      const boton = (txt, dato, cls = '') => h('button', { class: 'v-resp ' + cls, type: 'button', on: { click: (e) => { e.stopPropagation(); responder(c, dato); } } }, txt);
+      let botones = null;
+      if (puedeRecibir(c)) {
+        if (p.tipo === 'permiso') botones = [boton(S.externas.respSi, '1', 'si'), boton(S.externas.respSiempre, '2'), boton(S.externas.respNo, '\x1b', 'no')];
+        else if (p.preguntas.length === 1 && p.preguntas[0].opciones.length && p.preguntas[0].opciones.length <= 9) botones = p.preguntas[0].opciones.map((o, i) => boton(`${i + 1} · ${o.label}`, String(i + 1)));
+      }
+      nodos.push(h('div', { class: 'v-pedido ' + p.tipo, role: 'alert' }, h('b', { class: 'v-pt' }, p.tipo === 'pregunta' ? S.externas.pidePregunta : S.externas.pidePermiso), ...cuerpo,
+        botones ? h('div', { class: 'v-resps' }, ...botones) : '', h('small', { class: 'v-sal' }, botones ? S.externas.oSaltar : S.externas.saltarResponder)));
     }
     cont.replaceChildren(...nodos);
     if (abajo) cont.scrollTop = cont.scrollHeight;
     c.sinVista = !v;
+  }
+
+  // ---------- the line to write ----------
+  // Puts text at the cursor of the card's line, with a space before it when needed.
+  function insertar(c, t) {
+    const el = c.escEl, a = el.selectionStart ?? el.value.length, b = el.selectionEnd ?? a;
+    const antes = el.value.slice(0, a), pre = antes && !/\s$/.test(antes) ? ' ' : '';
+    el.value = antes + pre + t + el.value.slice(b);
+    const p = a + pre.length + t.length; el.focus(); el.setSelectionRange(p, p);
+  }
+  const citarRuta = (r) => (/[\s'"\\]/.test(r) ? "'" + r.replace(/'/g, "'\\''") + "'" : r);
+  // A picture (pasted or dropped without a path) → PNG in a private temp folder → its path.
+  async function rutaDeImagen(f) {
+    if (!f || f.size > 25 * 1024 * 1024) throw new Error(S.externas.imagenGrande);
+    const url = URL.createObjectURL(f);
+    try {
+      const im = await new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => mal(new Error('image')); i.src = url; });
+      const cv = document.createElement('canvas'); cv.width = im.naturalWidth; cv.height = im.naturalHeight;
+      cv.getContext('2d').drawImage(im, 0, 0);
+      const r = await window.paddock.imagenes.exportar(cv.toDataURL('image/png'));
+      if (!r || !r.ruta) throw new Error('');
+      return citarRuta(r.ruta);
+    } finally { URL.revokeObjectURL(url); }
+  }
+  // Answer what the agent asks (permission / a question) with one key, without jumping to its terminal.
+  async function responder(c, dato) {
+    if (!puedeRecibir(c) || c.estado !== 'necesita') return;
+    const r = await window.paddock.externas.enviar(c.id, dato, 'keys').catch((e) => ({ ok: false, error: String((e && e.message) || e) }));
+    if (!r || !r.ok) avisar(S.externas.escribirFallo(r && r.error), 'mal');
   }
 
   // ---------- the chip, the header and the state ----------
@@ -123,7 +161,7 @@ export function crearExternasTarjetas({ mundo, cables, tablero, home, ajustes, a
     c.el.setAttribute('aria-label', `${c.tipo === 'shell' ? (c.titulo || S.externas.shellEtiqueta) : c.nombre} · ${etiquetaEstado(c)}`);
     c.fuera.hidden = !!c.tipo; c.el.classList.toggle('sin-vista', !!c.tipo); c.el.dataset.tipo = c.tipo || 'claude';
     c.ordEl.hidden = !puedeRecibir(c); c.roEl.hidden = !!c.tipo || puedeRecibir(c) || !!c.fin; c.el.classList.toggle('con-ordenes', puedeRecibir(c));
-    c.escEl.hidden = !puedeRecibir(c); c.escEl.setAttribute('aria-label', S.externas.escribirAria(c.nombre));
+    c.lineaEl.hidden = !puedeRecibir(c); c.escEl.setAttribute('aria-label', S.externas.escribirAria(c.nombre));
     c.sub.textContent = c.tipo === 'app' ? '' : base(c.carpeta) || '/'; c.sub.title = c.tipo === 'app' ? '' : corta(c.carpeta, home);
     c.el.title = '';
     dibujarCable(c);
@@ -267,9 +305,49 @@ export function crearExternasTarjetas({ mundo, cables, tablero, home, ajustes, a
     c.ordEl = h('span', { class: 'ext-ord', hidden: true, title: S.externas.recibeOrdenes, 'aria-label': S.externas.recibeOrdenes }, icono('enviar', 11), S.externas.ordenes);
     c.roEl = h('div', { class: 'ext-ro', title: S.externas.soloLecturaAyuda }, S.externas.soloLectura);
     // A line to write to the agent from the card itself (only when it takes orders: started with paddock-run). Enter sends, Esc leaves.
-    c.escEl = h('input', { class: 'ext-escribir', type: 'text', hidden: true, spellcheck: 'false', autocomplete: 'off', placeholder: S.externas.escribir, 'aria-label': S.externas.escribirAria(c.nombre) });
+    c.escEl = h('input', { class: 'ext-escribir', type: 'text', spellcheck: 'false', autocomplete: 'off', placeholder: S.externas.escribir, 'aria-label': S.externas.escribirAria(c.nombre) });
+    c.micEl = h('button', { class: 'ext-mic', type: 'button', title: S.externas.dictar, 'aria-label': S.externas.dictar, 'aria-pressed': 'false' }, icono('microfono', 14));
+    c.lineaEl = h('div', { class: 'ext-linea', hidden: true }, c.escEl, c.micEl);
+    c.hist = []; c.histI = -1; c.borrador = '';
+    // Dictation into this line (hold the microphone): the text lands here, Enter is still yours.
+    c.micEl.addEventListener('pointerdown', (e) => { if (e.button !== 0) return; e.preventDefault(); e.stopPropagation(); try { c.micEl.setPointerCapture(e.pointerId); } catch {}
+      dictar({ boton: c.micEl, campo: c.escEl, placeholder: S.externas.escribir, alTexto: (t) => insertar(c, t) }); });
+    c.micEl.addEventListener('pointerup', () => { pararDictado(); c.micEl.blur(); });
+    c.micEl.addEventListener('pointercancel', () => pararDictado());
+    // Paste a picture: it is saved as a PNG and its path goes into the line (Claude Code reads images by path).
+    c.escEl.addEventListener('paste', async (e) => {
+      const f = [...((e.clipboardData && e.clipboardData.items) || [])].find((i) => i.kind === 'file' && /^image\//.test(i.type));
+      if (!f) return;
+      e.preventDefault();
+      try { insertar(c, await rutaDeImagen(f.getAsFile())); } catch (er) { avisar(S.externas.imagenFallo(er && er.message), 'mal'); }
+    });
+    // Drop files (from a file manager): their paths go into the line.
+    c.escEl.addEventListener('dragover', (e) => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); e.stopPropagation(); e.dataTransfer.dropEffect = 'copy'; } });
+    c.escEl.addEventListener('drop', async (e) => {
+      const fs = [...((e.dataTransfer && e.dataTransfer.files) || [])];
+      if (!fs.length) return;
+      e.preventDefault(); e.stopPropagation();
+      const rutas = [];
+      for (const f of fs) {
+        let r = ''; try { r = window.paddock.rutaArchivo(f); } catch {}
+        if (!r && /^image\//.test(f.type)) { try { r = await rutaDeImagen(f); } catch {} }
+        if (r) rutas.push(r);
+      }
+      if (rutas.length) insertar(c, rutas.map(citarRuta).join(' ')); else avisar(S.externas.archivoFallo, 'mal');
+    });
     c.escEl.addEventListener('keydown', async (e) => {
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); c.escEl.blur(); c.el.focus(); return; }
+      // Up / Down: what you sent to this agent before (like a shell)
+      if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) {
+        e.preventDefault(); e.stopPropagation();
+        if (!c.hist.length) return;
+        if (c.histI === -1) { if (e.key === 'ArrowDown') return; c.borrador = c.escEl.value; c.histI = c.hist.length; }
+        c.histI += e.key === 'ArrowUp' ? -1 : 1;
+        if (c.histI < 0) c.histI = 0;
+        if (c.histI >= c.hist.length) { c.histI = -1; c.escEl.value = c.borrador; } else c.escEl.value = c.hist[c.histI];
+        c.escEl.setSelectionRange(c.escEl.value.length, c.escEl.value.length);
+        return;
+      }
       if (e.key !== 'Enter' || e.isComposing || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return;
       e.preventDefault(); e.stopPropagation();
       const texto = c.escEl.value.trim();
@@ -277,7 +355,7 @@ export function crearExternasTarjetas({ mundo, cables, tablero, home, ajustes, a
       c.escEl.disabled = true;
       const r = await window.paddock.externas.enviar(c.id, texto).catch((er) => ({ ok: false, error: String((er && er.message) || er) }));
       c.escEl.disabled = false;
-      if (r && r.ok) { c.escEl.value = ''; if (r.enCola) avisar(S.externas.escribirCola(c.nombre), '', 3200); }
+      if (r && r.ok) { if (c.hist[c.hist.length - 1] !== texto) c.hist.push(texto); if (c.hist.length > 50) c.hist.shift(); c.histI = -1; c.borrador = ''; c.escEl.value = ''; if (r.enCola) avisar(S.externas.escribirCola(c.nombre), '', 3200); }
       else avisar(S.externas.escribirFallo(r && r.error), 'mal');
       c.escEl.focus();
     });
@@ -298,7 +376,7 @@ export function crearExternasTarjetas({ mundo, cables, tablero, home, ajustes, a
     c.vivo = h('div', { class: 'ext-vivo', role: 'log', 'aria-live': 'off', 'aria-label': S.externas.aria });
     c.vivo.style.fontSize = `${ajustes().letra}px`;
     c.asa = h('div', { class: 'asa', title: S.consola.redimensionar });
-    c.el = h('article', { class: 'consola externa entrando', tabindex: '0', 'data-estado': x.estado, 'data-id': 'ext:' + x.id, 'data-externa': x.id }, c.cab, h('div', { class: 'cuerpo' }, c.vivo, c.roEl, c.escEl), c.asa);
+    c.el = h('article', { class: 'consola externa entrando', tabindex: '0', 'data-estado': x.estado, 'data-id': 'ext:' + x.id, 'data-externa': x.id }, c.cab, h('div', { class: 'cuerpo' }, c.vivo, c.roEl, c.lineaEl), c.asa);
     c.el.style.zIndex = String(z());
     mundo.append(c.el);
     tarjetas.push(c);
