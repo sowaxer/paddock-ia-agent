@@ -28,6 +28,47 @@ export function agruparMapa(items, filtro = '') {
   })).filter((g) => g.items.length);
 }
 
+// Same items grouped by folder (project) instead of state: the folder with more sessions first, its last part as the title.
+// Inside a group they keep the state order (needs you, working, …), then the longest in that state.
+export function agruparPorCarpeta(items, filtro = '') {
+  const orden = (e) => GRUPOS.findIndex((g) => g.estados.includes(e));
+  const m = new Map();
+  for (const i of items.filter((x) => coincide(x, filtro))) {
+    const k = String(i.carpeta || '').replace(/\/+$/, '');
+    if (!m.has(k)) m.set(k, []);
+    m.get(k).push(i);
+  }
+  return [...m].map(([k, xs]) => ({
+    clave: 'carpeta', carpeta: k, titulo: k.split('/').filter(Boolean).pop() || '/',
+    items: xs.sort((a, b) => orden(a.estado) - orden(b.estado) || a.desde - b.desde || a.id - b.id),
+  })).sort((a, b) => b.items.length - a.items.length || a.titulo.localeCompare(b.titulo));
+}
+
+// How many sessions share each folder (empty and the home folder do not count: those are not a project).
+export function cuentaPorCarpeta(items, home = '') {
+  const n = new Map();
+  for (const i of items) {
+    const k = String(i.carpeta || '').replace(/\/+$/, '');
+    if (!k || k === String(home).replace(/\/+$/, '')) continue;
+    n.set(k, (n.get(k) || 0) + 1);
+  }
+  return n;
+}
+
+// "Finished and you have not looked yet": a session that went from working (or needs you) to ready stays marked until
+// you open it or it starts working again. `previo` and `sinVer` are kept by the caller between calls.
+export function marcarSinVer(items, previo, sinVer) {
+  for (const i of items) {
+    const antes = previo.get(i.id);
+    if (i.estado === 'listo' && (antes === 'trabajando' || antes === 'necesita')) sinVer.add(i.id);
+    else if (i.estado !== 'listo') sinVer.delete(i.id);
+    previo.set(i.id, i.estado);
+  }
+  const vivos = new Set(items.map((i) => i.id));
+  for (const id of [...previo.keys()]) if (!vivos.has(id)) { previo.delete(id); sinVer.delete(id); }
+  return sinVer;
+}
+
 // Last non-empty line of a text (the hook message or the end of the terminal).
 export function ultimaLinea(texto) {
   const l = String(texto || '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean);

@@ -3,7 +3,7 @@
 import { h, base, corta } from './dom.js';
 import { icono, fichaAgente } from './iconos.js';
 import { S, duracion } from './strings.js';
-import { agruparMapa, ultimaLinea } from './missionmap-core.js';
+import { agruparMapa, agruparPorCarpeta, cuentaPorCarpeta, marcarSinVer, ultimaLinea } from './missionmap-core.js';
 import { COLORES_EQUIPO } from './teams-core.js';
 import { textoDisparador, textoVueltas } from './loops-core.js';
 
@@ -34,11 +34,17 @@ function mensajeDe(c) {
 
 export function crearMapa({ consolas, espacios, equipos, home, alIr, loops = null, externas = null, alOrdenar = null }) {
   let abierto = false, reloj = 0, filtro = '';
+  let porCarpeta = false; try { porCarpeta = localStorage.getItem('paddock-mapa-carpeta') === '1'; } catch {}
+  const previo = new Map(), sinVer = new Set();
+  let porCarpetaN = new Map();
+  const vista = h('button', { class: 'boton chico mapa-vista', on: { click: () => { porCarpeta = !porCarpeta; try { localStorage.setItem('paddock-mapa-carpeta', porCarpeta ? '1' : '0'); } catch {} pintarVista(); firma = ''; pintar(); } } });
+  function pintarVista() { vista.textContent = porCarpeta ? S.mapa.porEstado : S.mapa.porCarpeta; vista.title = porCarpeta ? S.mapa.porEstadoTitulo : S.mapa.porCarpetaTitulo; }
+  pintarVista();
   const campo = h('input', { class: 'mapa-filtro', type: 'search', placeholder: S.mapa.filtro, spellcheck: 'false', autocomplete: 'off', 'aria-label': S.mapa.filtroAria });
   const total = h('span', { class: 'guardado ver mapa-total' });
   const cuerpo = h('div', { class: 'mapa-cuerpo' });
   const el = h('aside', { class: 'mapa', role: 'dialog', 'aria-label': S.mapa.titulo, hidden: true },
-    h('header', {}, h('b', {}, S.mapa.titulo), total, h('span', { class: 'hueco' }),
+    h('header', {}, h('b', {}, S.mapa.titulo), total, h('span', { class: 'hueco' }), vista,
       alOrdenar ? h('button', { class: 'boton chico mapa-ordenar', title: S.mapa.ordenarTitulo, on: { click: () => alOrdenar() } }, icono('presets', 13), S.mapa.ordenar) : '',
       h('button', { class: 'b-icono', title: S.mapa.cerrar, 'aria-label': S.mapa.cerrar, on: { click: () => cerrar() } }, icono('cerrar', 15))),
     h('div', { class: 'mapa-buscar' }, campo), cuerpo);
@@ -49,20 +55,28 @@ export function crearMapa({ consolas, espacios, equipos, home, alIr, loops = nul
   function items({ mensajes = true } = {}) {
     const eqPorId = new Map(espacios.todosLosEquipos().map((q) => [q.id, q]));
     const fuera = externas ? externas.paraMapa().map((i) => ({ ...i, pedido: pedidoDe(i.c), espacio: (espacios.porId(i.espacioId) || { nombre: '' }).nombre, externa: true })) : [];
-    return [...consolas.ordenadas().map((c) => ({
+    const todos = [...consolas.ordenadas().map((c) => ({
       id: c.id, nombre: c.nombre, agente: c.agente.nombre, carpeta: c.cwd || '', rol: c.rol || '',
       equipo: c.equipo && eqPorId.get(c.equipo) ? eqPorId.get(c.equipo).nombre : '', equipoColor: c.equipo && eqPorId.get(c.equipo) ? eqPorId.get(c.equipo).color : -1,
       espacio: (espacios.porId(c.espacio) || { nombre: '' }).nombre, estado: c.estado, desde: c.desde, mensaje: mensajes ? mensajeDe(c) : '', pedido: mensajes ? pedidoDe(c) : '', c,
     })), ...fuera];
+    marcarSinVer(todos, previo, sinVer);
+    for (const i of todos) i.sinVer = sinVer.has(i.id);
+    return todos;
   }
-  const grupos = () => agruparMapa(items(), filtro);
+  const visto = (id) => sinVer.delete(id);
+  const agrupar = (xs) => (porCarpeta ? agruparPorCarpeta(xs, filtro) : agruparMapa(xs, filtro));
+  const grupos = () => agrupar(items());
 
   function fila(i, ahora) {
     const sub = [i.agente + (i.rol ? ` · ${i.rol}` : ''), base(i.carpeta) || '/', espacios.lista.length > 1 ? i.espacio : ''].filter(Boolean).join(' · ');
-    return h('button', { class: 'mapa-fila' + (i.externa ? ' externa' : ''), 'data-id': String(i.id), 'data-estado': i.estado, title: `${S.mapa.ir(i.nombre)} — ${corta(i.carpeta, home)}`, on: { click: () => alIr(i.c) } },
+    const juntas = porCarpetaN.get(String(i.carpeta || '').replace(/\/+$/, '')) || 0;
+    return h('button', { class: 'mapa-fila' + (i.externa ? ' externa' : '') + (i.sinVer ? ' sin-ver' : ''), 'data-id': String(i.id), 'data-estado': i.estado, title: `${S.mapa.ir(i.nombre)} — ${corta(i.carpeta, home)}`, on: { click: () => { visto(i.id); firma = ''; alIr(i.c); } } },
       fichaAgente(i.c.agente, 20),
       h('span', { class: 'mapa-txt' },
         h('span', { class: 'mapa-l1' }, h('b', {}, i.nombre),
+          i.sinVer ? h('span', { class: 'mapa-sinver', title: S.mapa.sinVerTitulo }, S.mapa.sinVer) : '',
+          juntas > 1 ? h('span', { class: 'mapa-juntas', title: S.mapa.juntasTitulo(juntas) }, S.mapa.juntas(juntas)) : '',
           i.equipo ? h('span', { class: 'mapa-eq', style: { '--eq': COLORES_EQUIPO[i.equipoColor % COLORES_EQUIPO.length][0] } }, h('i'), i.equipo) : '',
           h('span', { class: 'hueco' }), h('time', {}, duracion(ahora - i.desde))),
         h('small', { class: 'mapa-l2' }, sub),
@@ -92,11 +106,12 @@ export function crearMapa({ consolas, espacios, equipos, home, alIr, loops = nul
   let firma = '';
   function pintar() {
     if (!abierto) return;
-    const ahora = Date.now(), todos = items(), gs = agruparMapa(todos, filtro);
+    const ahora = Date.now(), todos = items(), gs = agrupar(todos);
+    porCarpetaN = cuentaPorCarpeta(todos, home);
     total.textContent = S.mapa.total(todos.length, espacios.lista.length);
     // Rows are rebuilt only when something changed; otherwise just the "time in state" labels tick (so clicks never get lost).
     const ls = filasLoops();
-    const f = JSON.stringify([filtro, ls.map(({ l, c }) => [l.id, l.estado, l.fase, l.vueltas, l.tope, l.motivo, l.ultimoObjetivo, c ? c.nombre : '']), gs.map((g) => g.items.map((i) => [i.id, i.estado, i.nombre, i.rol, i.equipo, i.espacio, i.mensaje, i.pedido, i.carpeta]))]);
+    const f = JSON.stringify([filtro, porCarpeta, ls.map(({ l, c }) => [l.id, l.estado, l.fase, l.vueltas, l.tope, l.motivo, l.ultimoObjetivo, c ? c.nombre : '']), gs.map((g) => g.items.map((i) => [i.id, i.estado, i.nombre, i.rol, i.equipo, i.espacio, i.mensaje, i.pedido, i.carpeta, i.sinVer, porCarpetaN.get(String(i.carpeta || '').replace(/\/+$/, '')) || 0]))]);
     if (f === firma) { for (const g of gs) for (const i of g.items) { const t = cuerpo.querySelector(`.mapa-fila[data-id="${i.id}"] time`); if (t) t.textContent = duracion(ahora - i.desde); } return; }
     firma = f;
     const seccionLoops = ls.length ? h('section', { class: 'mapa-grupo mapa-loops', 'data-grupo': 'loops' },
@@ -104,7 +119,7 @@ export function crearMapa({ consolas, espacios, equipos, home, alIr, loops = nul
     if (!todos.length) cuerpo.replaceChildren(seccionLoops, h('p', { class: 'mapa-vacio' }, S.mapa.vacio));
     else if (!gs.length) cuerpo.replaceChildren(seccionLoops, h('p', { class: 'mapa-vacio' }, S.mapa.sinResultados));
     else cuerpo.replaceChildren(seccionLoops, ...gs.map((g) => h('section', { class: 'mapa-grupo', 'data-grupo': g.clave },
-      h('div', { class: 'mapa-grupo-t' }, h('i', { class: 'mapa-punto' }), h('span', {}, g.titulo), h('em', {}, String(g.items.length))),
+      h('div', { class: 'mapa-grupo-t', title: g.carpeta ? corta(g.carpeta, home) : '' }, h('i', { class: 'mapa-punto' }), h('span', {}, g.titulo), h('em', {}, String(g.items.length))),
       ...g.items.map((i) => fila(i, ahora)))));
   }
   // The filter keeps its focus while rows are redrawn: only the body is replaced.
@@ -125,6 +140,8 @@ export function crearMapa({ consolas, espacios, equipos, home, alIr, loops = nul
   }
   return {
     abrir, cerrar, alternar: () => (abierto ? cerrar() : abrir()), refrescar: pintar, grupos, items,
+    // Called when you open a session some other way (its card), so it stops showing as finished-unread.
+    marcarVisto: (id) => { if (sinVer.delete(id)) firma = ''; },
     enfocarFiltro: () => campo.focus(),
     get abierto() { return abierto; },
   };

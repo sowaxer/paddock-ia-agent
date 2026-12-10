@@ -4,7 +4,7 @@ import assert from 'node:assert';
 import { crearEspacios, MAX_ESPACIOS } from '../renderer/js/workspaces-core.js';
 import { presetsIntegrados, acomodar, huecosDeConsolas, hayChoque, tocaLaNube } from '../renderer/js/presets-core.js';
 import { marcoEquipo, contarEstados, moverCajas, idsEnRect, agruparEn, desagrupar, podarEquipos, nombreEquipoLibre, nombreUnico, colorLibre, COLORES_EQUIPO } from '../renderer/js/teams-core.js';
-import { agruparMapa, coincide, ultimaLinea } from '../renderer/js/missionmap-core.js';
+import { agruparMapa, agruparPorCarpeta, cuentaPorCarpeta, marcarSinVer, coincide, ultimaLinea } from '../renderer/js/missionmap-core.js';
 import { parsearOrden, filtrarNombres } from '../renderer/js/menciones.js';
 import { CENTRO, TAM, solapan } from '../renderer/js/geometria.js';
 import { duracion, S } from '../renderer/js/strings.js';
@@ -171,4 +171,25 @@ test('mission map: last line and elapsed time', () => {
 });
 test('geometry sanity: the cloud zone does not overlap a standard console next to it', () => {
   assert.ok(!solapan({ x: CENTRO.x - 28 - TAM.w, y: -186, w: TAM.w, h: TAM.h }, CENTRO));
+});
+
+test('mission map: finished-unread mark, sessions sharing a folder, grouping by project', () => {
+  const it = (id, estado, carpeta, desde = 0) => ({ id, nombre: 'S' + id, agente: 'Claude', carpeta, estado, desde });
+  const previo = new Map(), sinVer = new Set();
+  marcarSinVer([it(1, 'trabajando', '/p/a'), it(2, 'listo', '/p/a')], previo, sinVer);
+  assert.deepStrictEqual([...sinVer], [], 'nothing is marked on the first look');
+  marcarSinVer([it(1, 'listo', '/p/a'), it(2, 'listo', '/p/a')], previo, sinVer);
+  assert.deepStrictEqual([...sinVer], [1], 'working → ready is marked; ready all along is not');
+  marcarSinVer([it(1, 'trabajando', '/p/a')], previo, sinVer);
+  assert.deepStrictEqual([...sinVer], [], 'working again clears it');
+  marcarSinVer([it(1, 'listo', '/p/a')], previo, sinVer);
+  marcarSinVer([], previo, sinVer);
+  assert.strictEqual(sinVer.size + previo.size, 0, 'a closed session is forgotten');
+
+  const n = cuentaPorCarpeta([it(1, 'listo', '/p/a'), it(2, 'listo', '/p/a/'), it(3, 'listo', '/casa/u'), it(4, 'listo', '/casa/u'), it(5, 'listo', '')], '/casa/u');
+  assert.strictEqual(n.get('/p/a'), 2); assert.strictEqual(n.has('/casa/u'), false); assert.strictEqual(n.size, 1);
+
+  const g = agruparPorCarpeta([it(1, 'listo', '/p/b'), it(2, 'listo', '/p/a'), it(3, 'trabajando', '/p/a', 5), it(4, 'necesita', '/p/a', 9)]);
+  assert.deepStrictEqual(g.map((x) => [x.titulo, x.items.map((i) => i.id)]), [['a', [4, 3, 2]], ['b', [1]]]);
+  assert.deepStrictEqual(agruparPorCarpeta([it(1, 'listo', '/p/b'), it(2, 'listo', '/p/a')], 'b').map((x) => x.titulo), ['b']);
 });

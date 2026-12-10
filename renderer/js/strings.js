@@ -563,7 +563,10 @@ export const S = {
     grupos: { necesita: 'Needs you', trabajando: 'Working', pausada: 'Paused', listo: 'Ready', detenida: 'Stopped' },
     vacio: 'No consoles yet. Press Ctrl+T to open one.', sinResultados: 'No console matches the filter.',
     total: (n, e) => `${n} ${plural(n, 'console', 'consoles')} · ${e} ${plural(e, 'space', 'spaces')}`,
-    sinMensaje: 'No message yet', libre: 'Free, no task yet', pedido: 'Asked: ', ahora: 'Now: ', ir: (n) => `Go to ${n}`,
+    sinMensaje: 'No message yet', libre: 'Free, no task yet',
+    sinVer: 'Done', sinVerTitulo: 'Finished while you were away. Open it to clear the mark.',
+    juntas: (n) => `${n} in this folder`, juntasTitulo: (n) => `${n} sessions work in this same folder: they can step on each other's changes`,
+    porCarpeta: 'By project', porCarpetaTitulo: 'Group sessions by folder', porEstado: 'By state', porEstadoTitulo: 'Group sessions by state', pedido: 'Asked: ', ahora: 'Now: ', ir: (n) => `Go to ${n}`,
     ordenar: 'Sort', ordenarTitulo: 'Sort the cards of this space by state (S)',
   },
 
