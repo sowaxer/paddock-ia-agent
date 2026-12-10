@@ -8,7 +8,7 @@ export function etiquetaEstado(x) {
   if (x.fin) return S.externas.estado.terminada;
   if (x.tipo === 'shell') return S.externas.estado.shell;
   if (x.tipo === 'app') return x.ventana && x.ventana.oculta ? S.externas.estado.appOculta : S.externas.estado.app;
-  if (x.tipo === 'pendiente') return S.externas.estado.pendiente;
+  if (x.tipo === 'pendiente') return x.confiar ? S.externas.estado.confiar : S.externas.estado.pendiente;
   if (x.estado === 'necesita') return S.externas.estado.necesita(x.necesita);
   return S.externas.estado[x.estado] || S.externas.estado.listo;
 }
@@ -28,7 +28,7 @@ export function siguienteNecesita(cands, ultimoOrden = 0) {
 export function nuevasQueNecesitan(antes, ahora) {
   if (antes === null) return [];
   const previo = new Map(antes.map((x) => [x.id, x.estado]));
-  return ahora.filter((x) => x.estado === 'necesita' && previo.get(x.id) !== 'necesita');
+  return ahora.filter((x) => x.estado === 'necesita' && x.tipo !== 'pendiente' && previo.get(x.id) !== 'necesita');   // a Claude you just opened is not news
 }
 
 // ---------- outside sessions as cards on the board ----------
@@ -106,3 +106,7 @@ export const elegirAlias = (recordado, ocupados) => {
 export const rotuloTarjeta = (nombre, tarea) => (tarea ? `${nombre} · ${tarea}` : nombre);
 // What happens to an order for a card: it needs the paddock-run socket.
 export const puedeRecibir = (c) => !!(c && !c.fin && c.puedeOrdenes && !c.tipo);
+// A starting Claude (pending card) already has its write line: what you write waits on the card and goes once the session is ready.
+export const puedeEscribir = (c) => puedeRecibir(c) || !!(c && !c.fin && c.puedeOrdenes && c.tipo === 'pendiente');
+// Is a message waiting on this card ready to go? The session is real, takes orders and is Ready (not starting, not asking).
+export const listaParaCola = (c) => puedeRecibir(c) && c.estado === 'listo';

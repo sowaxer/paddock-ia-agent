@@ -132,7 +132,22 @@ function respuestaPara(texto) {
 // Sockets of `paddock-run` whose agent has no session file yet (it is starting): a pending card, so a new Claude shows up at once.
 // sockets = pid → path; lista = sessions already listed. Sessions that own a socket get `pendId` (the card is renamed in place on the board).
 const pendIdDe = (ruta) => { const m = /(\d+)\.sock$/.exec(String(ruta)); return m ? `pend-${m[1]}` : ''; };
-function armarPendientes(lista, sockets, { propios = new Set(), clientes = null, proc = '/proc', visto = new Map(), ahora = Date.now(), maxMs = 90000, carpetaDe = () => '', desde = 1 } = {}) {
+// Claude asks "Do you trust the files in this folder?" before it writes its session file: the card says so and lets you answer.
+// Trusted = the folder or one of its parents has hasTrustDialogAccepted in Claude's config (the home folder is never saved there).
+function crearConfianza(archivo) {
+  let mtime = -1, proyectos = {};
+  return (carpeta) => {
+    if (!carpeta) return true;
+    try { const st = fs.statSync(archivo); if (st.mtimeMs !== mtime) { mtime = st.mtimeMs; const j = JSON.parse(fs.readFileSync(archivo, 'utf8')); proyectos = (j && typeof j.projects === 'object' && j.projects) || {}; } } catch { return true; }
+    for (let d = path.resolve(carpeta), i = 0; i < MAX_PASOS; i++) {
+      const p = proyectos[d];
+      if (p && p.hasTrustDialogAccepted === true) return true;
+      const arriba = path.dirname(d); if (arriba === d) break; d = arriba;
+    }
+    return false;
+  };
+}
+function armarPendientes(lista, sockets, { propios = new Set(), clientes = null, proc = '/proc', visto = new Map(), ahora = Date.now(), maxMs = 90000, carpetaDe = () => '', confiada = () => true, desde = 1 } = {}) {
   const tomadas = new Set();
   for (const x of lista) { const r = LR.socketDe(x.pid, sockets, proc); if (r) { tomadas.add(r); x.pendId = pendIdDe(r); } }
   const salida = [];
@@ -140,10 +155,11 @@ function armarPendientes(lista, sockets, { propios = new Set(), clientes = null,
     if (tomadas.has(ruta)) continue;
     if (descendeDe(pid, propios, proc)) continue;
     if (!visto.has(pid)) visto.set(pid, ahora);
-    if (ahora - visto.get(pid) > maxMs) continue;
     const carpeta = carpetaDe(pid) || '';
-    salida.push({ id: pendIdDe(ruta), tipo: 'pendiente', pid, nombre: 'Claude', carpeta, estado: 'trabajando', necesita: null, desde: visto.get(pid), espera: '', tarea: 'Starting…',
-      ventana: clientes ? infoVentana(ventanaDe(pid, clientes, proc)) : null, puedeOrdenes: false });
+    const confiar = !!carpeta && !confiada(carpeta);   // waiting on the trust question: it never times out
+    if (!confiar && ahora - visto.get(pid) > maxMs) continue;
+    salida.push({ id: pendIdDe(ruta), tipo: 'pendiente', pid, nombre: 'Claude', carpeta, estado: confiar ? 'necesita' : 'trabajando', necesita: confiar ? 'confianza' : null, confiar, desde: visto.get(pid), espera: '', tarea: 'Starting…',
+      ventana: clientes ? infoVentana(ventanaDe(pid, clientes, proc)) : null, puedeOrdenes: true });
   }
   for (const pid of [...visto.keys()]) if (!sockets.has(pid)) visto.delete(pid);
   salida.sort((a, b) => a.pid - b.pid);
@@ -162,6 +178,7 @@ function crearExternas({ dirClaude = process.env.PADDOCK_CLAUDE_DIR || process.e
   const dir = path.join(dirClaude, 'sessions'), cache = new Map();
   const esAgente = (x) => !x.tipo;
   const tails = new Map(), vistas = new Map();   // id → { t, ruta, buscadoMs } / id → firma of the last view sent
+  const confiada = crearConfianza(process.env.CLAUDE_CONFIG_DIR ? path.join(dirClaude, '.claude.json') : path.join(path.dirname(dirClaude), '.claude.json'));
   const pendVisto = new Map(), proyectos = new Map();   // pending sockets: pid → first seen · folder → project (git root)
   let lista = [], firma = '', clientes = null, clientesMs = 0, pidsAntes = '', reloj = null, ocupado = false;
 
@@ -186,7 +203,7 @@ function crearExternas({ dirClaude = process.env.PADDOCK_CLAUDE_DIR || process.e
         const proyecto = (c) => { if (!c) return ''; if (!proyectos.has(c)) { if (proyectos.size > 500) proyectos.clear(); proyectos.set(c, TM.proyectoDe(c)); } return proyectos.get(c); };
         for (const x of ag) x.proyecto = proyecto(x.carpeta);
         const carpetaPid = (pid) => { try { return fs.readlinkSync(`${proc}/${pid}/cwd`); } catch { return ''; } };
-        const pend = armarPendientes(ag, sockets, { propios: raices, clientes, proc, visto: pendVisto, ahora: ahora(), carpetaDe: carpetaPid, desde: ag.length + 1 });
+        const pend = armarPendientes(ag, sockets, { propios: raices, clientes, proc, visto: pendVisto, ahora: ahora(), carpetaDe: carpetaPid, confiada, desde: ag.length + 1 });
         for (const x of pend) x.proyecto = proyecto(x.carpeta);
         const previas = [...ag, ...pend];
         let sh = [];
@@ -246,6 +263,7 @@ function crearExternas({ dirClaude = process.env.PADDOCK_CLAUDE_DIR || process.e
     const t = String(texto == null ? '' : texto);
     if (!t || t.length > 100000) return { ok: false, error: 'The text is empty or too long.' };
     // An order to a session that "needs you" is an answer: 1-9 / y / n go as one key, anything else as text + Enter.
+    if (x.tipo === 'pendiente' && !(tipo === 'keys' && x.confiar && t === '\r')) return { ok: false, error: 'Claude is still starting.' };   // only "trust this folder" (Enter) goes now
     if (tipo !== 'keys' && x.estado === 'necesita') {
       const r = respuestaPara(t);
       const e = await LR.enviar(ruta, r.tipo === 'keys' ? { type: 'keys', data: r.dato } : { type: 'text', text: r.dato });
@@ -258,4 +276,4 @@ function crearExternas({ dirClaude = process.env.PADDOCK_CLAUDE_DIR || process.e
   return { tick, iniciar, parar, vistaDe, enviarOrden, lista: () => lista, porId: (id) => lista.find((x) => x.id === id) || null, porNumero: (n) => lista.find((x) => x.n === n) || null };
 }
 
-module.exports = { respuestaPara, armarPendientes, pendIdDe, tipoPedido, estadoSesion, leerStat, procesoVivo, cadena, descendeDe, ventanaDe, infoVentana, leerSesiones, armarLista, proximaQueNecesita, crearExternas };
+module.exports = { respuestaPara, crearConfianza, armarPendientes, pendIdDe, tipoPedido, estadoSesion, leerStat, procesoVivo, cadena, descendeDe, ventanaDe, infoVentana, leerSesiones, armarLista, proximaQueNecesita, crearExternas };

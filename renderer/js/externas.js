@@ -12,7 +12,7 @@ import { confirmar } from './dialogo.js';
 import { pedidoDe } from './missionmap.js';
 import { desdeEstado } from './prioridad-core.js';
 import { cableNube, nombreLibre, MIN } from './geometria.js';
-import { etiquetaEstado, nuevasQueNecesitan, reconciliar, cajaParaTarjeta, estadoTarjeta, numeroTarjeta, elegirAlias, puedeRecibir, esClic, saltaAlSoltar, idEfimero, renombrarPendientes, esAgente, GRACIA_MS } from './externas-core.js';
+import { etiquetaEstado, nuevasQueNecesitan, reconciliar, cajaParaTarjeta, estadoTarjeta, numeroTarjeta, elegirAlias, puedeRecibir, puedeEscribir, listaParaCola, esClic, saltaAlSoltar, idEfimero, renombrarPendientes, esAgente, GRACIA_MS } from './externas-core.js';
 
 const FOCO_ARRIBA = 50;                                      // focus mode: the card starts under the top bar (same as consoles)
 const ZONA = { izq: 92, arriba: 58, der: 16, abajo: 84 };    // rail, top bar and order bar
@@ -53,8 +53,13 @@ export function crearExternasTarjetas({ mundo, cables, tablero, home, ajustes, a
   // A shell / pending card has no live view: its title, its folder and what it is.
   function pintarShell(c) {
     if (c.tipo === 'app') { pintarApp(c); return; }
-    c.vivo.replaceChildren(h('span', { class: 'sh-ico', 'aria-hidden': 'true' }, icono(c.tipo === 'pendiente' ? 'chispa' : 'prompt', 22)), h('div', { class: 'sh-titulo', title: c.titulo }, c.titulo || S.externas.shellEtiqueta), h('div', { class: 'sh-carpeta', title: c.carpeta }, c.carpeta ? corta(c.carpeta, home) : S.externas.sinCarpeta),
-      h('small', { class: 'sh-ayuda' }, c.tipo === 'pendiente' ? S.externas.pendienteAyuda : S.externas.shellAyuda));
+    const pend = c.tipo === 'pendiente';
+    const ayuda = pend && c.confiar ? S.externas.confiarAyuda : pend ? S.externas.pendienteAyuda : S.externas.shellAyuda;
+    // Claude waits on "Do you trust this folder?": answer it from the card (Enter = "Yes, proceed", its first option).
+    const boton = pend && c.confiar && !c.fin ? h('button', { class: 'v-resp si sh-confiar', type: 'button', on: { click: (e) => { e.stopPropagation(); confiar(c); } } }, S.externas.confiarBoton) : '';
+    const cola = pend && c.enCola ? h('div', { class: 'v-u sh-cola' }, h('span', { class: 'v-sig' }, '>'), h('span', { class: 'v-t' }, c.enCola)) : '';
+    c.vivo.replaceChildren(h('span', { class: 'sh-ico', 'aria-hidden': 'true' }, icono(pend ? 'chispa' : 'prompt', 22)), h('div', { class: 'sh-titulo', title: c.titulo }, c.titulo || (pend ? 'Claude' : S.externas.shellEtiqueta)), h('div', { class: 'sh-carpeta', title: c.carpeta }, c.carpeta ? corta(c.carpeta, home) : S.externas.sinCarpeta),
+      h('small', { class: 'sh-ayuda' }, ayuda), boton, cola);
   }
   // An app block: a live picture of its window, refreshed while the card is on screen; its icon until the first one arrives.
   function pintarApp(c) {
@@ -169,6 +174,28 @@ export function crearExternasTarjetas({ mundo, cables, tablero, home, ajustes, a
     if (!r || !r.ok) avisar(S.externas.escribirFallo(r && r.error), 'mal');
   }
 
+  // Trust the folder of a starting Claude (one Enter through paddock-run). Asked once per card.
+  async function confiar(c) {
+    if (!c.confiar || c.confiando) return true;
+    c.confiando = true;
+    const r = await window.paddock.externas.enviar(c.id, '\r', 'keys').catch((e) => ({ ok: false, error: String((e && e.message) || e) }));
+    if (!r || !r.ok) { c.confiando = false; avisar(S.externas.escribirFallo(r && r.error), 'mal'); return false; }
+    c.confiar = false; pintarEstado(c); pintarShell(c);
+    return true;
+  }
+  // A message written while Claude was starting: it goes once the session is Ready (a short pause so its prompt is listening).
+  function vaciarCola(c) {
+    if (!c.enCola || c.colaReloj || !listaParaCola(c)) return;
+    c.colaReloj = setTimeout(async () => {
+      c.colaReloj = null;
+      if (!c.enCola || !listaParaCola(c)) return;
+      const texto = c.enCola; c.enCola = '';
+      const r = await window.paddock.externas.enviar(c.id, texto).catch((e) => ({ ok: false, error: String((e && e.message) || e) }));
+      if (r && r.ok) avisar(S.externas.colaEnviada(c.nombre), '', 2200);
+      else { if (!c.escEl.value.trim()) { c.escEl.value = texto; ajustarAlto(c); } avisar(S.externas.escribirFallo(r && r.error), 'mal'); }
+    }, 700);
+  }
+
   // ---------- the chip, the header and the state ----------
   function pintarEstado(c) {
     const e = estadoTarjeta(c, c.fin);
@@ -188,8 +215,10 @@ export function crearExternasTarjetas({ mundo, cables, tablero, home, ajustes, a
     else { c.tareaEl.textContent = c.tarea && c.tipo !== 'pendiente' ? '· ' + c.tarea : ''; c.tareaEl.title = c.tarea || ''; c.tareaEl.hidden = !c.tarea || c.tipo === 'pendiente'; }
     c.el.setAttribute('aria-label', `${c.tipo === 'shell' ? (c.titulo || S.externas.shellEtiqueta) : c.nombre} · ${etiquetaEstado(c)}`);
     c.fuera.hidden = !!c.tipo; c.el.classList.toggle('sin-vista', !!c.tipo); c.el.dataset.tipo = c.tipo || 'claude';
-    c.ordEl.hidden = !puedeRecibir(c); c.roEl.hidden = !!c.tipo || puedeRecibir(c) || !!c.fin; c.el.classList.toggle('con-ordenes', puedeRecibir(c));
-    c.lineaEl.hidden = !puedeRecibir(c); c.escEl.setAttribute('aria-label', S.externas.escribirAria(c.nombre));
+    c.ordEl.hidden = !puedeRecibir(c); c.roEl.hidden = !!c.tipo || puedeRecibir(c) || !!c.fin;
+    c.lineaEl.hidden = !puedeEscribir(c); c.escEl.setAttribute('aria-label', S.externas.escribirAria(c.nombre));
+    c.escEl.placeholder = c.tipo === 'pendiente' && c.confiar ? S.externas.confiarEscribir : S.externas.escribir;
+    c.el.classList.toggle('con-ordenes', puedeEscribir(c));
     c.sub.textContent = c.tipo === 'app' ? '' : base(c.carpeta) || '/'; c.sub.title = c.tipo === 'app' ? '' : corta(c.carpeta, home);
     c.el.title = '';
     dibujarCable(c);
@@ -324,7 +353,7 @@ export function crearExternasTarjetas({ mundo, cables, tablero, home, ajustes, a
     const tipo = x.tipo || '';
     const ag = tipo === 'shell' ? { nombre: 'Shell', color: '#8C8279' } : tipo === 'app' ? { nombre: x.nombre || 'App', color: '#6E8FB8' } : (agentes() || []).find((a) => a.id === 'claude') || { nombre: 'Claude Code', color: '#D97757' };
     const nombre = tipo === 'shell' ? (x.titulo || 'Shell') : tipo === 'app' ? (x.nombre || 'App') : tipo ? 'Claude' : elegirAlias(guardada && guardada.nombre, [...usados(), ...tarjetas.filter((t) => !t.tipo).map((t) => t.nombre)]);
-    const c = { id: x.id, n: x.n, tipo, titulo: x.titulo || '', proyecto, nombre, tarea: x.tarea || '', puedeOrdenes: !!x.puedeOrdenes, carpeta: x.carpeta, estado: x.estado, necesita: x.necesita, desde: tipo ? x.desde : desdeEstado(null, x), ventana: x.ventana, espera: x.espera || '',
+    const c = { id: x.id, n: x.n, tipo, titulo: x.titulo || '', proyecto, nombre, tarea: x.tarea || '', puedeOrdenes: !!x.puedeOrdenes, carpeta: x.carpeta, estado: x.estado, necesita: x.necesita, desde: tipo ? x.desde : desdeEstado(null, x), ventana: x.ventana, espera: x.espera || '', confiar: !!x.confiar, enCola: '',
       fin: null, fijada: !!(guardada && guardada.fija && tipo), caja, espacio, antes: null, vistaAntes: null, total: false, vista: null, pegado: true, agente: ag, yendo: false };
     c.equipo = (guardada && guardada.equipo) || null;   // team (group) this card belongs to, saved with the board
     c.numEl = h('span', { class: 'num-cab', hidden: true });
@@ -382,6 +411,13 @@ export function crearExternasTarjetas({ mundo, cables, tablero, home, ajustes, a
       e.preventDefault(); e.stopPropagation();
       const texto = c.escEl.value.trim();
       if (!texto || c.escEl.disabled) return;
+      if (c.tipo === 'pendiente') {   // still starting: trust the folder if it asks, keep the message on the card until Claude is ready
+        if (c.confiar && !(await confiar(c))) return;
+        c.enCola = c.enCola ? c.enCola + '\n' + texto : texto;
+        if (c.hist[c.hist.length - 1] !== texto) c.hist.push(texto);
+        c.escEl.value = ''; ajustarAlto(c); pintarShell(c); avisar(S.externas.enEsperaCola(c.nombre), '', 2600);
+        return;
+      }
       c.escEl.disabled = true;
       const r = await window.paddock.externas.enviar(c.id, texto).catch((er) => ({ ok: false, error: String((er && er.message) || er) }));
       c.escEl.disabled = false;
@@ -484,7 +520,9 @@ export function crearExternasTarjetas({ mundo, cables, tablero, home, ajustes, a
       if (!c) continue;
       if (c.fin) { c.fin = null; c.el.classList.remove('terminada'); }   // the same session came back
       Object.assign(c, { n: x.n, titulo: x.titulo || '', proyecto: x.proyecto || x.carpeta || c.proyecto, tarea: x.tarea || '', puedeOrdenes: !!x.puedeOrdenes, carpeta: x.carpeta, estado: x.estado, necesita: x.necesita, desde: x.tipo ? x.desde : desdeEstado(c, x), ventana: x.ventana, espera: x.espera || '' });
+      if (x.tipo === 'pendiente') { if (!x.confiar) c.confiando = false; c.confiar = !!x.confiar && !c.confiando; }
       pintarEstado(c); if (c.tipo) pintarShell(c); else if (c.vista) { c.vista.pedido = c.vista.pedido && x.estado === 'necesita' ? c.vista.pedido : null; pintarVista(c); }
+      vaciarCola(c);
     }
     for (const x of r.nuevas) crear(x);
     for (const id of r.terminan) { const c = porId(id); if (c && c.tipo) { quitar(c); continue; }   // its window closed: a shell / pending card just goes
