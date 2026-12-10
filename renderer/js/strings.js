@@ -591,6 +591,7 @@ export const S = {
 
   // ---- orchestrator, header menu, relay, forward, loops
   repo: {
+    choque: (f) => `SAME FILE · ${f}`, choqueVarios: (fs) => `SAME FILES · ${fs.slice(0, 2).join(', ')}${fs.length > 2 ? ` +${fs.length - 2}` : ''}`,
     insignia: (n) => `${n} in repo`,
     titulo: (repo, otras, fuera) => `Same repo (${repo}): ${[...otras, ...(fuera ? [`${fuera} outside Paddock`] : [])].join(', ')}`,
   },
@@ -750,6 +751,7 @@ export const S = {
   },
   // ---- Preview cards: a page served on this computer (a dev server), linked to a console
   vista: {
+    auto: (n, u) => `${n} started ${u.replace(/^https?:\/\//, '').replace(/\/$/, '')}: its page opened inside the group`,
     nombre: 'Preview', direccion: 'Address of a page on this computer, or an .html file', ph: 'localhost:5173 or ~/site/index.html',
     atras: 'Back', recargar: 'Reload', fuera: 'Open in the browser', inspector: 'Inspector (DevTools)', opciones: 'Options',
     vacia: 'Type a localhost address or open an .html file', vaciaSub: 'Pages served on this computer (localhost, 127.0.0.1 or [::1], any port) or local .html files.',

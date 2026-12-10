@@ -180,7 +180,8 @@ export function crearVistasUi({ refs, nodos, visible, borrar, guardar = () => {}
 // or a local .html file (file:///…/index.html, /…/index.html) that exists, a small action appears among its header badges.
 // Nothing opens by itself. One action per console, for the newest address; × hides it until a different address is printed.
 // abrir(c, url) opens or reuses the preview linked to that console; comprobar(texto) → the file:// URL when the file exists, or ''.
-export function crearOfertas({ abrir, yaMostrada = () => false, comprobar = async () => '' }) {
+// autoAbrir(c, url) → true: open it right away instead of offering (a console inside a team: its page joins the team by itself).
+export function crearOfertas({ abrir, yaMostrada = () => false, comprobar = async () => '', autoAbrir = () => false }) {
   const estado = new Map();   // console id → { detector, visto (last thing found), url (offered or dismissed), el }
   function quitar(c) { const e = estado.get(c.id); if (e && e.el) { e.el.remove(); e.el = null; } }
   function alDatos(c, chunk) {
@@ -196,7 +197,9 @@ export function crearOfertas({ abrir, yaMostrada = () => false, comprobar = asyn
     if (url === e.url) return;
     e.url = url;
     quitar(c);
-    if (yaMostrada(c, url) || !c.insignias) return;
+    if (yaMostrada(c, url)) return;
+    if (autoAbrir(c, url)) { abrir(c, url, { auto: true }); return; }
+    if (!c.insignias) return;
     const etiqueta = (() => { try { const x = new URL(url); if (x.protocol === 'file:') return decodeURIComponent(x.pathname.split('/').pop()); return x.port ? `:${x.port}` : x.hostname; } catch { return ''; } })();
     e.el = h('span', { class: 'insignia-cab vista-oferta', title: S.vista.abrirDe(url) },
       h('button', { class: 'ib-abrir', type: 'button', 'aria-label': S.vista.abrirDe(url), on: { click: (ev) => { ev.stopPropagation(); quitar(c); abrir(c, url); } } },

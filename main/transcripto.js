@@ -12,6 +12,8 @@ const INICIO_BYTES = 192 * 1024;   // first read: the end of the file
 const MAX_LECTURA = 2 * 1024 * 1024; // most bytes read in one pass (a huge jump skips ahead)
 const MAX_LINEA = 1024 * 1024;     // a longer line (image data, a huge tool result) is skipped
 const MAX_PENDIENTES = 64;
+const MAX_EDITADOS = 40;          // files a session edited, newest kept (to warn when two sessions touch the same file)
+const EDITORES = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
 
 const corto = (s, n) => { s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); return s.length <= n ? s : s.slice(0, n - 1) + '…'; };
 const recorte = (s, n) => { s = String(s == null ? '' : s).replace(/\r/g, '').replace(/[ \t]+$/gm, '').trim(); return s.length <= n ? s : s.slice(0, n - 1) + '…'; };
@@ -39,7 +41,7 @@ function textoPrompt(e) {
 }
 
 function nuevoTail() {
-  return { entradas: [], pendientes: new Map(), rev: 0, pos: 0, ino: null, resto: '', ruta: '', lecturas: 0, tituloUsuario: '', tituloIA: '', ultimoPrompt: '', ctx: 0, ctxMax: 0 };
+  return { entradas: [], pendientes: new Map(), rev: 0, pos: 0, ino: null, resto: '', ruta: '', lecturas: 0, editados: new Map(), tituloUsuario: '', tituloIA: '', ultimoPrompt: '', ctx: 0, ctxMax: 0 };
 }
 function empujar(t, e) { t.entradas.push(e); if (t.entradas.length > MAX_ENTRADAS) t.entradas.splice(0, t.entradas.length - MAX_ENTRADAS); t.rev++; }
 
@@ -80,6 +82,12 @@ function aplicar(t, e) {
       const entrada = { k: 'h', t: resumenHerramienta(b.name, b.input), id };
       if (b.name === 'AskUserQuestion') entrada.q = true;
       empujar(t, entrada);
+      const ruta = b.input && typeof b.input === 'object' ? b.input.file_path || b.input.notebook_path : '';
+      if (EDITORES.has(b.name) && typeof ruta === 'string' && ruta && ruta.length < 1024) {
+        const cuando = Date.parse(e.timestamp) || Date.now();
+        t.editados.delete(ruta); t.editados.set(ruta, cuando);
+        if (t.editados.size > MAX_EDITADOS) t.editados.delete(t.editados.keys().next().value);
+      }
       if (id) {
         const inp = b.input && typeof b.input === 'object' ? b.input : {};
         t.pendientes.set(id, { nombre: b.name, resumen: entrada.t, orden: t.rev, ...(b.name === 'AskUserQuestion' ? { preguntas: preguntasDe(inp) } : { detalle: recorte(inp.command || inp.file_path || inp.url || inp.pattern || '', 300) }) });
@@ -134,7 +142,7 @@ function leerNuevo(t, ruta) {
     return t.rev !== antes;
   } catch { return false; } finally { if (fd !== undefined) try { fs.closeSync(fd); } catch {} }
 }
-function reiniciar(t) { t.tituloUsuario = ''; t.tituloIA = ''; t.ultimoPrompt = ''; t.entradas = []; t.pendientes = new Map(); t.pos = 0; t.ino = null; t.resto = ''; t.dec = null; t.lecturas = 0; t.rev++; }
+function reiniciar(t) { t.tituloUsuario = ''; t.tituloIA = ''; t.ultimoPrompt = ''; t.entradas = []; t.pendientes = new Map(); t.pos = 0; t.ino = null; t.resto = ''; t.dec = null; t.lecturas = 0; t.editados = new Map(); t.rev++; }
 
 // Where the transcript of a session lives. The folder name is the cwd with every non-alphanumeric character as "-"; when that
 // guess is wrong, every project folder is looked at once (the answer is cached by the caller).
@@ -206,6 +214,6 @@ function pedido(t, estado) {
 
 // The view sent to the page.
 // ctx: tokens in use; ventana: 200k unless the session has gone past that (then it runs with the 1M window).
-const vista = (t, estado) => ({ rev: t.rev, entradas: t.entradas.map((e) => ({ ...e })), pedido: pedido(t, estado), ...(t.ctx ? { ctx: t.ctx, ventana: t.ctxMax > 200000 ? 1000000 : 200000 } : {}) });
+const vista = (t, estado) => ({ rev: t.rev, entradas: t.entradas.map((e) => ({ ...e })), pedido: pedido(t, estado), editados: [...(t.editados || new Map())], ...(t.ctx ? { ctx: t.ctx, ventana: t.ctxMax > 200000 ? 1000000 : 200000 } : {}) });
 
 module.exports = { palabras, tareaDe, tieneConversacion, MAX_ENTRADAS, INICIO_BYTES, detalle, resumenHerramienta, textoPrompt, nuevoTail, aplicar, aplicarTexto, leerNuevo, rutaTranscripto, pedido, vista, preguntasDe };

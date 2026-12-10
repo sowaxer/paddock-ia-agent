@@ -4,6 +4,7 @@
 // Also owns the <defs> of the #cables layer: the filled port dots every cable ends on (no capsule, no ring).
 import { curva, cableNube, cableEntre } from './geometria.js';
 import { NS } from './dom.js';
+import { S } from './strings.js';
 
 const MAX_NOTAS = 5, CADA_MS = 1500, LINEAS = 40;
 
@@ -88,27 +89,40 @@ export function crearHilos({ cables, consolas, obsidian, paresProyecto = () => [
     for (const p of extra) {
       const num = p.k.replace(/c:/g, '');
       if (!p.a || !p.b || juntosRepo.has(num) || juntosRepo.has(p.k)) continue;
-      juntosRepo.add(p.k);
-      let el = repos.get(p.k);
-      if (!el) { el = trazo(['hilo-repo', 'hilo-repo-chispa', 'hilo-repo-chispa vuelta']); repos.set(p.k, el); }
-      el.d(cableEntre(p.a, p.b).d);
+      // A pair editing the same file gets its own red line (its key changes, so it never reuses the calm one).
+      const k = p.choque && p.choque.length ? `!${p.k}` : p.k;
+      juntosRepo.add(k);
+      let el = repos.get(k);
+      if (!el) { el = p.choque && p.choque.length ? trazo(['hilo-choque', 'hilo-choque-chispa', 'hilo-choque-chispa vuelta'], true) : trazo(['hilo-repo', 'hilo-repo-chispa', 'hilo-repo-chispa vuelta']); repos.set(k, el); }
+      const c = cableEntre(p.a, p.b);
+      el.d(c.d);
+      if (el.txt) el.rotulo({ x: (c.a.x + c.b.x) / 2, y: (c.a.y + c.b.y) / 2 }, p.choque.length > 1 ? S.repo.choqueVarios(p.choque) : S.repo.choque(p.choque[0]));
     }
     for (const [k, el] of repos) if (!juntosRepo.has(k)) { el.g.remove(); repos.delete(k); }
     raf = requestAnimationFrame(dibujar);
   }
   // One line = a group of stacked paths sharing the same d: the base, then spark layers (pathLength 100 for the dash math).
-  function trazo(clases) {
+  function trazo(clases, conRotulo = false) {
     const g = document.createElementNS(NS, 'g'), ps = clases.map((cl, i) => {
       const p = document.createElementNS(NS, 'path'); p.setAttribute('class', cl);
       if (i) { p.setAttribute('pathLength', '100'); p.style.animationDelay = (-Math.random() * 2).toFixed(2) + 's'; }
       g.append(p); return p;
     });
     grupo.append(g);
-    let ultimo = '';
-    return { g, d: (d) => { if (d === ultimo) return; ultimo = d; for (const p of ps) p.setAttribute('d', d); } };
+    let ultimo = '', ultimoTxt = '';
+    // An optional label in the middle of the line (a pill: background rect + text), e.g. "same file: app.js".
+    const txt = conRotulo ? document.createElementNS(NS, 'text') : null, fondo = conRotulo ? document.createElementNS(NS, 'rect') : null;
+    if (txt) { fondo.setAttribute('class', 'hilo-rotulo-fondo'); txt.setAttribute('class', 'hilo-rotulo'); txt.setAttribute('text-anchor', 'middle'); txt.setAttribute('dominant-baseline', 'central'); g.append(fondo, txt); }
+    const rotulo = (pt, t) => {
+      txt.setAttribute('x', pt.x.toFixed(1)); txt.setAttribute('y', pt.y.toFixed(1));
+      if (t !== ultimoTxt) { ultimoTxt = t; txt.textContent = t; }
+      const w = (txt.getComputedTextLength ? txt.getComputedTextLength() : t.length * 7) + 18;
+      for (const [k, v] of [['x', pt.x - w / 2], ['y', pt.y - 12], ['width', w], ['height', 24], ['rx', 3]]) fondo.setAttribute(k, typeof v === 'number' ? v.toFixed(1) : v);
+    };
+    return { g, txt, rotulo, d: (d) => { if (d === ultimo) return; ultimo = d; for (const p of ps) p.setAttribute('d', d); } };
   }
   raf = requestAnimationFrame(dibujar);
-  return { repos: (p) => { parRepo = p || []; }, mismoRepo: () => repos.size, pares: () => pares.size, cuantos: () => trazos.size, usos: () => new Map([...usos].map(([k, v]) => [k, v.notas])), cableNube };
+  return { repos: (p) => { parRepo = p || []; }, mismoRepo: () => repos.size, choques: () => [...repos.keys()].filter((k) => k.startsWith('!')).length, pares: () => pares.size, cuantos: () => trazos.size, usos: () => new Map([...usos].map(([k, v]) => [k, v.notas])), cableNube };
 }
 
 // Port dots: a filled dot where a line meets a card, with a thin cut in the background color so it sits on the border.

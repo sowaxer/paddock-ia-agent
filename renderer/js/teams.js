@@ -5,7 +5,8 @@ import { icono } from './iconos.js';
 import { S } from './strings.js';
 import { ESTADOS } from './estados.js';
 import { COLORES_EQUIPO, marcoEquipo, contarEstados, idsEnRect, nombreEquipoLibre, nombreUnico, colorLibre, agruparEn, desagrupar, podarEquipos } from './teams-core.js';
-import { planAutoGrupos, nombreProyecto, cadena } from './autogrupos-core.js';
+import { planAutoGrupos, nombreProyecto, cadena, juntar, archivosEnComun } from './autogrupos-core.js';
+import { lugarLibre } from './geometria.js';
 
 // puedePodar(): false while the saved board is still being restored (consoles come back one by one, so teams look empty).
 export function crearEquipos({ externas = () => null, nodos = () => null, mundo, tablero, consolas, espacios, alCambiar, alGuardar, puedePodar = () => true }) {
@@ -22,7 +23,8 @@ export function crearEquipos({ externas = () => null, nodos = () => null, mundo,
   const todasExt = () => { const x = externas(); return x ? x.tarjetas() : []; };
   const miembrosExt = (t, espacioId = espacios.activo) => todasExt().filter((c) => c.equipo === t.id && c.espacio === espacioId && !c.fin);
   // Now playing cards (board nodes) that belong to a team: same idea, they move with it and sit inside its frame.
-  const todosNodos = () => { const x = nodos(); return x ? x.lista().filter((n) => n.tipo === 'sonando') : []; };
+  const todosNodos = () => { const x = nodos(); return x ? x.lista().filter((n) => n.tipo === 'sonando' || n.tipo === 'vista') : []; };
+  const nombreNodo = (n) => (n.tipo === 'vista' ? S.vista.nombre : S.equipos.musica);
   const miembrosNodo = (t, espacioId = espacios.activo) => todosNodos().filter((n) => n.equipo === t.id && n.espacio === espacioId);
   const mover = (c, x, y) => {
     if (todasExt().includes(c)) externas().mover(c, x, y);
@@ -174,29 +176,59 @@ export function crearEquipos({ externas = () => null, nodos = () => null, mundo,
         for (const k of s.keys) ponerEquipo(porKey.get(k), null);
         if (s.disolver) {   // ended cards of that team leave it too
           for (const c of todasExt()) if (c.equipo === s.equipo) externas().asignarEquipo(c, null, { auto: true });
+          for (const n of todosNodos()) if (n.equipo === s.equipo) nodos().asignarEquipo(n, null);
           const i = esp.equipos.findIndex((e) => e.id === s.equipo); if (i >= 0) esp.equipos.splice(i, 1);
         }
         cambio = true;
       }
-      for (const a of plan.asignar) { for (const k of a.keys) ponerEquipo(porKey.get(k), a.equipo); cambio = true; }
+      for (const a of plan.asignar) {
+        const ya = ms.filter((m) => m.equipo === a.equipo).map((m) => m.c.caja);
+        for (const k of a.keys) ponerEquipo(porKey.get(k), a.equipo);
+        juntarEn(esp.id, ya, a.keys.map((k) => porKey.get(k)));
+        cambio = true;
+      }
       for (const n of plan.crear) {
         const eq = { id: espacios.nuevoEquipoId(), nombre: nombreUnico(nombresUsados(), nombreProyecto(n.proyecto).slice(0, 20)), color: colorLibre(esp.equipos), auto: true, proyecto: n.proyecto };
         esp.equipos.push(eq);
         for (const k of n.keys) ponerEquipo(porKey.get(k), eq.id);
+        const [primero, ...resto] = n.keys.map((k) => porKey.get(k));
+        juntarEn(esp.id, [primero.c.caja], resto);
         cambio = true;
       }
     }
     if (cambio) { alCambiarSuave(); alGuardar(); }
   }
+  // A team that just formed (or grew) is gathered: members far from it move next to it, on free spots. Only then: afterwards the
+  // user places them where they like. fijos = boxes of the team that stay; ms = agents to bring closer.
+  function juntarEn(espacioId, fijos, ms) {
+    const mover = ms.filter(Boolean), quien = new Set(mover.map((m) => m.c));
+    const ocupadas = [...consolas.delEspacio(espacioId), ...todasExt().filter((c) => c.espacio === espacioId && !c.fin), ...(nodos() ? nodos().lista().filter((n) => n.espacio === espacioId && n.caja) : [])]
+      .filter((c) => !quien.has(c) && !fijos.includes(c.caja)).map((c) => c.antes || c.caja);
+    for (const p of juntar({ fijos, moviles: mover.map((m) => ({ key: m.key, caja: m.c.caja })), ocupadas, libre: lugarLibre })) {
+      const m = mover.find((x) => x.key === p.key);
+      if (m.ext) { externas().mover(m.c, p.x, p.y); m.c.fijada = false; }   // moved by the team, not pinned: it still goes when its session ends
+      else consolas.mover(m.c, p.x, p.y);
+    }
+  }
   // Lines between the members of each automatic team of the active workspace: [{ k, a: caja, b: caja }].
   function lineasAuto() {
     const out = [];
+    const ahora = Date.now();
     for (const t of actual().equipos) {
+      const items = [...miembros(t).filter((c) => consolas.visible(c)).map((c) => ({ key: 'c:' + c.id, caja: c.caja, editados: null })),
+        ...miembrosExt(t).filter((c) => externas().visible(c)).map((c) => ({ key: 'x:' + c.id, caja: c.caja, editados: c.vista && c.vista.editados }))];
+      const por = new Map(items.map((i) => [i.key, i])), ya = new Set();
+      // Two members editing the same file: a red line between them with the file name (any team, not only automatic ones).
+      for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
+        const A = items[i], B = items[j];
+        if (!A.editados || !B.editados) continue;
+        const choque = archivosEnComun(A.editados, B.editados, ahora);
+        if (!choque.length) continue;
+        const k = [A.key, B.key].sort().join('|'); ya.add(k);
+        out.push({ k, a: A.caja, b: B.caja, choque });
+      }
       if (!t.auto) continue;
-      const items = [...miembros(t).filter((c) => consolas.visible(c)).map((c) => ({ key: 'c:' + c.id, caja: c.caja })),
-        ...miembrosExt(t).filter((c) => externas().visible(c)).map((c) => ({ key: 'x:' + c.id, caja: c.caja }))];
-      const caja = new Map(items.map((i) => [i.key, i.caja]));
-      for (const [a, b] of cadena(items)) out.push({ k: `${a}|${b}`, a: caja.get(a), b: caja.get(b) });
+      for (const [a, b] of cadena(items)) { const k = [a, b].sort().join('|'); if (!ya.has(k)) out.push({ k, a: por.get(a).caja, b: por.get(b).caja }); }
     }
     return out;
   }
@@ -282,8 +314,8 @@ export function crearEquipos({ externas = () => null, nodos = () => null, mundo,
       item(S.equipos.seleccionarMiembros, 'puntero', () => seleccionar(miembros(t).map((c) => c.id), false)),
       ...libres.map((c) => item(S.equipos.anadir(c.nombre), 'mas', () => asignarExt(c, t.id))),
       ...miembrosExt(t).map((c) => item(S.equipos.quitarDe(c.nombre), 'cerrar', () => { if (t.auto) sueltos.add('x:' + c.id); asignarExt(c, null); })),
-      ...musicas.filter((n) => !n.equipo).map((n) => item(S.equipos.anadir(S.equipos.musica), 'musica', () => asignarNodo(n, t.id))),
-      ...miembrosNodo(t).map((n) => item(S.equipos.quitarDe(S.equipos.musica), 'cerrar', () => asignarNodo(n, null))),
+      ...musicas.filter((n) => !n.equipo).map((n) => item(S.equipos.anadir(nombreNodo(n)), n.tipo === 'vista' ? 'globo' : 'musica', () => asignarNodo(n, t.id))),
+      ...miembrosNodo(t).map((n) => item(S.equipos.quitarDe(nombreNodo(n)), 'cerrar', () => asignarNodo(n, null))),
       item(S.equipos.desagrupar, 'cerrar', () => desagruparEquipo(t.id)),
       cerrarGrupoItem(t));
     document.body.append(menu);

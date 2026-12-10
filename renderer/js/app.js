@@ -35,6 +35,8 @@ import { crearUso } from './uso.js';
 import { crearGit } from './git.js';
 import { crearNodos } from './nodos.js';
 import { crearOfertas } from './vista.js';
+import { urlsLocales } from './vista-core.js';
+import { urlsEnVista } from './autogrupos-core.js';
 import { crearDiagramas } from './diagramas.js';
 import { crearDestino } from './destino.js';
 import { crearMemoria } from './memoria.js';
@@ -612,8 +614,37 @@ document.querySelector('.barra .der').prepend(nodos.sonando.montarMini({ abrir: 
 guia = crearGuiaVacia({ tablero, terminal: () => abrirTerminal(), agente: () => abrirAgente(), vista: () => nodos.vista() });
 diagramas = crearDiagramas({ consolas, nodos, avisar: avisoT4, ver: ensenar });
 // A console printed a local address: "Open preview" on its header (never opens by itself).
-ofertasVista = crearOfertas({ abrir: (c, url) => nodos.vista(url, { consola: c }), yaMostrada: (c, url) => { const n = nodos.vistas.deConsola(c); return !!(n && n.url === url); },
+// A page opened for a console of a team joins that team; inside a team it opens by itself (outside sessions: see autoVistas below).
+const vistaEnEquipo = (c, url, auto = false) => {
+  const r = nodos.vista(url, { consola: c, quieto: auto });
+  if (r && r.nueva && c.equipo) { nodos.asignarEquipo(r.n, c.equipo); if (equipos) equipos.refrescar(); }
+  if (r && r.nueva && auto) avisoT4(S.vista.auto(c.nombre, url), '', 5000);
+  return r;
+};
+ofertasVista = crearOfertas({ abrir: (c, url, o = {}) => vistaEnEquipo(c, url, !!o.auto), autoAbrir: (c) => !!c.equipo, yaMostrada: (c, url) => { const n = nodos.vistas.deConsola(c); return !!(n && n.url === url); },
   comprobar: async (texto) => { const r = await window.paddock.vista.archivo(texto); return r && !r.error ? r.url : ''; } });
+// Outside sessions of a team that mention a new local page (a dev server they started): it opens inside the team by itself.
+// The pages already in a card's history when Paddock first sees it never open (no flood of old servers at start).
+{
+  const vistas = new Map();   // card id → Set of URLs already seen
+  setInterval(() => {
+    if (!externasUi || !nodos) return;
+    const vivas = new Set();
+    for (const c of externasUi.tarjetas()) {
+      if (c.fin || c.tipo || !c.vista) continue;
+      vivas.add(c.id);
+      const urls = urlsEnVista(c.vista, urlsLocales);
+      let vistos = vistas.get(c.id);
+      if (!vistos) { vistas.set(c.id, new Set(urls)); continue; }
+      for (const u of urls) {
+        if (vistos.has(u)) continue;
+        vistos.add(u);
+        if (c.equipo && !(nodos.vistas.deConsola(c) && nodos.vistas.deConsola(c).url === u)) vistaEnEquipo(c, u, true);
+      }
+    }
+    for (const id of [...vistas.keys()]) if (!vivas.has(id)) vistas.delete(id);
+  }, 2000);
+}
 notaBoveda = crearNotaBoveda({ elegirConsola: (ancla, titulo) => destino.elegir(ancla, titulo), consolas, avisar: avisoT4, notasApp: () => estado.ajustes.notasApp });
 memoria = crearMemoria({
   consolas, home, carpetaPorDefecto: () => espacios.actual().cwd || estado.ajustes.carpeta || home, elegirConsola: (ancla, titulo) => destino.elegir(ancla, titulo), avisar: avisoT4,

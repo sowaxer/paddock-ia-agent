@@ -38,3 +38,40 @@ export function cadena(items) {
   for (let i = 1; i < o.length; i++) r.push([o[i - 1].key, o[i].key]);
   return r;
 }
+
+// ---------- gathering a team ----------
+// Members that sit far from their team move next to it. fijos = boxes that stay (the team as it is), moviles = [{ key, caja }] that may
+// move, ocupadas = every other box of the space, libre(ocupadas, tam, cerca) = the free-spot search (geometria.lugarLibre).
+// A member already near the team (gap ≤ cerca px to some fixed box) stays. → [{ key, x, y }]
+export const CERCA_EQUIPO = 160;
+const hueco = (a, b) => Math.max(0, Math.max(a.x, b.x) - Math.min(a.x + a.w, b.x + b.w), Math.max(a.y, b.y) - Math.min(a.y + a.h, b.y + b.h));
+export function juntar({ fijos = [], moviles = [], ocupadas = [], libre, cerca = CERCA_EQUIPO }) {
+  if (!fijos.length) return [];
+  const quedan = [...fijos], obst = [...ocupadas, ...fijos], out = [];
+  for (const m of moviles) {
+    if (quedan.some((f) => hueco(f, m.caja) <= cerca)) { quedan.push(m.caja); continue; }
+    const cx = quedan.reduce((s, c) => s + c.x + c.w / 2, 0) / quedan.length, cy = quedan.reduce((s, c) => s + c.y + c.h / 2, 0) / quedan.length;
+    const p = libre(obst, { w: m.caja.w, h: m.caja.h }, { x: cx, y: cy });
+    out.push({ key: m.key, x: p.x, y: p.y });
+    const nueva = { ...m.caja, x: p.x, y: p.y };
+    quedan.push(nueva); obst.push(nueva);
+  }
+  return out;
+}
+
+// ---------- two sessions editing the same file ----------
+export const VENTANA_CHOQUE = 15 * 60 * 1000;
+// a, b = [[path, ms], ...] (files each session edited and when) → names of the files BOTH edited in the last `ventana` ms.
+export function archivosEnComun(a = [], b = [], ahora = Date.now(), ventana = VENTANA_CHOQUE) {
+  const reciente = (l) => new Set((Array.isArray(l) ? l : []).filter(([, t]) => ahora - t <= ventana).map(([p]) => p));
+  const A = reciente(a), B = reciente(b);
+  return [...A].filter((p) => B.has(p)).map((p) => String(p).split('/').pop()).sort();
+}
+
+// ---------- local pages an outside session mentions ----------
+// Local URLs (localhost / 127.0.0.1) in the assistant's text entries of a session's live view, oldest first.
+export function urlsEnVista(vista, extraer) {
+  const out = [];
+  for (const e of (vista && vista.entradas) || []) if (e && e.k === 'a') for (const u of extraer(e.t)) if (!out.includes(u)) out.push(u);
+  return out;
+}

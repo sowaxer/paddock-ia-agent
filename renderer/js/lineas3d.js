@@ -11,11 +11,12 @@
 //   hilo-nota   terminal → note thread with packets into the card
 //   hilo-par    bone-white double helix, two packets crossing (terminals on the same note)
 //   hilo-repo   fine teal double helix, packets crossing (terminals with a Claude session in the same git repo)
+//   hilo-choque hot red double helix, fast packets (two sessions of a team editing the same file)
 import * as THREE from 'three';
 import { GLSL_FUEGO } from './cerebro3d.js';
 
 const MUESTRAS = 72;
-const SEL = 'path.cable, path.hilo-nota, path.hilo-par, path.hilo-repo';
+const SEL = 'path.cable, path.hilo-nota, path.hilo-par, path.hilo-repo, path.hilo-choque';
 // n strands · strand width px · bundle half-width factor · wave speed · packet speed (−: card → core) · packets on · heat · brightness · tint (0 fire) · error cuts
 const ESTILO = {
   trabajando: { n: 12, g: 0.85, a: 1, v: 1, p: 0.55, k: 1, c: 1.0, b: 0.5, tinte: null },
@@ -25,9 +26,11 @@ const ESTILO = {
   detenida: { n: 4, g: 0.85, a: 0.45, v: 0.1, p: 0, k: 0, c: 0.3, b: 0.35, tinte: null },
   hilo: { n: 5, g: 0.75, a: 0.55, v: 0.9, p: 0.5, k: 1, c: 0.7, b: 0.45, tinte: null },
   repo: { n: 8, g: 0.65, a: 0.5, v: 1.1, p: 0.6, k: 1.2, c: 1, b: 0.45, tinte: [0.3, 0.76, 0.82], par: 1 },
+  choque: { n: 9, g: 0.9, a: 0.7, v: 1.6, p: 0.8, k: 1.2, c: 1.1, b: 0.6, tinte: [1, 0.24, 0.2], par: 1 },
   par: { n: 6, g: 0.8, a: 0.6, v: 0.7, p: 0.4, k: 1, c: 1, b: 0.4, tinte: [1, 0.94, 0.88], par: 1 },
 };
 function estiloDe(cl) {
+  if (/hilo-choque/.test(cl)) return ESTILO.choque;
   if (/hilo-repo/.test(cl)) return ESTILO.repo;
   if (/hilo-par/.test(cl)) return ESTILO.par;
   if (/hilo-nota/.test(cl)) return ESTILO.hilo;

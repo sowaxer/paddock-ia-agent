@@ -326,17 +326,18 @@ export function crearNodos({ alCaja = () => {}, carpetaEspacio = () => '', cable
   // A Preview card. With a console (the Open preview action on its header, or `paddock preview` run inside it): the preview already
   // linked to that console loads the new address, or a new one opens beside the console. Without: a new one near the center (or
   // where the board was right-clicked), with the address field ready. → { n, nueva } or null.
-  function vista(url = '', { consola = null, donde = null } = {}) {
+  // quieto: opened by itself (a team member started a local server): no selection, no camera move.
+  function vista(url = '', { consola = null, donde = null, quieto = false } = {}) {
     const ya = consola ? vistas.deConsola(consola) : null;
     if (ya) {
       const r = refs.get(ya.id); if (r && url) r.cargar(url);
-      if (ya.espacio === espacioActivo()) { seleccionar(ya); tablero.encuadrar([ya.caja, consola.caja]); }
+      if (ya.espacio === espacioActivo() && !quieto) { seleccionar(ya); tablero.encuadrar([ya.caja, consola.caja]); }
       return { n: ya, nueva: false };
     }
     const t = TAM_VISTA, c = consola ? { x: consola.caja.x + consola.caja.w + 80, y: consola.caja.y } : (donde ? { x: donde.x - t.w / 2, y: donde.y - t.h / 2 } : (() => { const m = tablero.centroMundo(); return { x: m.x - t.w / 2, y: m.y - t.h / 2 }; })());
     const p = hueco(c, t.w, t.h);
     const n = agregar(crearVista(nuevoId(), consola ? consola.espacio : espacioActivo(), url, p.x, p.y, consola ? consola.id : null)); if (!n) return null;
-    if (n.espacio === espacioActivo()) {
+    if (n.espacio === espacioActivo() && !quieto) {
       consolas.enfocar(null); seleccionar(n);
       if (!donde) tablero.encuadrar(consola ? [n.caja, consola.caja] : [n.caja]);
       if (!n.url) { const r = refs.get(n.id); setTimeout(() => r && r.enfocar(), 30); }
