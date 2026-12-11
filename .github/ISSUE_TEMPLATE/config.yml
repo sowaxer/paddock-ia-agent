@@ -1,7 +1,7 @@
 blank_issues_enabled: false
 contact_links:
   - name: Security problem
-    url: https://github.com/sowaxer/paddock-ia-agent/blob/main/SECURITY.md
+    url: https://github.com/vurix-research/paddock-ia-agent/blob/main/SECURITY.md
     about: Please report it privately by email, not as an issue.
   - name: Website
     url: https://paddock-ai-terminal.vercel.app

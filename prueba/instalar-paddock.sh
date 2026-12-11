@@ -1,10 +1,10 @@
 #!/bin/sh
 # Paddock installer for any Linux distro (published as install.sh in every release):
-#   curl -fsSL https://github.com/sowaxer/paddock-ia-agent/releases/latest/download/install.sh | sh
+#   curl -fsSL https://github.com/vurix-research/paddock-ia-agent/releases/latest/download/install.sh | sh
 # Debian, Ubuntu, Linux Mint, Pop!_OS, elementary → .deb (apt)   Fedora, RHEL, Nobara → .rpm (dnf)   openSUSE → .rpm (zypper)
 # Arch, Manjaro, EndeavourOS, CachyOS → package built with makepkg from the release PKGBUILD   anything else → AppImage in ~/.local/bin
 set -eu
-BASE="${PADDOCK_URL:-https://github.com/sowaxer/paddock-ia-agent/releases/latest/download}"
+BASE="${PADDOCK_URL:-https://github.com/vurix-research/paddock-ia-agent/releases/latest/download}"
 NOMBRE=paddock-terminal-dashboard
 [ "$(uname -m)" = x86_64 ] || { echo "Paddock is only built for x86_64 for now."; exit 1; }
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT

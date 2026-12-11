@@ -227,10 +227,10 @@
     }
   },
   "author": "Vurix Research <contact@vurix.site>",
-  "homepage": "https://github.com/sowaxer/paddock-ia-agent",
+  "homepage": "https://github.com/vurix-research/paddock-ia-agent",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/sowaxer/paddock-ia-agent.git"
+    "url": "git+https://github.com/vurix-research/paddock-ia-agent.git"
   },
   "allowScripts": {
     "node-pty@1.1.0": true,

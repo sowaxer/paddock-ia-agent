@@ -271,5 +271,5 @@ export function aExcalidraw(grafo, { titulo = '' } = {}) {
   });
   for (const el of els) { const b = el.id.startsWith('paddock-n-') && !el.id.endsWith('-t') ? bordes.get(el.id.slice('paddock-n-'.length)) : null; if (b && b.length) el.boundElements = [...(el.boundElements || []), ...b]; }
   if (titulo) els.unshift(TEXTO_EX('paddock-title', Math.min(...grafo.nodos.map((n) => n.x)), Math.min(...grafo.nodos.map((n) => n.y)) - 50, 400, 28, titulo, 24, null, 5, 'left'));
-  return { type: 'excalidraw', version: 2, source: 'https://github.com/sowaxer/paddock-ia-agent', elements: els, appState: { gridSize: null, viewBackgroundColor: '#ffffff' }, files: {} };
+  return { type: 'excalidraw', version: 2, source: 'https://github.com/vurix-research/paddock-ia-agent', elements: els, appState: { gridSize: null, viewBackgroundColor: '#ffffff' }, files: {} };
 }
