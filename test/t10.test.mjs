@@ -72,9 +72,9 @@ test('strings, settings panel, picker, help and README talk about T10', () => {
   assert.match(S.ajustes.abrirAgentes, /Open new agents/); assert.match(S.ajustes.espacioAgentes, /Agents workspace/); assert.match(S.selector.dentro, /Inside Paddock/);
   const ayuda = JSON.stringify(ATAJOS);
   assert.match(ayuda, /REAL terminal/); assert.match(ayuda, /Inside Paddock/); assert.match(ayuda, /paddock-run/);
-  const rd = leer('README.md');
+  const rd = leer('docs/guide.md');
   for (const t of ['paddock-run', 'Agents workspace', 'Inside Paddock', 'read-only']) assert.ok(rd.includes(t), `README mentions ${t}`);
-  assert.ok(leer('README.es.md').includes('paddock-run'));
+  assert.ok(leer('README.md').includes('paddock-run'));
   const pan = leer('renderer/js/panel.js'), sel = leer('renderer/js/selector.js');
   assert.match(pan, /abrirAgentes/); assert.match(pan, /espacioAgentes/); assert.match(pan, /terminal/); assert.match(sel, /filaDentro/);
   assert.match(leer('renderer/js/app.js'), /abrirFuera\(ag\.id, cwd, memoria\)/);

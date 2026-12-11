@@ -5,8 +5,6 @@ A desktop board for Linux that shows all your terminal AI agents (Claude Code, C
 [![Release](https://img.shields.io/github/v/release/vurix-research/paddock-ia-agent?style=flat-square&label=release)](https://github.com/vurix-research/paddock-ia-agent/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-black?style=flat-square)](LICENSE)
 
-[Español](README.es.md)
-
 ## Demo
 
 ![Paddock: six agents on one board; one needs you and a click opens its terminal](docs/img/demo.webp)
@@ -113,6 +111,8 @@ paddock-run claude
 ```
 
 The `paddock` command talks to the running app (`paddock list`, `paddock send`, `paddock jump`, `paddock back`, `paddock key ...`). Run `paddock` with no arguments for the full list.
+
+Every key, feature, command and setting is described in the [guide](docs/guide.md).
 
 ## License
 

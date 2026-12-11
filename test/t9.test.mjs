@@ -66,7 +66,7 @@ test('keyboard moves go across consoles and outside cards', () => {
 });
 
 test('the shortcut sheet, README and strings describe the outside cards (no side panel any more)', () => {
-  const ayuda = JSON.stringify(ATAJOS), readme = leer('README.md');
+  const ayuda = JSON.stringify(ATAJOS), readme = leer('docs/guide.md');
   assert.ok(/Outside cards/.test(ayuda) && /PgUp PgDn/.test(ayuda) && /Enter/.test(ayuda));
   assert.ok(/on the board as a card/.test(readme) && /Show whiteboard tools/.test(readme) && /PgUp PgDn/.test(readme));
   assert.ok(!/Outside list|Outside\*\* \(top right\)/.test(readme + ayuda), 'the old panel is gone from the texts');

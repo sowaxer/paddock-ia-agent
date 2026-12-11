@@ -104,7 +104,7 @@ test('page wiring: start-up focus, visible highlight, confirm text of the real t
   const txt = JSON.stringify(ay);
   for (const t of ['Super ← ↑ ↓ →', 'Super Shift ← ↑ ↓ →', 'Super Q', 'Super D', 'Super Return', 'Super Shift Return', 'Hyprland snippet']) assert.ok(txt.includes(t), t);
   assert.ok(leer('renderer/js/ayuda.js').includes('Super'));
-  for (const [f, titulo] of [['README.md', 'Hyprland keys'], ['README.es.md', 'Teclas de Hyprland']]) {
+  for (const [f, titulo] of [['docs/guide.md', 'Hyprland keys']]) {
     const r = leer(f);
     for (const t of [titulo, 'Super', 'paddock key close', 'paddock key jump', 'snippet']) assert.ok(r.includes(t), `${f}: ${t}`);
   }

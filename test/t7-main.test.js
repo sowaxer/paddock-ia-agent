@@ -240,5 +240,5 @@ test('.gitignore, LICENSE and package.json are ready for packaging', () => {
   // electron-builder replaces (does not extend) the shared list with linux.files: the Linux list must repeat every rule.
   for (const x of pkg.build.files) assert.ok(pkg.build.linux.files.includes(x), `linux.files repeats ${x}`);
   for (const x of ['!graphify-out/**', '!.*/**', '!legado/**', '!ref/**', '!test/**', '!prueba/**']) assert.ok(pkg.build.files.includes(x), `not bundled: ${x}`);
-  for (const f of ['README.md', 'README.es.md', 'build/icon.svg']) assert.ok(fs.existsSync(path.join(RAIZ, f)), f);
+  for (const f of ['README.md', 'docs/guide.md', 'build/icon.svg']) assert.ok(fs.existsSync(path.join(RAIZ, f)), f);
 });

@@ -64,7 +64,7 @@ test('notices only for sessions that START needing you (never on the first list)
 
 test('the shortcut sheet and the README list the T8 keys; Ctrl+Shift+K is no longer the order bar', () => {
   const hoja = JSON.stringify(S.ayuda.grupos);
-  const readme = fs.readFileSync(path.join(RAIZ, 'README.md'), 'utf8');
+  const readme = fs.readFileSync(path.join(RAIZ, 'docs/guide.md'), 'utf8');
   for (const k of ['Ctrl Shift F', 'Ctrl Shift T', 'Ctrl Shift H J K L', 'Ctrl Shift 1…9', 'Ctrl Shift O', 'paddock jump', 'paddock back']) {
     assert.ok(hoja.includes(k), `help sheet mentions ${k}`);
     assert.ok(readme.includes(k) || readme.includes(k.replace(/ /g, ' ')), `README mentions ${k}`);

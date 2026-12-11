@@ -75,8 +75,7 @@ test('wiring, help, README, CSS', () => {
   assert.match(leer('renderer/estilos.css'), /\.consola\.foco \{ outline: 3px/);
   const hoja = JSON.stringify(S.ayuda.grupos);
   for (const k of ['Board keys', 'H J K L', 'Shift H J K L', 'Ctrl Shift Esc', 'Shift F', '1…9', 'Shift Tab']) assert.ok(hoja.includes(k), k);
-  const rd = leer('README.md'); for (const k of ['Board keys (no Super, no Ctrl)', 'Ctrl Shift Esc', 'Shift F']) assert.ok(rd.includes(k), k);
-  assert.ok(leer('README.es.md').includes('Teclas del tablero'));
+  const rd = leer('docs/guide.md'); for (const k of ['Board keys (no Super, no Ctrl)', 'Ctrl Shift Esc', 'Shift F']) assert.ok(rd.includes(k), k);
 });
 
 test('Q: after closing, the keyboard stays on the board with the next card focused, never in an xterm', () => {
